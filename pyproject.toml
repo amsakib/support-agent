@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "First safe version of an order support agent for three retail brands"
 requires-python = ">=3.12"
 dependencies = [
+    "httpx>=0.29.0",
     "psycopg[binary,pool]>=3.3.11",
 ]
 
