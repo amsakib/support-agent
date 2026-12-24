@@ -34,9 +34,9 @@ services:
       postgres:
         condition: service_healthy
     restart: unless-stopped
-    # Time to finish the refund in progress. The slowest check and call take 25
-    # seconds together. Docker's own 10 would kill the worker in the middle.
-    stop_grace_period: 30s
+    # Time to finish the refund in progress. At worst a check takes 10 seconds and
+    # a call 20, both with connecting. Docker's own limit is 10 for everything.
+    stop_grace_period: 40s
     networks: [support-agent]
 
 volumes:
