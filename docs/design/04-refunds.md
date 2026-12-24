@@ -71,10 +71,17 @@ if any earlier attempt might have paid:
     ask the provider: GET /refunds?tenant=..&order_id=..
     found, same amount  -> paid, stop
     found, other amount -> unresolved, stop
-save state = sending and a new attempt     (commit)
+    no clear answer     -> counts as an attempt, try later, stop
+if there were 8 attempts                   -> unresolved, stop
+save state = sending and a new attempt     (commit, the lease starts again)
 POST /refund with the key                  (15 s timeout)
 save the outcome                           (commit)
 ```
+
+- **"Might have paid"** is any attempt that is `started` (the worker died), `unknown` or `conflict`. One such attempt is enough, however many came after it.
+- **A failed check counts as an attempt.** Otherwise a refund could stay in `sending` for hours while the provider is down, and nobody would see it. The cost: after about two minutes without the provider, refunds in progress go to a human, who presses "check again".
+- **The limit is checked after asking, not after the last call.** If call 8 paid but its answer was lost, the last check still finds the payment.
+- **The lease proves itself.** Every save asks for the exact `lease_until` this worker wrote. Another worker can only take over after that time and then writes a later one, so a worker that was too slow changes nothing. The settings refuse a lease that one check and one call do not fit into: that was the bug in the client's incident.
 
 The timeout is 15 seconds because the provider's slow answers take 12. The old system gave up after 5.
 

@@ -19,6 +19,7 @@ class Step(Enum):
     HOLD = auto()  # do the work, then keep the caller waiting
     DROP = auto()  # do the work, then close the connection without an answer
     GARBLE = auto()  # do the work, then answer 200 with something unreadable
+    HIDE = auto()  # only for a GET: say "no refunds", as if a payment is not listed yet
 
 
 class FakeProvider:
@@ -79,7 +80,8 @@ class FakeProvider:
             found = [
                 refund
                 for refund in self.refunds
-                if all(refund.get(name) == value for name, value in query.items())
+                if step is not Step.HIDE
+                and all(refund.get(name) == value for name, value in query.items())
             ]
         return step, {"refunds": found}
 

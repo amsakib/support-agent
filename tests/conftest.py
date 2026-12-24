@@ -9,6 +9,7 @@ from collections.abc import Iterator
 
 import psycopg
 import pytest
+from fake_provider import FakeProvider
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from psycopg_pool import ConnectionPool
@@ -73,3 +74,9 @@ def empty_database_url() -> str:
     url = make_conninfo(TEST_URL, dbname="support_agent_empty_test")
     recreate_database(url)
     return url
+
+
+@pytest.fixture
+def provider() -> Iterator[FakeProvider]:
+    with FakeProvider() as provider:
+        yield provider

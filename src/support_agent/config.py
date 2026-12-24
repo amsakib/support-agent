@@ -15,15 +15,48 @@ class Settings:
     database_url: str = field(repr=False)
     payment_url: str
 
+    # In seconds. The defaults are the design's, so a server need not set them. Tests
+    # use fractions of a second.
+    payment_timeout_seconds: float = 15  # the provider's slow answers take 12
+    payment_check_timeout_seconds: float = 5
+    refund_lease_seconds: float = 60  # how long one worker owns a refund
+    refund_first_wait_seconds: float = 1  # doubles after each attempt, up to:
+    refund_longest_wait_seconds: float = 30
+
+    def __post_init__(self) -> None:
+        # The client's incident: a 30 second lock around a 41 second call. A second
+        # worker took over while the first was still working, and paid again.
+        calls = self.payment_check_timeout_seconds + self.payment_timeout_seconds
+        if self.refund_lease_seconds <= calls:
+            raise RuntimeError(
+                f"REFUND_LEASE_SECONDS must be more than {calls:g}: one check and one"
+                " payment call have to fit in it"
+            )
+
+
+OPTIONAL_SECONDS = (
+    "PAYMENT_TIMEOUT_SECONDS",
+    "PAYMENT_CHECK_TIMEOUT_SECONDS",
+    "REFUND_LEASE_SECONDS",
+    "REFUND_FIRST_WAIT_SECONDS",
+    "REFUND_LONGEST_WAIT_SECONDS",
+)
+
 
 def load_settings(environment: Mapping[str, str] = os.environ) -> Settings:
-    """There are no default values: a server that forgot a setting must stop, not
+    """Addresses have no default values: a server that forgot one must stop, not
     quietly use a laptop's database."""
     required = ("DATABASE_URL", "PAYMENT_URL")
     missing = [name for name in required if not environment.get(name)]
     if missing:
         raise RuntimeError(f"Missing settings: {', '.join(missing)}. See .env.example")
+    seconds = {
+        name.lower(): float(environment[name])
+        for name in OPTIONAL_SECONDS
+        if environment.get(name)
+    }
     return Settings(
         database_url=environment["DATABASE_URL"],
         payment_url=environment["PAYMENT_URL"],
+        **seconds,
     )

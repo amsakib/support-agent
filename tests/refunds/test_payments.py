@@ -1,7 +1,5 @@
 """What the client reports after each way a payment call can end."""
 
-from collections.abc import Iterator
-
 import pytest
 from fake_provider import FakeProvider, Step
 
@@ -14,12 +12,6 @@ from support_agent.refunds.payments import (
 )
 
 ORDER = ("aurora", "ORD-2001")
-
-
-@pytest.fixture
-def provider() -> Iterator[FakeProvider]:
-    with FakeProvider() as provider:
-        yield provider
 
 
 @pytest.fixture
