@@ -1,6 +1,6 @@
 # Plan and design
 
-**Status: agreed on 24 December 2026.** Nothing here is built except order cleaning, which is a draft and not committed.
+**Status: agreed on 24 December 2026.** What is built so far is in [progress](progress.md).
 
 ## The project in short
 
