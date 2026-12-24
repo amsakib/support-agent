@@ -116,6 +116,24 @@ def accept(conn: psycopg.Connection, event: IncomingEvent) -> Accepted:
     return Accepted(Admission.ANSWERED if answered else Admission.RUNNING, known)
 
 
+def read_event(conn: psycopg.Connection, event_id: int) -> StoredEvent:
+    event = _one(conn, f"select {COLUMNS} from events where id = %s", [event_id])
+    assert event is not None  # events are never deleted
+    return event
+
+
+def events_after(
+    conn: psycopg.Connection, event: StoredEvent, seq: int
+) -> list[StoredEvent]:
+    """This customer's messages with a higher `seq` than the given one, in order."""
+    with conn.cursor(row_factory=class_row(StoredEvent)) as cursor:
+        return cursor.execute(
+            f"select {COLUMNS} from events"
+            " where tenant = %s and phone = %s and seq > %s order by seq, id",
+            [event.tenant, event.phone, seq],
+        ).fetchall()
+
+
 def _one(conn: psycopg.Connection, query: str, params: list[Any]) -> StoredEvent | None:
     with conn.cursor(row_factory=class_row(StoredEvent)) as cursor:
         return cursor.execute(query, params).fetchone()

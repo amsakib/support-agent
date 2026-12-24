@@ -20,7 +20,7 @@ The database enforces the promises. If the code has a bug, a constraint should s
 
 ## Tables
 
-The exact SQL, with the allowed values and the indexes, is in `migrations/0001_tables.sql`.
+The exact SQL, with the allowed values and the indexes, is in `migrations/`.
 
 ```sql
 create table orders (
@@ -38,6 +38,7 @@ create table customers (
   tenant text, phone text,
   last_seq int not null default 0,     -- every seq up to here is settled
   run_event bigint,                    -- the event whose run is active
+  run_owner uuid,                      -- which attempt is working on it
   run_lease_until timestamptz,         -- renewed before every step
   primary key (tenant, phone)
 );

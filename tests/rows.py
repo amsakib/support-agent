@@ -1,6 +1,7 @@
 """Rows that a test needs before it can start."""
 
 import psycopg
+from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
 from support_agent.orders.cleaning import Hold, Order
@@ -46,13 +47,21 @@ def add_order(
 
 
 def add_event(
-    conn: psycopg.Connection, tenant: str = "aurora", event_id: str = "e01"
+    conn: psycopg.Connection,
+    tenant: str = "aurora",
+    event_id: str = "e01",
+    *,
+    phone: str = "+8801711000001",
+    seq: int = 1,
+    state: str = "received",
+    actions: list[dict[str, str]] | None = None,
 ) -> int:
+    reply = None if state == "received" else f"reply to {event_id}"
     row = conn.execute(
-        "insert into events (tenant, event_id, phone, seq, sent_at, body, state)"
-        " values (%s, %s, '+8801711000001', 1, now(), 'hello', 'received')"
+        "insert into events (tenant, event_id, phone, seq, sent_at, body, state,"
+        " reply, actions) values (%s, %s, %s, %s, now(), 'hello', %s, %s, %s)"
         " returning id",
-        [tenant, event_id],
+        [tenant, event_id, phone, seq, state, reply, Jsonb(actions or [])],
     ).fetchone()
     assert row is not None
     return row[0]

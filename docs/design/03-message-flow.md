@@ -24,6 +24,10 @@ sequenceDiagram
 
 **No database transaction stays open while the model is thinking.** The run holds a lease instead, renewed before every step. Every tool checks inside its own transaction that its run still holds the lease. If a run was slow and lost it, its tools change nothing.
 
+Each attempt has its own random `run_owner`. The event alone would not be enough: when a run is continued, the slow attempt and the new one work on the **same** event.
+
+**An unfinished run is finished before another run of that customer starts**, also when its lease has ended. It may have done half of its work.
+
 This is the lesson of the incident: there, a 41-second model call outlived a 30-second message lock, and a second worker paid again.
 
 ## Response
@@ -58,7 +62,7 @@ This is the lesson of the incident: there, a 41-second model call outlived a 30-
 2. **Actions wait.** The check is inside the action tools: with a gap they change nothing and return `waiting`. The customer is told: "Got it. I'm checking an earlier message first."
 3. **When the gap closes**, the agent runs once with all held messages together, in `seq` order.
 4. **After 60 seconds** the worker gives the held action to a human and stops waiting for the missing message. The limit is a setting, so tests can use one second.
-5. **A message that arrives after a later action was handled** can still be answered, but its own action goes to a human.
+5. **A message that arrives after a later action was handled** can still be answered, but its own action goes to a human. A refused action counts as handled, because the customer had changed their mind. A handover alone does not.
 
 A lower or equal `seq` is not a gap.
 

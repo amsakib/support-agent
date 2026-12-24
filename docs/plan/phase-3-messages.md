@@ -49,7 +49,7 @@ docker compose ps        # the worker is running
 
 ### Step 3. The run lease and gaps
 
-`agent/runs.py`: `RunContext`, `take_lease`, `renew_lease`, `still_holds(conn, ctx)`. `messages/ordering.py`: `has_gap(conn, event)`, `held_messages(conn, tenant, phone)`, `settle(conn, event)`.
+`agent/runs.py`: `RunContext`, `take_lease`, `renew_lease`, `still_holds(conn, ctx)`. `messages/ordering.py`: `has_gap(conn, event)`, `is_late(conn, event)`, `held_messages(conn, event)`, `settle(conn, event)`.
 
 ```python
 @dataclass(frozen=True)
@@ -59,6 +59,8 @@ class RunContext:
     phone: str
     policy: Policy        # fixed when the run starts
     has_gap: bool
+    is_late: bool         # a later action was already handled
+    owner: UUID           # this attempt, new when another process takes over
 ```
 
 - One active run per customer and brand. A second message waits for it, up to the webhook limit, then answers `processing`, and the worker continues it.
@@ -142,7 +144,7 @@ class RunContext:
 
 ### Step 9. Row-level security
 
-Second migration: a role for the app that can only insert into `audit_log`, and row-level security on `orders`, limited to the brand set for the transaction. Migrations keep using the owner. First step to drop if time is short.
+Third migration: a role for the app that can only insert into `audit_log`, and row-level security on `orders`, limited to the brand set for the transaction. Migrations keep using the owner. First step to drop if time is short.
 
 *Test:* a query without a brand filter returns only that brand.
 

@@ -36,6 +36,16 @@ def seed(conn: psycopg.Connection, folder: Path = SEED) -> int:
     return added
 
 
+def get_policy(conn: psycopg.Connection, tenant: str, version: int) -> Policy:
+    with conn.cursor(row_factory=class_row(Policy)) as cursor:
+        policy = cursor.execute(
+            f"select {COLUMNS} from policies where tenant = %s and version = %s",
+            [tenant, version],
+        ).fetchone()
+    assert policy is not None  # versions are never deleted
+    return policy
+
+
 def policy_at(
     conn: psycopg.Connection, tenant: str, sent_at: datetime
 ) -> Policy | None:

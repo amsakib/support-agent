@@ -24,6 +24,11 @@ class Settings:
     refund_first_wait_seconds: float = 1  # doubles after each attempt, up to:
     refund_longest_wait_seconds: float = 30
 
+    # Provisional: phase 4 sets these from measured model speeds
+    run_lease_seconds: float = 30  # renewed before every step of a run
+    webhook_limit_seconds: float = 25  # then the answer is `processing`
+    held_message_seconds: float = 60  # how long an action waits for a missing message
+
     def __post_init__(self) -> None:
         # The client's incident: a 30 second lock around a 41 second call. A second
         # worker took over while the first was still working, and paid again.
@@ -41,6 +46,9 @@ OPTIONAL_SECONDS = (
     "REFUND_LEASE_SECONDS",
     "REFUND_FIRST_WAIT_SECONDS",
     "REFUND_LONGEST_WAIT_SECONDS",
+    "RUN_LEASE_SECONDS",
+    "WEBHOOK_LIMIT_SECONDS",
+    "HELD_MESSAGE_SECONDS",
 )
 
 
