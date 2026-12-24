@@ -15,9 +15,9 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Bonuses | Not started |
 | 7. Submission | Not started |
 
-**Next step:** phase 1, step 1. Review the order cleaning draft together.
+**Next step:** phase 1, step 1. Review the order cleaning draft together, move it into `orders/`, commit.
 
-**What exists:** `src/support_agent/order_cleaning.py`, `src/support_agent/order_report.py`, `tests/test_order_cleaning.py` with 24 passing tests, `reports/order-cleaning.md`, a copy of the data pack. Only the design documents and `CLAUDE.md` are committed. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
+**What exists:** `src/support_agent/order_cleaning.py`, `src/support_agent/order_report.py`, `tests/test_order_cleaning.py` with 24 passing tests, `reports/order-cleaning.md`, a copy of the data pack. Only the design documents and `CLAUDE.md` are committed. The two code files still have their old flat names. Phase 1, step 1 moves them into `orders/`. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
 ## Differs from the plan
 

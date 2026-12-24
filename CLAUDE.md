@@ -36,7 +36,9 @@ Work on **one phase per session**, and only on what its "Build" section lists.
 ## Code
 
 - Python 3.12, plain synchronous code, type hints everywhere. SQL is written by hand through psycopg, always with parameters.
-- `rules.py` and `order_cleaning.py` are pure: no database, no network, no clock.
+- Follow the [code layout](docs/design/01-architecture.md#code-layout): grouped by feature. A folder imports only from the levels below it. Do not add folders or layers the layout does not name without asking.
+- `policies/rules.py`, `orders/cleaning.py` and `agent/answer_checks.py` are pure: no database, no network, no clock.
+- Keep files small and about one thing. Split one when it gets hard to explain, not by line count.
 - Money is `int`, in BDT. Times have a time zone. Bangladesh is `+06:00`.
 - Tests use the real Postgres, not a mock of it. Never call a paid model from `pytest`.
 

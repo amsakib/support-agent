@@ -86,39 +86,89 @@ There is no public endpoint to look up a past message. Event IDs such as `e01` a
 
 ## Code layout
 
+Grouped by feature. A folder holds everything about one subject.
+
 ```
-src/support_agent/
-  order_cleaning.py   pure cleaning rules (drafted)
-  order_report.py     cleaning report (drafted)
-  settings.py         limits and keys from the environment
-  db.py               connection pool, transactions, migrations
-  bootstrap.py        migrations, then loading orders and policies. Safe to repeat
-  order_store.py      loading orders, and finding a customer's orders
-  messages.py         saving, duplicates, seq order, holding
-  policies.py         versions, settings, suggestions
-  rules.py            pure rules: order + settings -> allowed, refused or human
-  tools.py            the five tools. The only place where the agent can change data
-  agent.py            the LangGraph graph
-  runs.py             run lease, starting and continuing a run
-  fake_model.py       scripted model for tests, and for running without a key
-  models.py           main model, fallback, cost, time limits
-  answer_checks.py    checks on the model's final answer
-  refunds.py          refund states and approvals
-  payments.py         client for the payment provider
-  replies.py          fixed texts in three languages
-  audit.py            writing and reading the audit log
-  pages/              staff pages and templates
-  metrics.py alerts.py   dashboard bonus only
-  api.py  worker.py   the two entry points
-migrations/           numbered SQL files, additive only
-seed/policies/        four policy versions: text and settings
-evals/                cases, runner, reports, red team
-compose.yaml          Postgres, API, worker, Caddy
-provider/compose.yaml mock_payments.py, in its own stack
-infra/                Terraform, Caddyfile, deploy script
+support-agent/
+  CLAUDE.md  README.md  Makefile  Dockerfile  pyproject.toml
+  compose.yaml            Postgres, API, worker, Caddy
+  provider/compose.yaml   mock_payments.py, in its own stack
+  data-pack/              the client's files, never changed
+  migrations/             numbered SQL files, additive only
+  seed/policies/          four policy versions: text and settings
+  src/support_agent/      the application, see below
+  tests/                  the same folders as the application
+  evals/                  cases, runner, model test, load test, red team
+  infra/                  Terraform, Caddyfile, deploy script
+  scripts/                refund soak run, incident figures
+  reports/                generated results
+  deliverables/           Part B documents and the postmortem
+  docs/                   design, plan, progress
+  .github/workflows/      check, release
 ```
 
-`rules.py` does no I/O. It can be tested with plain values and is the file to read first when asking "why did it do that?"
+```
+src/support_agent/
+  api.py                  the web application: webhook, health, staff pages
+  worker.py               the background process
+  bootstrap.py            migrations, then loading orders and policies. Safe to repeat
+  config.py               limits and keys from the environment
+  audit.py                writing and reading the audit log
+  db/
+    pool.py               connections and transactions
+    migrate.py            applying migrations
+  orders/
+    cleaning.py           pure cleaning rules
+    report.py             the cleaning report
+    store.py              loading orders, and finding a customer's orders
+  policies/
+    store.py              versions, seed, the version in effect
+    rules.py              pure rules: order + settings -> allowed, refused or human
+  refunds/
+    states.py             creating a refund, approvals, the allowed state changes
+    sending.py            claiming and sending one refund
+    payments.py           client for the payment provider
+  messages/
+    intake.py             checking and saving an event, duplicates
+    ordering.py           gaps in seq, held messages
+    replies.py            fixed texts in three languages
+  agent/
+    graph.py              the LangGraph graph
+    tools.py              the five tools. The only place where the agent can change data
+    runs.py               run lease, starting and continuing a run
+    models.py             main model, fallback, cost, time limits
+    fake_model.py         scripted model for tests, and for running without a key
+    answer_checks.py      checks on the model's final answer
+    policy_suggester.py   suggests settings from a policy text
+    prompts/              one file for each prompt version
+  staff/
+    auth.py  approvals.py  handovers.py  policy_pages.py  audit_pages.py  chat.py
+    dashboard.py          dashboard bonus only
+    add_approver.py       command that creates a staff token
+    templates/  static/
+  monitoring/             dashboard bonus only
+    metrics.py  alerts.py
+```
+
+### Who may import whom
+
+```
+api, worker, bootstrap
+staff
+agent, monitoring
+refunds, messages, policies
+orders
+db, config, audit
+```
+
+**A folder imports only from lines below its own**, never from the same line or above. `tests/test_structure.py` checks this, so it stays true.
+
+- **`refunds/` does not know that an agent exists.** Money safety can be tested and explained without any AI.
+- **`policies/rules.py` is pure:** no database, no network, no clock. It is the file to read first when asking "why did it do that?"
+- **Only `agent/tools.py` lets the agent change anything.** A security review starts there.
+- **`staff/` holds no refund logic.** Its buttons call `refunds/`.
+
+There are no `services/`, `repositories/` or `interfaces/` folders and no dependency injection container. Dependencies are passed as arguments. The one interface is `ChatModel`, because the real model and the fake one must be interchangeable.
 
 ## Known weak points
 

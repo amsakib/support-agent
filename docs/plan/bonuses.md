@@ -39,9 +39,9 @@ Design: [staff site](../design/09-staff-site.md#dashboard-bonus).
 | File | Does |
 |---|---|
 | Next migration | `alerts` table, with at most one open alert for each brand and kind |
-| `metrics.py` | One SQL query for each number |
-| `alerts.py` | Compares with the limits, opens and closes alerts. Called by the worker every minute |
-| `pages/` | The dashboard page |
+| `monitoring/metrics.py` | One SQL query for each number |
+| `monitoring/alerts.py` | Compares with the limits, opens and closes alerts. Called by the worker every minute |
+| `staff/dashboard.py` | The dashboard page |
 
 Done when each number matches a query by hand, and stopping the payment provider raises exactly one alert.
 

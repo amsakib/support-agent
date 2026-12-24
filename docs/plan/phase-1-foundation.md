@@ -12,13 +12,25 @@ docker info              # Docker is running
 
 **Exists:** order cleaning, its report and its tests, all uncommitted. No database, no Compose files.
 
-**Read:** [data model](../design/02-data-model.md) in full, and [code layout](../design/01-architecture.md#code-layout).
+**Read:** [data model](../design/02-data-model.md) in full, and [code layout](../design/01-architecture.md#code-layout). In the phase files, names such as `orders/store.py` are inside `src/support_agent/`.
 
 ## Build
 
 ### Step 1. Review and commit order cleaning
 
-Walk the author through `order_cleaning.py`: what is fixed, what is refused, what puts an order on hold. Change what they do not like. Then commit it, with their normal Git email.
+Move the drafts into the agreed layout, and change nothing else in them:
+
+| From | To |
+|---|---|
+| `order_cleaning.py` | `orders/cleaning.py` |
+| `order_report.py` | `orders/report.py` |
+| `tests/test_order_cleaning.py` | `tests/orders/test_order_cleaning.py` |
+
+The 24 tests must still pass, and the report must come out the same: `uv run python -m support_agent.orders.report data-pack/orders.csv reports/order-cleaning.md`.
+
+Then walk the author through `orders/cleaning.py`: what is fixed, what is refused, what puts an order on hold. Change what they do not like, and commit it with their normal Git email.
+
+Add `tests/test_structure.py`: it reads the imports of every module and fails when a folder imports from its own level or above. See [who may import whom](../design/01-architecture.md#who-may-import-whom).
 
 *Commits:* the project files (`.gitignore`, `pyproject.toml`, `uv.lock`) with the data pack; then order cleaning with its tests and report. The design documents are already committed.
 
@@ -41,8 +53,9 @@ Walk the author through `order_cleaning.py`: what is fixed, what is refused, wha
 
 | File | Main names |
 |---|---|
-| `settings.py` | `Settings`, a frozen dataclass, and `load_settings()` from the environment |
-| `db.py` | `create_pool(url)`, `migrate(pool)` |
+| `config.py` | `Settings`, a frozen dataclass, and `load_settings()` from the environment |
+| `db/pool.py` | `create_pool(url)` |
+| `db/migrate.py` | `migrate(pool)` |
 | `migrations/0001_tables.sql` | Every table in the data model |
 
 - `migrate` takes a Postgres advisory lock, applies files that are not in `schema_migrations`, in order, each in its own transaction. Two processes starting together must not collide.
@@ -50,7 +63,7 @@ Walk the author through `order_cleaning.py`: what is fixed, what is refused, wha
 - Add indexes for what the worker will search: refunds by `(state, next_try_at)`, events by `(state, wait_until)`, orders by `(tenant, phone)`.
 - New dependencies: `psycopg[binary,pool]`.
 
-*Tests,* `tests/test_migrations.py`: running twice changes nothing; two at the same moment both succeed; a second refund row for the same order is refused; a refund of 0 is refused.
+*Tests,* `tests/db/test_migrate.py`: running twice changes nothing; two at the same moment both succeed; a second refund row for the same order is refused; a refund of 0 is refused.
 
 *Commit:* add the database schema and migration runner.
 
@@ -64,12 +77,12 @@ Walk the author through `order_cleaning.py`: what is fixed, what is refused, wha
 
 | File | Main names |
 |---|---|
-| `order_store.py` | `load_orders(conn, orders) -> int`, only when the table is empty |
+| `orders/store.py` | `load_orders(conn, orders) -> int`, only when the table is empty |
 | `bootstrap.py` | `run(settings)`: migrate, then load. Command: `python -m support_agent.bootstrap` |
 
 `make up` ends by running it.
 
-*Tests,* `tests/test_order_store.py`: 184 rows with 30 on hold; loading again returns 0 and keeps an order that was cancelled in between; `ORD-2001` exists for Aurora and for ByteKart with different owners; holds and empty values survive the round trip.
+*Tests,* `tests/orders/test_order_store.py`: 184 rows with 30 on hold; loading again returns 0 and keeps an order that was cancelled in between; `ORD-2001` exists for Aurora and for ByteKart with different owners; holds and empty values survive the round trip.
 
 *Commit:* load the cleaned orders.
 

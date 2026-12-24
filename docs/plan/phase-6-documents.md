@@ -8,7 +8,7 @@
 
 **Read:** `data-pack/pr/refund.py`, `data-pack/incident/report.txt`, `data-pack/incident/worker.log`, [architecture](../design/01-architecture.md), [decisions](../decisions.md).
 
-**From the author:** first drafts of the team plan and the client message. They show judgement, and the next round will ask about them, so Claude reviews them and does not write them.
+**The team plan and the client message are about judgement**, and the next round will ask about them. Before drafting each one, Claude asks the author three short questions: what matters most, what they would refuse, and why. The draft is built on those answers, and the author changes the wording until it sounds like them.
 
 ## Where they go
 
@@ -50,7 +50,7 @@ Do not approve. In order of severity:
 10. Field names do not match the provider: `order` and `amount` instead of `tenant`, `order_id`, `amount_bdt`.
 11. Money as `float`, one shared SQLite connection, no tests.
 
-Written as the comments we would post, for a junior colleague: the line, what happens, an example, how to fix it. Say what is good too. Point to our own `refunds.py` as one way to do it. Verify each claim against the file before writing it.
+Written as the comments we would post, for a junior colleague: the line, what happens, an example, how to fix it. Say what is good too. Point to our own `refunds/` folder as one way to do it. Verify each claim against the file before writing it.
 
 ## 3. Team plan
 

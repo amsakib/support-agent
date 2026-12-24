@@ -62,9 +62,9 @@ git remote -v            # the private GitHub repository
 
 ### Step 6. Policies, audit, test chat
 
-- **Policies:** list, suggestion from the model with the lines it used, a tick for each setting, save as a new version. Without a model the form still works, with empty settings.
-- **Audit:** one page for a message, one for a refund.
-- **Test chat:** as in the design. Dropped first if time is short.
+- **Policies,** `staff/policy_pages.py` and `agent/policy_suggester.py`: list, suggestion from the model with the lines it used, a tick for each setting, save as a new version. Without a model the form still works, with empty settings.
+- **Audit,** `staff/audit_pages.py`: one page for a message, one for a refund.
+- **Test chat,** `staff/chat.py`: as in the design. Dropped first if time is short.
 
 *Tests:* skipped settings stay empty; settings are never taken from the old version; a new version changes the result of a cancellation without a restart, and both versions appear in the audit log.
 

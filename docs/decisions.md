@@ -59,6 +59,7 @@ All of these were agreed in discussion by 24 December 2026.
 | 31 | One Lightsail server, and a subdomain of `amsakib.com` with Caddy for HTTPS | HTTPS all the way to our server, USD 12 a month | One server is one point of failure |
 | 32 | Private GitHub repository while we build, open to reviewers at submission | The author's choice | Limited GitHub Actions minutes, and perhaps no branch protection |
 | 35 | Plain synchronous Python, no `async` | Easier to read, test and explain. FastAPI runs each request in its own thread, which is enough for 50 at once | Not for thousands at once |
+| 36 | Code grouped by feature, with fixed import levels checked by a test | Refund safety stands without the agent, and the AI can change data in one file only | A few more folders than a small project needs |
 
 ## Bonuses
 

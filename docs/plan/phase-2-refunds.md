@@ -19,7 +19,7 @@ There are no messages or policies yet. Tests insert the event row that a refund 
 
 ### Step 1. The payment client
 
-`payments.py`:
+`refunds/payments.py`:
 
 ```python
 class Outcome(StrEnum):
@@ -35,13 +35,13 @@ class PaymentClient:
 - `send` never retries by itself. Retrying is the worker's decision.
 - New dependency: `httpx`.
 
-*Tests,* `tests/test_payments.py`, against a small scripted provider in `tests/fake_provider.py`: each status code, a timeout after the money moved, a dropped connection. The key is identical on every call.
+*Tests,* `tests/refunds/test_payments.py`, against a small scripted provider in `tests/fake_provider.py`: each status code, a timeout after the money moved, a dropped connection. The key is identical on every call.
 
 *Commit:* add the payment client.
 
 ### Step 2. States and approvals
 
-`refunds.py`:
+`refunds/states.py`:
 
 | Function | Does |
 |---|---|
@@ -57,13 +57,13 @@ class PaymentClient:
 - Approving with `photo_required` and without `photo_confirmed` is refused.
 - Every change writes an audit row in the same transaction, through `audit.record(...)` in `audit.py`.
 
-*Tests,* `tests/test_refunds.py`: 2,000 is approved, 2,001 waits; two threads approving at once give one winner and one "already approved by"; a person without the brand changes nothing; asking twice gives one row; a rejected refund is reopened, not created again.
+*Tests,* `tests/refunds/test_states.py`: 2,000 is approved, 2,001 waits; two threads approving at once give one winner and one "already approved by"; a person without the brand changes nothing; asking twice gives one row; a rejected refund is reopened, not created again.
 
 *Commit:* add refund states and approvals.
 
 ### Step 3. Sending one refund
 
-Still in `refunds.py`:
+`refunds/sending.py`:
 
 | Function | Does |
 |---|---|
@@ -77,7 +77,7 @@ Still in `refunds.py`:
 - Saving an outcome checks that this worker still holds the lease. If it does not, it changes nothing.
 - Waits double from 1 up to 30 seconds. After 8 attempts: `unresolved`.
 
-*Tests,* `tests/test_sending.py`: timeout then `500` ends as `paid`, not failed; `409` ends `unresolved`; 8 failures end `unresolved`; two workers at once make one refund.
+*Tests,* `tests/refunds/test_sending.py`: timeout then `500` ends as `paid`, not failed; `409` ends `unresolved`; 8 failures end `unresolved`; two workers at once make one refund.
 
 *Commit:* send refunds safely.
 
@@ -89,7 +89,7 @@ Still in `refunds.py`:
 
 ### Step 5. Crash tests
 
-`tests/test_refund_crash.py`. Production code gets **no** hooks for crashing.
+`tests/refunds/test_refund_crash.py`. Production code gets **no** hooks for crashing.
 
 | Point in the [design table](../design/04-refunds.md#killed-in-the-middle) | How to test it |
 |---|---|

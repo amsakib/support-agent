@@ -22,7 +22,7 @@ aws sts get-caller-identity --profile support-agent   # half B only
 
 ### Step 1. OpenRouter behind the interface
 
-`models.py`: `OpenRouterModel(name, timeout)` implements `ChatModel` through LangChain's `ChatOpenAI`, with `max_retries=0` and parallel tool calls off. The prompt lives in `prompts/agent_v1.md`. Its file name is the `prompt_version` saved with every call.
+`agent/models.py`: `OpenRouterModel(name, timeout)` implements `ChatModel` through LangChain's `ChatOpenAI`, with `max_retries=0` and parallel tool calls off. The prompt lives in `agent/prompts/agent_v1.md`. Its file name is the `prompt_version` saved with every call.
 
 - Cost comes from what OpenRouter reports for the call, not from a price table.
 - Customer text is clearly marked as data in the prompt. The sender's phone number is not in it.
@@ -63,7 +63,7 @@ Set the limits from the measured p95 and write them into [message flow](../desig
 
 ### Step 5. Checks on the final answer
 
-`answer_checks.py`, pure: `check(answer, policy, own_orders, customer_texts) -> list[Problem]`. The four checks from the [design](../design/05-ai-and-policy.md#the-final-answer). Any problem drops the text and hands over.
+`agent/answer_checks.py`, pure: `check(answer, policy, own_orders, customer_texts) -> list[Problem]`. The four checks from the [design](../design/05-ai-and-policy.md#the-final-answer). Any problem drops the text and hands over.
 
 *Tests:* an invented quote; "2 years", "two years" and "২ বছর" for ByteKart; an order ID that is not theirs; an ID the customer wrote themselves, which is fine.
 
@@ -71,7 +71,7 @@ Set the limits from the measured p95 and write them into [message flow](../desig
 
 ### Step 6. No model at all
 
-In `models.py`: `RulesOnlyModel`, used when both models fail. Order status when the message has an order ID, requests for a human, and a handover for everything else.
+In `agent/models.py`: `RulesOnlyModel`, used when both models fail. Order status when the message has an order ID, requests for a human, and a handover for everything else.
 
 *Test:* with OpenRouter blocked, a cancellation changes nothing and the customer is told what happens next.
 
@@ -81,13 +81,13 @@ In `models.py`: `RulesOnlyModel`, used when both models fail. Order status when 
 
 ### Step 7. Login
 
-`pages/`: a personal token, stored as a hash in `approvers`, and a signed session cookie. `python -m support_agent.add_approver NAME BRAND...` prints a new token once. One function, `current_staff(request)`, gives name and brands, and every page uses it. New dependencies: `jinja2`, `itsdangerous`, `python-multipart`.
+`staff/auth.py`: a personal token, stored as a hash in `approvers`, and a signed session cookie. `python -m support_agent.staff.add_approver NAME BRAND...` prints a new token once. One function, `current_staff(request)`, gives name and brands, and every page uses it. New dependencies: `jinja2`, `itsdangerous`, `python-multipart`.
 
 *Commit:* add staff login.
 
 ### Step 8. Approvals and handovers
 
-As drawn in the [design](../design/09-staff-site.md#approvals). The buttons call the functions from phase 2. No refund logic in the pages.
+As drawn in the [design](../design/09-staff-site.md#approvals). Files: `staff/approvals.py`, `staff/handovers.py`, and `staff/templates/`. The buttons call `refunds/states.py` from phase 2. No refund logic in the pages.
 
 *Tests:* no login is refused; a person for Aurora gets "not found" for a ByteKart refund; approving a damaged item without the tick is refused; a message containing `<script>` appears as text; the second of two approvers sees the first one's name.
 

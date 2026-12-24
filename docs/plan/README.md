@@ -58,6 +58,6 @@ No new features on Sunday.
 | Langfuse account and keys in `.env`, optional | Friday, before phase 4 |
 | `support-agent-deploy` AWS user and key, Terraform installed | Friday 3 PM |
 | Access to the DNS of `amsakib.com` | Friday 3 PM |
-| First drafts of the team plan and the client message | Saturday noon |
+| Answers to a few questions about the team plan and the client message | Saturday, phase 6 |
 
 Keys go into `.env` directly, never into a chat or a commit.

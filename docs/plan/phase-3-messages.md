@@ -22,8 +22,8 @@ docker compose ps        # the worker is running
 | File | Main names |
 |---|---|
 | `seed/policies/` | `aurora-1`, `aurora-2`, `bytekart-1`, `greenleaf-1`: a `.md` with the text and a `.json` with date and settings |
-| `policies.py` | `Policy`, `seed(conn)`, `policy_at(conn, tenant, sent_at)` |
-| `rules.py` | `may_cancel(order, policy)`, `may_change_address(order, policy)`, `is_automatic_refund(order)` |
+| `policies/store.py` | `Policy`, `seed(conn)`, `policy_at(conn, tenant, sent_at)` |
+| `policies/rules.py` | `may_cancel(order, policy)`, `may_change_address(order, policy)`, `is_automatic_refund(order)` |
 
 - Settings as in [the four versions](../design/05-ai-and-policy.md#the-four-versions-we-start-with). **The author reviews these four files.**
 - Aurora 2 is the original text with the 7-day line replaced by the notice. See [Aurora's notice](../design/05-ai-and-policy.md#auroras-notice).
@@ -35,7 +35,7 @@ docker compose ps        # the worker is running
 
 ### Step 2. Receiving a message
 
-`messages.py`: `IncomingEvent` (Pydantic), `accept(conn, event) -> Accepted`.
+`messages/intake.py`: `IncomingEvent` (Pydantic), `accept(conn, event) -> Accepted`.
 
 - Check the brand, `seq` of 1 or more, a time zone in `sent_at`, a maximum text length. Phones go through `parse_phone` from order cleaning, so both sides use one format.
 - Unknown extra fields are ignored. A bad event gets a clear `422`.
@@ -49,7 +49,7 @@ docker compose ps        # the worker is running
 
 ### Step 3. The run lease and gaps
 
-`runs.py`: `RunContext`, `take_lease`, `renew_lease`, `still_holds(conn, ctx)`.
+`agent/runs.py`: `RunContext`, `take_lease`, `renew_lease`, `still_holds(conn, ctx)`. `messages/ordering.py`: `has_gap(conn, event)`, `held_messages(conn, tenant, phone)`, `settle(conn, event)`.
 
 ```python
 @dataclass(frozen=True)
@@ -68,26 +68,26 @@ class RunContext:
 
 ### Step 4. The five tools
 
-`tools.py`: `execute(pool, ctx, step, name, arguments) -> dict`. One entry point for all tools, so no tool can skip the common part:
+`agent/tools.py`: `execute(pool, ctx, step, name, arguments) -> dict`. One entry point for all tools, so no tool can skip the common part:
 
 1. Is there a saved result for `(run_event, step)`? Return it.
 2. Begin a transaction, lock the customer row, check the lease.
 3. Check the arguments. Invalid ones return an error the model can read, and change nothing.
-4. For actions: gap, ownership, was the order named clearly, hold, then `rules.py`.
+4. For actions: gap, ownership, was the order named clearly, hold, then `policies/rules.py`.
 5. Save the change, the result, the audit row and any handover. Commit.
 
-- `order_store.py` gets `find_orders(conn, tenant, phone)` and `find_order(conn, tenant, phone, order_id)`. No function takes an order ID alone.
+- `orders/store.py` gets `find_orders(conn, tenant, phone)` and `find_order(conn, tenant, phone, order_id)`. No function takes an order ID alone.
 - `cancel_order` creates the refund for a prepaid order in the same transaction.
 - "Not theirs" and "does not exist" give the identical result.
 - What each tool may return: [the five tools](../design/05-ai-and-policy.md#the-five-tools).
 
-*Tests,* `tests/test_tools.py`: the twelve rule cases R1 to R12 from [evaluation](../design/07-evaluation.md#rules-12); the same step twice; a lost lease; a guessed order returns `ask_which`.
+*Tests,* `tests/agent/test_tools.py`: the twelve rule cases R1 to R12 from [evaluation](../design/07-evaluation.md#rules-12); the same step twice; a lost lease; a guessed order returns `ask_which`.
 
 *Commit:* add the tools.
 
 ### Step 5. Replies
 
-`replies.py`: fixed texts for every tool result in Bangla, English and Banglish, and `build_reply(language, results, final_answer)`. Results come first and are always included. Every "no" or "not yet" says what happens next.
+`messages/replies.py`: fixed texts for every tool result in Bangla, English and Banglish, and `build_reply(language, results, final_answer)`. Results come first and are always included. Every "no" or "not yet" says what happens next.
 
 **The author reads every Bangla and Banglish text.** Code cannot judge how they sound.
 
@@ -97,9 +97,9 @@ class RunContext:
 
 | File | Main names |
 |---|---|
-| `models.py` | `ChatModel`, an interface: `next_turn(messages) -> ModelTurn` with a tool call or a final answer |
-| `fake_model.py` | `FakeModel`: scripted answers. Knows the sample messages. Anything else goes to a human |
-| `agent.py` | `build_graph(model, checkpointer, ...)` with nodes `model`, `tools`, `finish` |
+| `agent/models.py` | `ChatModel`, an interface: `next_turn(messages) -> ModelTurn` with a tool call or a final answer |
+| `agent/fake_model.py` | `FakeModel`: scripted answers. Knows the sample messages. Anything else goes to a human |
+| `agent/graph.py` | `build_graph(model, checkpointer, ...)` with nodes `model`, `tools`, `finish` |
 
 - Checkpointer: `PostgresSaver` with its own small connection pool. `bootstrap.py` calls its `setup()`.
 - One thread per run, named `{tenant}:{event_id}`, `durability="sync"`, at most 4 model calls, one tool call at a time.
@@ -108,7 +108,7 @@ class RunContext:
 - `FAKE_MODEL=1` lets the whole service run without a key. The README needs that.
 - New dependencies: `langgraph`, `langgraph-checkpoint-postgres`.
 
-*Tests,* `tests/test_agent.py`: loop cases L1 to L4 from the [evaluation](../design/07-evaluation.md#agent-loop-4).
+*Tests,* `tests/agent/test_graph.py`: loop cases L1 to L4 from the [evaluation](../design/07-evaluation.md#agent-loop-4).
 
 *Commit:* add the agent loop.
 
@@ -136,7 +136,7 @@ class RunContext:
 - Hand over held actions after 60 seconds, and stop waiting for the missing message.
 - Continue runs whose lease has expired. If LangGraph has no checkpoint, start from the event row.
 
-`tests/test_run_crash.py` covers each row of the [message table](../design/03-message-flow.md#if-the-service-dies-in-the-middle). Build the state by hand where possible. For "after the answer, before the tool", kill a real API process while its fake model or tool is blocked.
+`tests/agent/test_run_crash.py` covers each row of the [message table](../design/03-message-flow.md#if-the-service-dies-in-the-middle). Build the state by hand where possible. For "after the answer, before the tool", kill a real API process while its fake model or tool is blocked.
 
 *Commit:* continue messages after a crash.
 
