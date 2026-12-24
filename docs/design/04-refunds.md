@@ -27,6 +27,7 @@ stateDiagram-v2
     sending --> sending: retry, same key
     sending --> unresolved: 8 attempts, or the provider disagrees
     unresolved --> sending: a human asks for a recheck
+    unresolved --> settled: a human settled it outside the system
 ```
 
 ## Where a refund comes from
@@ -98,6 +99,14 @@ The timeout is 15 seconds because the provider's slow answers take 12. The old s
 
 Waits between attempts double from 1 second up to 30. After 8 attempts the refund is `unresolved` and shown to a human, with every attempt listed.
 
+## Settled by hand
+
+Built in phase 4. If the provider has another amount for an order, "check again" can only give `unresolved` again. A person then sorts it out with the provider and presses "Settled by hand".
+
+- Only from `unresolved`, and only with a note that says what was done. The name, the time and the note go to the audit log.
+- **It is final, and it moves no money.** The worker never sends a `settled` refund, and it cannot be reopened. The unique row stays, so the order can never get a second refund.
+- It is not `paid`. `paid` means that the provider confirmed our amount.
+
 ## Killed in the middle
 
 | Killed | Database says | After restart |
@@ -128,7 +137,7 @@ The refund row **is** the job, so approving it and queueing it are one step. Wit
 
 ## What the customer is told
 
-Never "refunded" before the state is `paid`. Until then: "approved and being processed" or "waiting for our team to approve". The customer can ask again at any time and gets the current state.
+Never "refunded" before the state is `paid`. Until then: "approved and being processed" or "waiting for our team to approve". For `settled`: "our team has handled this refund directly", with an offer to hand over to a person. The customer can ask again at any time and gets the current state.
 
 ## The risk we accept
 

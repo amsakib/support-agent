@@ -38,7 +38,6 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Langfuse account and keys in `.env`, optional | Author | Phase 4 |
 | `support-agent-deploy` AWS user, Terraform, DNS access | Author | Phase 4, step 10 |
 | Time limits for the model and the webhook | Measured in phase 4 | Phase 4 |
-| An `unresolved` refund whose amount differs at the provider has no way out: "check again" gives `unresolved` again. Does it need a "settled by hand" state? | Author | Phase 4, step with the approvals page |
 | Mermaid diagrams checked in a real viewer | Anyone | Phase 6 |
 
 ## Handover from each phase
@@ -115,3 +114,4 @@ Checked separately, in scratch copies: without the lease check, without asking t
 - "Still alive" can be 30 seconds old while a slow refund is being sent. `/health` should allow 45.
 - The time limits apply to each wait for data, not to the whole call. A provider that sends one byte at a time could outlive the lease. The key still prevents a second payment.
 - The server needs `bootstrap` before the worker starts, as `make up` does. The image contains it: `docker compose run --rm worker python -m support_agent.bootstrap`.
+- An `unresolved` refund whose amount differs at the provider has no way out yet: "check again" gives `unresolved` again. Decided: a `settled` state, built in [phase 4, step 7b](plan/phase-4-ai-and-approvals.md#step-7b-settled-by-hand).

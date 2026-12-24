@@ -1,6 +1,6 @@
 # Decisions
 
-Agreed in discussion by 24 December 2026. Number 38 was added on 25 December.
+Agreed in discussion by 24 December 2026. Numbers 38 and 39 were added on 25 December.
 
 ## How the agent works
 
@@ -47,6 +47,7 @@ Agreed in discussion by 24 December 2026. Number 38 was added on 25 December.
 | 24 | Prepaid orders already cancelled in the export go to a human | The old system may have refunded them | Manual check |
 | 25 | A rejected refund is reopened by a human, never created again | One row per order | None significant |
 | 38 | When the worker cannot ask the provider what it paid, that counts as one of the 8 attempts | No refund stays in `sending` for hours without a human seeing it | After about two minutes without the provider, a person has to press "check again" |
+| 39 | An unresolved refund can be closed as `settled`, by a person, with a note | If the provider has another amount, "check again" never ends it | We trust what the person writes. Their name is on it |
 
 ## Technology and hosting
 

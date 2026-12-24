@@ -85,11 +85,24 @@ In `agent/models.py`: `RulesOnlyModel`, used when both models fail. Order status
 
 *Commit:* add staff login.
 
+### Step 7b. Settled by hand
+
+The one state change that phase 2 left out. See the [design](../design/04-refunds.md#settled-by-hand).
+
+- **Migration,** with the next free number: replace the check on `refunds.state` with one that also allows `settled`. Nothing is removed, so the previous image still works.
+- `refunds/states.py`: `State.SETTLED`, and `settle(conn, refund_id, *, by, tenants, note)`. Only from `unresolved`. An empty note is refused. `decided_by` and `decided_at` become this person, so a second one sees who was first. The earlier approver stays in the audit log, and the note goes there too.
+- `refunds/sending.py` does not change: it claims only `approved` and `sending`.
+- `messages/replies.py`: the text for `settled` in three languages. **The author reads them.** It never says "refunded".
+
+*Tests:* add the action to the table in `tests/refunds/test_states.py`, which then tries it on every state and for another brand; an empty note changes nothing; a settled refund is never sent; asking for a refund again returns the settled one.
+
+*Commit:* let a person settle an unresolved refund.
+
 ### Step 8. Approvals and handovers
 
 As drawn in the [design](../design/09-staff-site.md#approvals). Files: `staff/approvals.py`, `staff/handovers.py`, and `staff/templates/`. The buttons call `refunds/states.py` from phase 2. No refund logic in the pages.
 
-*Tests:* no login is refused; a person for Aurora gets "not found" for a ByteKart refund; approving a damaged item without the tick is refused; a message containing `<script>` appears as text; the second of two approvers sees the first one's name.
+*Tests:* no login is refused; a person for Aurora gets "not found" for a ByteKart refund; approving a damaged item without the tick is refused; a message containing `<script>` appears as text; the second of two approvers sees the first one's name; an unresolved refund can be checked again, or settled with a note.
 
 *Commit:* add approvals and handovers.
 
@@ -127,6 +140,7 @@ Policy, audit and chat pages, GitHub Actions, the 47-case evaluation (phase 5). 
 | OpenRouter blocked | Order status and handover work, nothing else acts |
 | `https://<subdomain>/health` | OK, with a valid certificate |
 | A refund above 2,000 on the live site | Approved, then `paid` |
+| An unresolved refund, settled with a note | Gone from the list, name and note in the audit log, nothing sent |
 | Average cost in `model_calls` | Below USD 0.005 per message |
 | `make check` | All green, with no paid call |
 

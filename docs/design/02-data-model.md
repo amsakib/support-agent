@@ -79,7 +79,7 @@ create table refunds (
   tenant text not null, order_id text not null,
   amount_bdt int not null check (amount_bdt > 0),
   state text not null,                 -- needs_approval, approved, sending, paid,
-                                       -- rejected, unresolved
+                                       -- rejected, unresolved, settled (phase 4)
   reason text not null,
   photo_required boolean not null default false,
   photo_confirmed_by text,

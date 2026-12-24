@@ -37,7 +37,7 @@ WHY YOU ARE SEEING THIS
 - **One refund per order**, however many messages asked for it.
 - **Two people click at once:** the second sees "Already approved by Rahim at 10:20".
 - After approval it says "Approved, sending". It says "Paid" only when the provider has confirmed.
-- Unresolved refunds are listed with every attempt, and a button to check again.
+- Unresolved refunds are listed with every attempt, the reason, and a button to check again. A second button, "Settled by hand", needs a note. It says clearly that it sends no money. See [settled by hand](04-refunds.md#settled-by-hand).
 
 ## Handovers
 

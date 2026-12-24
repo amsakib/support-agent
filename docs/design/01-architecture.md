@@ -61,7 +61,7 @@ LangGraph remembers where the agent was. Our tables remember what happened to th
 | `GET /health` | Anyone | Database reachable, worker alive, version |
 | `/login` | Staff | Sign in with a personal token |
 | `GET /approvals` | Staff | Refunds waiting for a decision, and unresolved ones |
-| `POST /refunds/{id}/approve`, `/reject`, `/reopen`, `/recheck` | Staff | One decision per refund |
+| `POST /refunds/{id}/approve`, `/reject`, `/reopen`, `/recheck`, `/settle` | Staff | One decision per refund |
 | `GET /handovers`, `POST /handovers/{id}/close` | Staff | Messages waiting for a person |
 | `GET /policies`, `POST /policies/{tenant}/suggest`, `POST /policies/{tenant}` | Staff | Read, get suggested settings, save a new version |
 | `GET /audit/events/{tenant}/{event_id}`, `GET /audit/refunds/{id}` | Staff | Who decided, from what, when |
