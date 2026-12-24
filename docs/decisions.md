@@ -1,6 +1,6 @@
 # Decisions
 
-All of these were agreed in discussion by 24 December 2026.
+Agreed in discussion by 24 December 2026. Number 38 was added on 25 December.
 
 ## How the agent works
 
@@ -46,6 +46,7 @@ All of these were agreed in discussion by 24 December 2026.
 | 23 | A prepaid order over the limit is cancelled now, its refund waits | It could ship while waiting | None significant |
 | 24 | Prepaid orders already cancelled in the export go to a human | The old system may have refunded them | Manual check |
 | 25 | A rejected refund is reopened by a human, never created again | One row per order | None significant |
+| 38 | When the worker cannot ask the provider what it paid, that counts as one of the 8 attempts | No refund stays in `sending` for hours without a human seeing it | After about two minutes without the provider, a person has to press "check again" |
 
 ## Technology and hosting
 

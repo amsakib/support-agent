@@ -7,7 +7,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Phase | State |
 |---|---|
 | 1. Foundation | Done, 25 December |
-| 2. Refund engine | Not started |
+| 2. Refund engine | Done, 25 December |
 | 3. Messages and agent loop | Not started |
 | 4. Real model, approvals, first deploy | Not started |
 | 5. Proof and pipeline | Not started |
@@ -15,9 +15,9 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Bonuses | Not started |
 | 7. Submission | Not started |
 
-**Next step:** phase 2, step 1.
+**Next step:** phase 3, step 1.
 
-**What exists:** Postgres and the payment provider in two Compose stacks, every table, 184 cleaned orders with 31 on hold, 63 passing tests. No refunds, messages, agent or staff pages yet. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
+**What exists:** Postgres, the payment provider and the worker in two Compose stacks, every table, 184 cleaned orders with 31 on hold, refunds from request to paid, 173 passing tests. No messages, policies, agent or staff pages yet, so nothing creates a refund except tests and the soak run. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
 ## Differs from the plan
 
@@ -25,6 +25,10 @@ The handover note between sessions. Read it first, update it last. Keep it short
 |---|---|---|
 | 1 | `migrate(url)` instead of `migrate(pool)` | The lock belongs to its own connection, and in phase 3 the pool gets a limited user while migrations keep the owner |
 | 1 | `refunds` and `handovers` point at `(tenant, event)`, not only the event | A row of one brand cannot refer to another brand's message |
+| 2 | A failed check at the provider counts as one of the 8 attempts | The plan had no limit for it. Decision 38 |
+| 2 | An earlier `conflict` also makes the worker ask before it sends | After a `409` the provider has something for this order |
+| 2 | The soak run has its own database and its own provider process | It starts empty every time, and leaves the local app alone |
+| 2 | `make up` starts Postgres, then loads, then starts the worker | The worker needs the tables |
 
 ## Open
 
@@ -34,6 +38,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Langfuse account and keys in `.env`, optional | Author | Phase 4 |
 | `support-agent-deploy` AWS user, Terraform, DNS access | Author | Phase 4, step 10 |
 | Time limits for the model and the webhook | Measured in phase 4 | Phase 4 |
+| An `unresolved` refund whose amount differs at the provider has no way out: "check again" gives `unresolved` again. Does it need a "settled by hand" state? | Author | Phase 4, step with the approvals page |
 | Mermaid diagrams checked in a real viewer | Anyone | Phase 6 |
 
 ## Handover from each phase
@@ -77,3 +82,36 @@ Checked separately, in scratch copies: without the migration lock or the load lo
 - The Docker image of phase 2 must contain `migrations/` and `data-pack/orders.csv`. The code finds both next to `src/`, so install the package in editable mode or keep that layout.
 - Two `pytest` runs at the same moment break each other, because they share one test database.
 - The provider restarts after a crash, but with empty records. This is the accepted risk in [refunds](design/04-refunds.md#the-risk-we-accept).
+
+### Phase 2: refund engine (25 December 2026)
+
+**Built**
+
+| Where | What |
+|---|---|
+| `audit.py` | `record(conn, ...)`. Call it in the same transaction as the change |
+| `config.py` | `AUTOMATIC_REFUND_LIMIT_BDT`, for `policies/rules.py` too. Optional settings for time limits, waits and the lease |
+| `refunds/states.py` | `create_refund(...)` returns a `Refund`, new or existing. `approve`, `reject`, `reopen`, `recheck` return `Decision(result, refund)`, and `refund` says who was first |
+| `refunds/payments.py` | `PaymentClient.send` and `.find` |
+| `refunds/sending.py` | `send_one(pool, client, settings)` |
+| `worker.py`, `Dockerfile` | The worker, and one image for the API too. `/health` can read `worker_status` |
+| `tests/` | `provider`: a payment provider that follows a script. `start_worker`: a real worker process. `rows.py`, `waiting.py` |
+
+**Checked**
+
+- `make check`: 173 passed, lint and format clean
+- Crash tests: 20 runs, 20 green, in four groups at the same time, each with its own database
+- Soak run: 100 `paid`, 0 twice, one worker killed. See `reports/refund-soak.md`
+- By hand: `docker compose kill worker` during a slow call for ByteKart `ORD-1000`. The row stayed `sending`, and was `paid` 58 seconds later with one refund at the provider
+- `make reset-db`: tables, orders, then the worker, which did not restart
+
+Checked separately, in scratch copies: without the lease check, without asking the provider, when only the last attempt is looked at, with a new key for each call, and when `started` attempts are ignored, tests fail.
+
+**Different:** see the table above. `docs/design/04-refunds.md` and `docs/decisions.md` are updated.
+
+**Open**
+
+- `create_refund` raises `ValueError` for an order without a valid total. Such an order is always on hold, so the tools of phase 3 must hand it over before they get there.
+- "Still alive" can be 30 seconds old while a slow refund is being sent. `/health` should allow 45.
+- The time limits apply to each wait for data, not to the whole call. A provider that sends one byte at a time could outlive the lease. The key still prevents a second payment.
+- The server needs `bootstrap` before the worker starts, as `make up` does. The image contains it: `docker compose run --rm worker python -m support_agent.bootstrap`.
