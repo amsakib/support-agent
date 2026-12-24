@@ -116,11 +116,7 @@ def create_refund(
             ],
         )
         if refund is None:
-            existing = _one(
-                conn,
-                f"select {COLUMNS} from refunds where tenant = %s and order_id = %s",
-                [order.tenant, order.order_id],
-            )
+            existing = get_refund(conn, order)
             assert existing is not None  # refunds are never deleted
             return existing
 
@@ -143,6 +139,15 @@ def create_refund(
             policy_version=policy_version,
         )
         return refund
+
+
+def get_refund(conn: psycopg.Connection, order: Order) -> Refund | None:
+    """Takes the order and not its ID: whoever has the order was allowed to see it."""
+    return _one(
+        conn,
+        f"select {COLUMNS} from refunds where tenant = %s and order_id = %s",
+        [order.tenant, order.order_id],
+    )
 
 
 def approve(

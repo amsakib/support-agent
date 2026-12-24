@@ -138,7 +138,7 @@ def test_a_continued_run_keeps_its_policy(conn: psycopg.Connection) -> None:
     assert take(conn, event)
     conn.execute(
         "insert into policies (tenant, version, effective_from, body, created_by)"
-        " values ('aurora', 3, now() - interval '1 hour', 'new', 'Rahim')"
+        " values ('aurora', 3, '2026-12-20T00:00:00+06:00', 'new', 'Rahim')"
     )
     end_leases(conn)
     continued = take(conn, event)

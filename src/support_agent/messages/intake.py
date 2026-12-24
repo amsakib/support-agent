@@ -12,6 +12,7 @@ from pydantic import AfterValidator, AwareDatetime, BaseModel, Field
 from support_agent.orders.cleaning import TENANTS, parse_phone
 
 MAX_TEXT = 2000  # characters. The longest sample has 100
+RECENT_MESSAGES = 5  # before the current one
 MAX_SEQ = 2**31 - 1  # what the column can hold
 
 
@@ -120,6 +121,20 @@ def read_event(conn: psycopg.Connection, event_id: int) -> StoredEvent:
     event = _one(conn, f"select {COLUMNS} from events where id = %s", [event_id])
     assert event is not None  # events are never deleted
     return event
+
+
+def recent_texts(conn: psycopg.Connection, event_id: int) -> list[str]:
+    """The customer's own words around this event, oldest first: the event itself and
+    the last few messages of the past day. Not a message that has not had its turn."""
+    rows = conn.execute(
+        "select other.body from events this join events other"
+        " on other.tenant = this.tenant and other.phone = this.phone"
+        " where this.id = %s and (other.id = this.id or (other.state <> 'received'"
+        "  and other.received_at > now() - interval '1 day'))"
+        " order by other.id = this.id desc, other.id desc limit %s",
+        [event_id, RECENT_MESSAGES + 1],
+    ).fetchall()
+    return [body for (body,) in reversed(rows)]
 
 
 def events_after(

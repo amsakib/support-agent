@@ -86,7 +86,7 @@ If e04 arrives first, there is no gap, and a cancellation the policy allows happ
 
 1. The order ID is in the customer's own recent messages.
 2. The product named in those messages matches exactly one of their orders.
-3. It is their only order.
+3. It is their only order, and the messages name no other order ID.
 
 If none holds, the tool returns `ask_which` and the agent asks. The model can therefore not cancel an order it guessed.
 

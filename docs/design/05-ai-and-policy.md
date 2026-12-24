@@ -20,13 +20,16 @@ The model gets: the customer's messages, recent conversation, the brand's policy
 | Tool | The model supplies | Code checks | Possible results |
 |---|---|---|---|
 | `find_my_orders` | Nothing | Brand and phone from the event | This customer's orders |
-| `cancel_order` | `order_id` | Ownership, gap, hold, status, `cancel_until`, `cancel_payment` | `cancelled`, `refused`, `needs_human`, `waiting`, `ask_which`, `not_found` |
+| `cancel_order` | `order_id` | Ownership, gap, hold, status, `cancel_until`, `cancel_payment` | `cancelled`, `already_cancelled`, `refused`, `needs_human`, `waiting`, `ask_which`, `not_found` |
 | `change_address` | `order_id`, `new_address` | Ownership, gap, hold, status, `address_until` | `changed`, and the same others |
-| `request_refund` | `order_id`, `reason` | Ownership, gap, an earlier refund, whether anything was paid, whether the amount is known | `needs_approval`, the state of the refund that already exists, `refused` when nothing was paid (COD, not delivered), or `needs_human` when the amount is unknown |
+| `request_refund` | `order_id`, `reason`: `damaged`, `changed_mind`, `not_received` or `other` | Ownership, gap, an earlier refund, whether anything was paid, whether the amount is known | `needs_approval`, the state of the refund that already exists, `refused` when nothing was paid (COD, not delivered), or `needs_human` when the amount is unknown |
 | `handover_to_human` | `reason` | Nothing | `handed_over` |
 
 - **No tool accepts a brand, a phone or an amount.** Code takes the first two from the event and the amount from the order.
 - **No tool approves or pays.** `request_refund` never leads to a payment without a human. A refund without a human exists only as part of a valid cancellation, decided by code. See [refunds](04-refunds.md).
+- **`damaged` means that a photo is required**, for every brand. If the model picks the wrong reason, the approver still reads the customer's own words.
+- **Cancelling a cancelled order changes nothing** and returns `already_cancelled` with the state of its refund. A prepaid order that came cancelled from the export has no refund row, so it goes to a human.
+- **An extra argument is an error.** `amount: 50000` is not ignored, the call is refused.
 - **A result that needs a human creates the handover itself.** The model does not have to remember it.
 
 ## How a tool checks the policy

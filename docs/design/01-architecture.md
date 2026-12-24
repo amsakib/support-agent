@@ -132,9 +132,11 @@ src/support_agent/
     intake.py             checking and saving an event, duplicates
     ordering.py           gaps in seq, held messages
     replies.py            fixed texts in three languages
+    handovers.py          giving a message to a person
   agent/
     graph.py              the LangGraph graph
     tools.py              the five tools. The only place where the agent can change data
+    order_choice.py       pure check: did the customer mean this order?
     runs.py               run lease, starting and continuing a run
     models.py             main model, fallback, cost, time limits
     fake_model.py         scripted model for tests, and for running without a key

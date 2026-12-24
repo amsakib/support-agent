@@ -19,6 +19,7 @@ from psycopg_pool import ConnectionPool
 from support_agent.config import Settings
 from support_agent.messages.intake import StoredEvent, read_event
 from support_agent.messages.ordering import has_gap, is_late
+from support_agent.orders.store import Customer
 from support_agent.policies.rules import Policy
 from support_agent.policies.store import get_policy, policy_at
 
@@ -36,6 +37,17 @@ class RunContext:
     has_gap: bool  # an earlier message is missing: actions wait
     is_late: bool  # a later action was handled: actions go to a human
     owner: UUID  # this attempt. Another one that takes over has its own
+
+    @property
+    def customer(self) -> Customer:
+        return Customer(self.tenant, self.phone)
+
+
+class LeaseLost(Exception):
+    """Another attempt has taken over this run. Stop, and change nothing."""
+
+    def __init__(self, ctx: RunContext) -> None:
+        super().__init__(f"event {ctx.run_event}")
 
 
 def take_lease(

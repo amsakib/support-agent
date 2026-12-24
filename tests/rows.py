@@ -1,11 +1,28 @@
 """Rows that a test needs before it can start."""
 
+from functools import cache
+
 import psycopg
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
-from support_agent.orders.cleaning import Hold, Order
+from support_agent.bootstrap import EXPORT
+from support_agent.orders import report
+from support_agent.orders.cleaning import CleanResult, Hold, Order
+from support_agent.orders.store import load_orders
+from support_agent.policies.store import seed
 from support_agent.refunds import states
+
+
+def load_export(conn: psycopg.Connection) -> None:
+    """The client's 184 orders and the four policy versions."""
+    load_orders(conn, clean_export().orders)
+    seed(conn)
+
+
+@cache
+def clean_export() -> CleanResult:
+    return report.load(EXPORT)
 
 
 def add_order(
@@ -55,13 +72,18 @@ def add_event(
     seq: int = 1,
     state: str = "received",
     actions: list[dict[str, str]] | None = None,
+    body: str = "hello",
+    sent_at: str = "2026-12-21T10:00:00+06:00",
 ) -> int:
     reply = None if state == "received" else f"reply to {event_id}"
     row = conn.execute(
         "insert into events (tenant, event_id, phone, seq, sent_at, body, state,"
-        " reply, actions) values (%s, %s, %s, %s, now(), 'hello', %s, %s, %s)"
+        " reply, actions) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
         " returning id",
-        [tenant, event_id, phone, seq, state, reply, Jsonb(actions or [])],
+        [
+            *(tenant, event_id, phone, seq, sent_at, body),
+            *(state, reply, Jsonb(actions or [])),
+        ],
     ).fetchone()
     assert row is not None
     return row[0]
