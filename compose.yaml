@@ -1,4 +1,4 @@
-# The app stack. For now only Postgres. The API, the worker and Caddy join later.
+# The app stack. The API and Caddy join later.
 name: support-agent
 
 services:
@@ -21,6 +21,22 @@ services:
       start_interval: 1s
       interval: 30s
       timeout: 3s
+    networks: [support-agent]
+
+  worker:
+    build: .
+    image: support-agent:local
+    command: python -m support_agent.worker
+    environment:
+      DATABASE_URL: postgresql://support_agent:${POSTGRES_PASSWORD:-local-only}@postgres:5432/support_agent
+      PAYMENT_URL: http://payments:9000 # in the provider's stack, same network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    # Time to finish the refund in progress. The slowest check and call take 25
+    # seconds together. Docker's own 10 would kill the worker in the middle.
+    stop_grace_period: 30s
     networks: [support-agent]
 
 volumes:

@@ -12,7 +12,7 @@ import pytest
 from conftest import TEST_URL
 from fake_provider import FakeProvider, Step
 from psycopg_pool import ConnectionPool
-from rows import add_event, add_order
+from rows import approved_refund
 
 from support_agent.config import Settings
 from support_agent.db.pool import create_pool
@@ -33,21 +33,6 @@ SETTINGS = Settings(
 @pytest.fixture
 def client(provider: FakeProvider) -> PaymentClient:
     return PaymentClient(provider.url, send_timeout=0.2, find_timeout=0.2)
-
-
-def approved_refund(pool: ConnectionPool, order_id: str = "ORD-1") -> int:
-    with pool.connection() as conn:
-        refund = states.create_refund(
-            conn,
-            add_order(conn, 1500, order_id=order_id),
-            reason="cancelled",
-            event=add_event(conn, event_id=order_id),
-            policy_version=1,
-            automatic=True,
-            photo_required=False,
-        )
-    assert refund.state == "approved"
-    return refund.id
 
 
 def send_until_idle(pool: ConnectionPool, client: PaymentClient) -> None:

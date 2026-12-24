@@ -48,8 +48,12 @@ class FakeProvider:
         serve.start()
         return self
 
-    def __exit__(self, *_: object) -> None:
+    def release(self) -> None:
+        """Let every HOLD answer now."""
         self._release.set()
+
+    def __exit__(self, *_: object) -> None:
+        self.release()
         self._server.shutdown()
         self._server.server_close()
 

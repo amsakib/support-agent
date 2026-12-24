@@ -5,7 +5,9 @@ such as order cleaning, also runs without Postgres.
 """
 
 import os
-from collections.abc import Iterator
+import subprocess
+import sys
+from collections.abc import Callable, Iterator
 
 import psycopg
 import pytest
@@ -80,3 +82,28 @@ def empty_database_url() -> str:
 def provider() -> Iterator[FakeProvider]:
     with FakeProvider() as provider:
         yield provider
+
+
+@pytest.fixture
+def start_worker(
+    pool: ConnectionPool, provider: FakeProvider
+) -> Iterator[Callable[..., subprocess.Popen]]:
+    """Start a real worker process on the test database and the fake provider. It
+    never outlives the test, because the next one empties the tables."""
+    started: list[subprocess.Popen] = []
+
+    def start(**settings: float) -> subprocess.Popen:
+        environment = {name.upper(): str(value) for name, value in settings.items()}
+        worker = subprocess.Popen(
+            [sys.executable, "-m", "support_agent.worker"],
+            env=os.environ
+            | {"DATABASE_URL": TEST_URL, "PAYMENT_URL": provider.url}
+            | environment,
+        )
+        started.append(worker)
+        return worker
+
+    yield start
+    for worker in started:
+        worker.kill()
+        worker.wait()

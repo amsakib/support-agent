@@ -1,0 +1,8 @@
+# Everything stays out unless it is named here, so a secret cannot slip in
+*
+!pyproject.toml
+!uv.lock
+!migrations
+!data-pack/orders.csv
+!src
+**/__pycache__
