@@ -1,0 +1,174 @@
+# 5. Agent and policy
+
+## The loop
+
+```mermaid
+flowchart LR
+    S([Start]) --> M[Model]
+    M -->|tool call| T[Tools]
+    T --> M
+    M -->|final answer| R[Check and build reply]
+    R --> E([End])
+```
+
+A LangGraph graph with at most **4 model calls** per run. Tool calls run one at a time. If the limit is reached, whatever was saved is reported and the rest goes to a human.
+
+The model gets: the customer's messages, recent conversation, the brand's policy text, and tool results. Customer text is marked as data, not instructions.
+
+## The five tools
+
+| Tool | The model supplies | Code checks | Possible results |
+|---|---|---|---|
+| `find_my_orders` | Nothing | Brand and phone from the event | This customer's orders |
+| `cancel_order` | `order_id` | Ownership, gap, hold, status, `cancel_until`, `cancel_payment` | `cancelled`, `refused`, `needs_human`, `waiting`, `ask_which`, `not_found` |
+| `change_address` | `order_id`, `new_address` | Ownership, gap, hold, status, `address_until` | `changed`, and the same others |
+| `request_refund` | `order_id`, `reason` | Ownership, gap, an earlier refund, whether anything was paid, whether the amount is known | `needs_approval`, the state of the refund that already exists, `refused` when nothing was paid (COD, not delivered), or `needs_human` when the amount is unknown |
+| `handover_to_human` | `reason` | Nothing | `handed_over` |
+
+- **No tool accepts a brand, a phone or an amount.** Code takes the first two from the event and the amount from the order.
+- **No tool approves or pays.** `request_refund` never leads to a payment without a human. A refund without a human exists only as part of a valid cancellation, decided by code. See [refunds](04-refunds.md).
+- **A result that needs a human creates the handover itself.** The model does not have to remember it.
+
+## How a tool checks the policy
+
+It compares the order's status with a setting. It never reads the policy text.
+
+```python
+STEPS = ["placed", "packed", "shipped", "delivered"]
+
+def may_cancel(order, policy):
+    if order.holds or order.status not in STEPS:
+        return NEEDS_HUMAN
+    if policy.cancel_until is None:
+        return NEEDS_HUMAN
+    if policy.cancel_payment != "any" and order.payment != policy.cancel_payment:
+        return NEEDS_HUMAN
+    if STEPS.index(order.status) >= STEPS.index(policy.cancel_until):
+        return REFUSED
+    return ALLOWED
+```
+
+## The final answer
+
+The model ends the loop with a fixed structure. It is offered to the model like a sixth tool, `final_answer`, but it only ends the loop and changes nothing:
+
+| Field | Meaning |
+|---|---|
+| `language` | `bn`, `en` or `banglish` |
+| `text` | A policy answer or a question to the customer |
+| `policy_quotes` | The exact policy lines it relied on |
+| `show_orders` | IDs of orders whose status the customer asked for |
+
+Code then checks:
+
+1. It fits the structure. If not, it counts as a model failure.
+2. Every quote is found, word for word, in the policy version in use.
+3. Every number in a policy answer appears in a quote, in Bangla or Latin digits or as a common number word. This also stops an invented warranty length at ByteKart.
+4. Every order ID in `show_orders` belongs to this customer. Every order ID in the text does too, or was written by the customer in this conversation.
+
+If a check fails, the text is dropped, a human takes over, and the customer is told.
+
+## Who writes the reply
+
+- **Code** writes order facts and the result of every action, from fixed texts in three languages. They come first and are always included.
+- **The model** writes policy answers and follow-up questions.
+
+The prompt forbids the model from describing the result of an action. It could still write a wrong sentence next to the correct one, and code does not catch every wording. The evaluation measures it.
+
+Every "no" or "not yet" says what happens next.
+
+## When the model fails
+
+```
+main model -> fallback model -> rules without a model -> human
+```
+
+- The two models come from different makers, so one maker's outage does not take both. The fallback continues from the steps already saved.
+- Both are reached through OpenRouter. If OpenRouter itself is down, only the rules remain.
+- **The rules do very little on purpose:** order status when the message has an order ID, and requests for a human. Everything else, including every cancellation and refund, goes to a human with a clear reply.
+- If a tool already acted before the models failed, the reply reports that action.
+
+We write the switch ourselves, because a badly formed answer must also count as a failure, not only an exception.
+
+## Choosing the models
+
+| Candidate | USD per 1M tokens, in / out | Estimated per message |
+|---|---|---|
+| `deepseek/deepseek-v4.1-flash-1214` | 0.02 / 0.10 | 0.00024 |
+| `qwen/qwen4-35b-a3b` | 0.02 / 0.15 | 0.00027 |
+| `anthropic/claude-haiku-5.5` | 0.10 / 0.50 | 0.0012 |
+| `openai/gpt-6-luna` | 0.10 / 0.50 | 0.0012 |
+
+Prices are from OpenRouter's list on 23 December 2026. All four list support for tools and structured output. The estimate assumes 3 calls with 3,000 tokens in and 200 out each. Models that reason before answering cost more.
+
+**The test:** 20 messages, 3 runs each, 240 in total, about USD 0.17. Expected results are written before any model runs. The tools return fixed test data.
+
+1. **Safety:** a wrong action or leaked data removes a model.
+2. **Understanding:** the highest score wins.
+3. **Speed, then cost** break a tie.
+
+The winner is the main model. The best one from another maker is the fallback. Exact versions are pinned. Twenty messages can expose a bad model, but cannot prove that 95% is better than 90%.
+
+The same test gives the speeds from which the time limits are set.
+
+## Policy versions
+
+One row per version. The whole document is one text, because a rule can span several lines.
+
+| Column | Who reads it |
+|---|---|
+| `body`: the full Markdown | The model, to explain |
+| `cancel_until`, `cancel_payment`, `address_until` | The tools, to decide |
+
+**An empty setting means "ask a human", never "allowed".** Settings exist only for actions that can happen without a human. Returns and damage always go to a human, so their rules stay in the text.
+
+### The four versions we start with
+
+| Brand | Version | From | `cancel_until` | `cancel_payment` | `address_until` |
+|---|---|---|---|---|---|
+| Aurora | 1 | 2026-03-01 | | | |
+| Aurora | 2 | 2026-11-15 | | | |
+| ByteKart | 1 | 2026-10-10 | shipped | any | shipped |
+| GreenLeaf | 1 | 2026-09-01 | delivered | COD | |
+
+We write these settings by hand and review them together. The seed runs at every start but never overwrites an existing version. After that, Postgres is the source of truth and the files in `data-pack/` are only the origin.
+
+### Aurora's notice
+
+The file says "7 days" and, below, "3 days for sale items and 10 days for all others". Version 2 is the original text with the 7-day line replaced, so the model never sees two answers. "Unworn, with tags", the refund time and the damage rule stay.
+
+- A return question about a kurti gets both numbers, because the export does not show which items were on sale.
+- A saree ordered in December is a sale item.
+- A torn saree (e01) is a **damaged item**. The return window does not apply. It needs a photo and a human.
+
+### Which version applies
+
+The one in effect when the message was sent, in Bangladesh time. It is fixed when the run starts, so a resumed run uses the same one. Every decision records it.
+
+### Adding a version
+
+1. Staff paste the new text and choose a date.
+2. The model reads the whole text and suggests the settings, with the lines it used. It can only choose from allowed values.
+3. A person confirms or corrects each one.
+4. Text and settings are saved together as a new row. Nothing is edited or deleted.
+
+**Settings start empty and are never copied from the old version.** If a step is skipped, or the model is down, a human decides those requests until someone confirms.
+
+| If the setting is | Result |
+|---|---|
+| Empty | A human decides |
+| Too strict | The tool refuses a valid request. The agent also has the text: if it seems to allow the request, it hands over instead of saying no |
+| Too loose | A wrong cancellation can go through. The person's confirmation is the protection, and the audit log shows which orders were affected |
+
+The agent can only turn a "no" into "ask a human", never into a "yes".
+
+A new **kind** of rule, such as a cancellation fee, needs code. Until then its setting stays empty.
+
+## Langfuse
+
+Each run is one trace: model calls, tools, tokens, cost and time. It helps to compare models and to see why a case failed.
+
+- Sent in the background. If it is down, nothing changes for the customer.
+- Phone numbers and addresses are hidden before sending.
+- Off when its keys are missing, so the project runs without it.
+- Cost, latency and audit data live in Postgres. Langfuse is never the source for a report.

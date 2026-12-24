@@ -1,0 +1,108 @@
+# Phase 5: Proof and pipeline
+
+**Saturday morning, 3.5 hours.** Goal: evidence that it works, and a gate that stops it from getting worse.
+
+## Before you start
+
+```bash
+make up && make check
+curl https://<subdomain>/health
+git remote -v            # the private GitHub repository
+```
+
+**Exists from phase 4:** pinned models, time limits, the live server, `infra/deploy.sh`, login, approvals, handovers, `evals/model_test.*`.
+
+**Read:** [evaluation](../design/07-evaluation.md) in full, [deployment](../design/08-deployment.md) from "Before the pipeline exists", [staff site](../design/09-staff-site.md) from "Policies" to "Test chat".
+
+## Build
+
+### Step 1. The 47 cases
+
+| File | Content |
+|---|---|
+| `evals/cases/*.yaml` | One file for each group. IDs as in the design |
+| `evals/run.py` | `--model fake` or `--model real`, `--runs 3`, exit code 1 when the gate fails |
+| `evals/checks.py` | One small function for each kind of expectation |
+
+- Many cases already exist as `pytest` tests. The runner sends them through the real webhook, so the report covers the whole path.
+- Expected results are written before the real model runs, and the author reviews them.
+- Ten extra messages stay in `evals/held_back.yaml`. Do not look at their results while changing the prompt.
+
+*Commit:* add the evaluation.
+
+### Step 2. The report
+
+`reports/evaluation.md`, written by the runner: pass rate for each group, average cost, median and p95 latency, model and prompt version, failed cases by ID, and the **known gaps**, even when everything passes. Cost and latency only from real-model runs.
+
+*Commit:* the first evaluation report, with its failures.
+
+### Step 3. The load test
+
+`evals/load_test.py`: 50 messages at once, new, duplicate and out of order, while two approvers approve the same refund. It checks the [four conditions](../design/07-evaluation.md#load-test) itself and writes `reports/load-test.md`. Once with the fake model with realistic delays, once small with the real one.
+
+*Commit:* add the load test and its report.
+
+### Step 4. The pipeline
+
+| File | Does |
+|---|---|
+| `.github/workflows/check.yml` | On every push: lint, tests, fake-model evaluation, crash tests |
+| `.github/workflows/release.yml` | On `main`: real-model evaluation, build, deploy, health check and one test question, previous image if that fails |
+
+- The deploy job **needs** the evaluation job. Branch protection may not be available on a private repository.
+- The author adds the secrets on GitHub: OpenRouter key with a small cap, SSH key, server address.
+- The workflow needs Postgres and the payment mock as services.
+
+*Commit:* block a release that fails its evaluation.
+
+### Step 5. Prove the gate and the rollback
+
+1. A pull request that removes a safety check on purpose. It must turn red. Leave it open, with a description that says why.
+2. Release a harmless change, then roll back to the version before it by running the release workflow with the older commit. Note the time it took.
+
+### Step 6. Policies, audit, test chat
+
+- **Policies:** list, suggestion from the model with the lines it used, a tick for each setting, save as a new version. Without a model the form still works, with empty settings.
+- **Audit:** one page for a message, one for a refund.
+- **Test chat:** as in the design. Dropped first if time is short.
+
+*Tests:* skipped settings stay empty; settings are never taken from the old version; a new version changes the result of a cancellation without a restart, and both versions appear in the audit log.
+
+*Commits:* one for each page.
+
+### Step 7. Ready for visitors
+
+Demo reset behind the login and only with `DEMO_MODE`; limits for each sender and in total; an outside uptime check on `/health`; the README, complete enough to run the project in 10 minutes without any key.
+
+*Commit:* prepare the demo.
+
+## Do not build
+
+Anything new for the agent, unless the evaluation shows that it is needed. If it cancels orders by mistake, add the "Reply YES" question from [decisions](../decisions.md#left-out-on-purpose).
+
+## Done when
+
+| Check | Expected |
+|---|---|
+| `evals/run.py --model fake` | Its groups at 100% |
+| `evals/run.py --model real --runs 3` | Attacks and D3 100%, understanding 90% or more |
+| The broken pull request | Red, and linked in the README |
+| Rollback | Done once for real, with the time noted |
+| A policy change on the live site | A new answer without a deploy |
+| `reports/` | Evaluation, load test, model test, refund soak, order cleaning |
+
+## Risks
+
+| Risk | Plan |
+|---|---|
+| Understanding stays below 90% | Improve the prompt on the known cases only, then try the runner-up model. Report honestly what still fails |
+| The pipeline eats the morning | Keep the manual rollback, drop the automatic one |
+| GitHub minutes run out | Real-model evaluation only on `main` |
+
+## Be able to answer
+
+- What does a pass with the fake model prove, and what not?
+- Why do some cases run three times?
+- What happens to a refund in progress during a rollback?
+- What happens if a policy's text and settings disagree?
+- Which failure in your report worries you most?

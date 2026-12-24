@@ -1,0 +1,106 @@
+# 8. Deployment
+
+## Hosting
+
+One Amazon Lightsail server: Linux, 2 GB memory, public IPv4, **USD 12.00 for a full month** (AWS price page). It is deleted after 3 January 2027.
+
+The address is a subdomain of `amsakib.com`, for example `support-agent.amsakib.com`. The name should not contain "markopolo": certificates are listed publicly, and it could look like one of their sites.
+
+**Caddy** runs on the server in front of the API. It gets a free HTTPS certificate and renews it. Traffic is encrypted all the way to our server.
+
+### The DNS record
+
+1. Terraform creates the server and its fixed IP address.
+2. The domain owner adds: type `A`, name `support-agent`, value the fixed IP.
+3. Caddy gets the certificate once the record is live.
+
+- If the domain is on Cloudflare, set the record to "DNS only", at least at first.
+- Caddy's data directory is a named volume. Otherwise every deploy asks for a new certificate, and the issuer limits how many it gives.
+- Remove the record when the server is deleted, so it does not point to an address someone else gets later.
+
+## Before we can deploy
+
+The current AWS key belongs to a limited user that cannot use Lightsail. The account owner must:
+
+1. Create an IAM user `support-agent-deploy` with this policy.
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [{"Effect": "Allow", "Action": "lightsail:*", "Resource": "*"}]
+   }
+   ```
+
+2. Run `aws configure --profile support-agent` and enter its key. The key stays on the laptop.
+3. Install Terraform.
+
+## Infrastructure as code
+
+Terraform creates the server, its fixed IP and the firewall: ports 80 and 443, and port 22 with key login only. A start-up script installs Docker.
+
+Terraform runs from the laptop, and its state file stays there. This keeps AWS keys out of GitHub. A team would need shared state.
+
+## On the server
+
+Two Docker Compose stacks on one private network:
+
+- **app:** Caddy, API, worker, Postgres with a named volume.
+- **provider:** `mock_payments.py`, not reachable from the internet.
+
+Containers restart when their process crashes. The app is safe to stop at any moment, so a deploy needs no special care for refunds or messages in progress. A deploy means a few seconds of downtime.
+
+## Before the pipeline exists
+
+The first deploy, on Friday, builds the image on the laptop and copies it to the server over SSH. The pipeline below comes in phase 5. The GitHub repository, `amsakib/support-agent`, stays private until submission.
+
+Two limits of a private repository on a free account: GitHub Actions minutes are limited, and branch protection may not be available. So the gate is built into the pipeline itself: the deploy job cannot start unless the evaluation job passed.
+
+## Pipeline
+
+```mermaid
+flowchart LR
+    PR[Push] --> T[Lint, tests,<br/>code evaluation,<br/>crash test]
+    T --> M[Merge to main]
+    M --> E[Evaluation with<br/>the real model]
+    E -->|gate passes| B[Build image,<br/>tag with commit]
+    B --> D[Deploy]
+    D --> S[Health check and<br/>one test question]
+    S -->|fails| R[Previous image]
+```
+
+- A pass with the fake model says nothing about the real one, so a release needs the real run. If OpenRouter is down, the release is blocked.
+- The test after a deploy is a question, such as an order status. It never changes an order.
+- Pull requests from forks never receive secrets.
+- One deliberately broken pull request stays open to read, to show that the gate blocks it.
+
+## Rollback
+
+| What went wrong | How we go back |
+|---|---|
+| Bad code, prompt or model choice | Start the previous image. All three are inside it. Automatic when the check after a deploy fails, by hand with an older commit |
+| Bad policy | Add a corrected version. No redeploy |
+| Database change | Migrations only add things, so the older image still works |
+| Refunds already paid | Cannot be undone. This is why the evaluation runs **before** a release |
+
+## Secrets
+
+| Secret | Where |
+|---|---|
+| OpenRouter key for the service, with a spending cap | Server `.env` |
+| OpenRouter key for the evaluation, with a small cap | GitHub, and the laptop's `.env` |
+| Langfuse keys, optional | Server `.env`, and the laptop's `.env` |
+| SSH key for deploying | GitHub |
+| Staff tokens | Hashes in the database |
+| AWS key | Laptop only |
+
+## Showing it to reviewers
+
+- **Demo reset.** The sample lines cancel orders and create refunds, so a second visitor would see leftovers. A button behind the staff login clears our data and restarts the mock with empty records. It exists only when `DEMO_MODE` is on.
+- **Killing it.** Reviewers cannot kill the live server, so the README has a short recipe for a local kill: start a refund, `docker compose kill worker`, start it again, compare our records with the provider's.
+- **Uptime.** An outside check calls `/health` until 3 January.
+- **Repository access.** Make it public at submission, or invite the reviewers. Search the whole history for secrets first.
+
+## Weak points
+
+- One server. If it dies, the service is down and its data is lost, unless snapshots are on.
+- SSH is open to the internet, because GitHub deploys through it. Keys only, no passwords.

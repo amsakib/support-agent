@@ -1,0 +1,17 @@
+# Where AI was used, and where it was wrong
+
+The assignment asks which AI tools were used and where they were wrong. This log is kept while the work happens.
+
+**Tools:** Claude Code, for analysis, design, code and drafts.
+
+| Date | What was wrong | How it was found | Fix |
+|---|---|---|---|
+| 23 Dec | Reported one pair of possible double orders. There are two: ByteKart `ORD-1014`/`1015` and `ORD-1050`/`1056` | A test written with the wrong expectation failed against the real export | Both pairs are on hold |
+| 23 Dec | The first phone rule accepted numbers without `0` or `880`, so a foreign number could have matched a customer | Reviewing the test, which had a special case to make it pass | The rule refuses them |
+| 23 Dec | Proposed Aurora `ORD-1010` to test that a held order goes to a human. Aurora has no cancellation rule, so it would reach a human anyway and prove nothing | Checking each case against the policies | The case uses ByteKart `ORD-1032`, which would be refunded if holds were ignored |
+| 23 Dec | Proposed `GET /messages/{event_id}` for late replies. Event IDs are easy to guess, so it would have leaked customers' replies | Writing the safety document | Removed. Sending the event again returns its reply |
+| 24 Dec | Said the answer to "how many days to return a kurti" is 10. The policy says 3 for sale items, and the export does not show which items were on sale | Reading Aurora's notice again, line by line | The expected answer names both |
+| 24 Dec | Treated policy text and enforced settings drifting apart as a small weakness. A wrong setting would refuse valid requests | The author raised it | The model suggests settings, a person confirms them, and they are never copied from an older version |
+| 24 Dec | Argued against LangGraph because a restarted step could act twice. We need idempotent tools in any case, so that was not a reason | The author raised it | LangGraph runs the loop |
+| 24 Dec | The first plan sent many cases to a human but had no page where staff could see them | Designing the staff pages | Handovers page added |
+| 24 Dec | Set a 10 second wait for a missing message. A reviewer pasting lines by hand would have seen a handover instead of correct ordering | Going through the sample messages step by step | 60 seconds, as a setting |
