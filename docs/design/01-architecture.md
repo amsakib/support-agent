@@ -131,7 +131,8 @@ src/support_agent/
   messages/
     intake.py             checking and saving an event, duplicates
     ordering.py           gaps in seq, held messages
-    replies.py            fixed texts in three languages
+    replies.py            building a reply from results
+    reply_texts.toml      the fixed texts in three languages
     handovers.py          giving a message to a person
   agent/
     graph.py              the LangGraph graph

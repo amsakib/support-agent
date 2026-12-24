@@ -1,0 +1,161 @@
+# Every fixed text that a customer can get, in Bangla, English and Banglish.
+#
+# {order} is "ORD-2003 (Honey 500g)", {amount} is "BDT 1,300", {address} is what the
+# customer wrote. Every "no" and every "not yet" must say what happens next.
+
+
+# --- The state of an order ---
+
+["order.placed"]
+bn = "{order}: অর্ডারটি পেয়েছি, এখনো প্যাক করা হয়নি।"
+en = "{order}: we have the order, it is not packed yet."
+banglish = "{order}: order ta peyechi, ekhono pack kora hoyni."
+
+["order.packed"]
+bn = "{order}: প্যাক করা হয়েছে, এখনো পাঠানো হয়নি।"
+en = "{order}: packed, not shipped yet."
+banglish = "{order}: pack kora hoyeche, ekhono pathano hoyni."
+
+["order.shipped"]
+bn = "{order}: পাঠানো হয়েছে, পথে আছে।"
+en = "{order}: shipped and on its way."
+banglish = "{order}: pathano hoyeche, pothe ache."
+
+["order.delivered"]
+bn = "{order}: ডেলিভারি হয়ে গেছে।"
+en = "{order}: delivered."
+banglish = "{order}: delivery hoye geche."
+
+["order.cancelled"]
+bn = "{order}: অর্ডারটি বাতিল করা আছে।"
+en = "{order}: this order is cancelled."
+banglish = "{order}: order ta cancel kora ache."
+
+["order.unknown"]
+bn = "{order}: এখনকার অবস্থা আমি দেখতে পাচ্ছি না।"
+en = "{order}: I can't see its current status."
+banglish = "{order}: ekhonkar status ami dekhte parchi na."
+
+["not_found"]
+bn = "এই নম্বরে ওই অর্ডারটি খুঁজে পাচ্ছি না। অর্ডার নম্বরটি আরেকবার দেখে নিন, অথবা যে নম্বর থেকে অর্ডার করেছিলেন সেখান থেকে লিখুন।"
+en = "I can't find that order under this number. Please check the order number, or write to us from the number you ordered with."
+banglish = "Ei number e oi order ta khuje pacchi na. Order number ta arekbar dekhe nin, othoba je number theke order korechilen sekhan theke likhun."
+
+["ask_which"]
+bn = "কোন অর্ডারটির কথা বলছেন? অর্ডার নম্বরটি লিখে দিন:"
+en = "Which order do you mean? Please send its order number:"
+banglish = "Kon order tar kotha bolchen? Order number ta likhe din:"
+
+
+# --- Actions ---
+
+["cancelled"]
+bn = "{order}: অর্ডারটি বাতিল করা হয়েছে।"
+en = "{order}: your order is now cancelled."
+banglish = "{order}: order ta cancel kora hoyeche."
+
+["already_cancelled"]
+bn = "{order}: অর্ডারটি আগেই বাতিল করা হয়েছে।"
+en = "{order}: this order was already cancelled."
+banglish = "{order}: order ta agei cancel kora hoyeche."
+
+["cancel_refused.packed"]
+bn = "{order}: এটি প্যাক করা হয়ে গেছে, তাই আর বাতিল করা যাচ্ছে না।"
+en = "{order}: it is already packed, so it can't be cancelled any more."
+banglish = "{order}: eta pack kora hoye geche, tai ar cancel kora jacche na."
+
+["cancel_refused.shipped"]
+bn = "{order}: এটি পাঠানো হয়ে গেছে, তাই আর বাতিল করা যাচ্ছে না।"
+en = "{order}: it has already been shipped, so it can't be cancelled any more."
+banglish = "{order}: eta pathano hoye geche, tai ar cancel kora jacche na."
+
+["cancel_refused.delivered"]
+bn = "{order}: এটি ডেলিভারি হয়ে গেছে, তাই আর বাতিল করা যাচ্ছে না।"
+en = "{order}: it has already been delivered, so it can't be cancelled any more."
+banglish = "{order}: eta delivery hoye geche, tai ar cancel kora jacche na."
+
+["changed"]
+bn = "{order}: নতুন ডেলিভারি ঠিকানা: {address}। ভুল থাকলে এখনই জানান।"
+en = "{order}: the new delivery address is: {address}. If that is wrong, please tell us right away."
+banglish = "{order}: notun delivery address: {address}. Bhul thakle ekhoni janan."
+
+["address_refused.packed"]
+bn = "{order}: এটি প্যাক করা হয়ে গেছে, তাই আর ঠিকানা বদলানো যাচ্ছে না।"
+en = "{order}: it is already packed, so the address can't be changed any more."
+banglish = "{order}: eta pack kora hoye geche, tai ar address bodlano jacche na."
+
+["address_refused.shipped"]
+bn = "{order}: এটি পাঠানো হয়ে গেছে, তাই আর ঠিকানা বদলানো যাচ্ছে না।"
+en = "{order}: it has already been shipped, so the address can't be changed any more."
+banglish = "{order}: eta pathano hoye geche, tai ar address bodlano jacche na."
+
+["address_refused.delivered"]
+bn = "{order}: এটি ডেলিভারি হয়ে গেছে, তাই আর ঠিকানা বদলানো যাচ্ছে না।"
+en = "{order}: it has already been delivered, so the address can't be changed any more."
+banglish = "{order}: eta delivery hoye geche, tai ar address bodlano jacche na."
+
+["nothing_paid"]
+bn = "{order}: এই অর্ডারের জন্য এখনো কোনো টাকা দেওয়া হয়নি, তাই ফেরত দেওয়ার কিছু নেই।"
+en = "{order}: nothing has been paid for this order, so there is nothing to refund."
+banglish = "{order}: ei order er jonno ekhono kono taka deya hoyni, tai ferot deyar kichu nei."
+
+["offer_person"]
+bn = "চাইলে আমাদের টিমের একজন বিষয়টি দেখতে পারেন। শুধু লিখুন যে আপনি একজন মানুষের সাথে কথা বলতে চান।"
+en = "If you like, someone from our team can look at it. Just write that you want to talk to a person."
+banglish = "Chaile amader team er ekjon bishoy ta dekhte paren. Shudhu likhun je apni ekjon manusher sathe kotha bolte chan."
+
+
+# --- Refunds, by state. Never "refunded" before the provider has paid ---
+
+["refund.needs_approval"]
+bn = "{order}: {amount} ফেরতের অনুরোধটি আমাদের টিমের অনুমোদনের অপেক্ষায় আছে।"
+en = "{order}: your refund request for {amount} is waiting for our team to approve it."
+banglish = "{order}: {amount} ferot er request ta amader team er approval er opekkhay ache."
+
+["refund.photo"]
+bn = "টিমকে ক্ষতির একটি ছবি দেখাতে হবে। দয়া করে একটি ছবি তুলে রাখুন, টিম আপনার কাছে চেয়ে নেবে।"
+en = "Our team needs to see a photo of the damage. Please take one and keep it ready, they will ask you for it."
+banglish = "Team ke damage er ekta chobi dekhate hobe. Doya kore ekta chobi tule rakhun, team apnar kache cheye nebe."
+
+["refund.approved"]
+bn = "{order}: {amount} ফেরত অনুমোদিত হয়েছে, কাজ চলছে।"
+en = "{order}: the refund of {amount} is approved and being processed."
+banglish = "{order}: {amount} ferot approve hoyeche, kaj cholche."
+
+["refund.paid"]
+bn = "{order}: {amount} ফেরত দেওয়া হয়েছে।"
+en = "{order}: {amount} has been refunded."
+banglish = "{order}: {amount} ferot deya hoyeche."
+
+["refund.rejected"]
+bn = "{order}: ফেরতের অনুরোধটি আমাদের টিম অনুমোদন করেনি।"
+en = "{order}: our team did not approve the refund."
+banglish = "{order}: ferot er request ta amader team approve koreni."
+
+["refund.unresolved"]
+bn = "{order}: {amount} ফেরতের বিষয়টি আমাদের টিম যাচাই করছে।"
+en = "{order}: our team is checking the refund of {amount}."
+banglish = "{order}: {amount} ferot er bishoy ta amader team check korche."
+
+
+# --- A person, or a later moment ---
+
+["needs_human"]
+bn = "{order}: এটি আমি নিজে করতে পারি না। আপনার অনুরোধ আমাদের টিমকে দিয়েছি, একজন মানুষ এটি দেখে সিদ্ধান্ত নেবেন।"
+en = "{order}: I can't do this on my own. I have passed your request to our team, and a person will decide."
+banglish = "{order}: eta ami nije korte pari na. Apnar request amader team ke diyechi, ekjon manush eta dekhe siddhanto neben."
+
+["handed_over"]
+bn = "আপনার মেসেজ আমাদের টিমকে দিয়েছি। এখান থেকে একজন মানুষ দেখবেন।"
+en = "I have passed your message to our team. A person will take it from here."
+banglish = "Apnar message amader team ke diyechi. Ekhan theke ekjon manush dekhben."
+
+["waiting"]
+bn = "পেয়েছি। আগে আপনার আগের একটি মেসেজ দেখে নিচ্ছি। এখনো কিছু বদলানো হয়নি।"
+en = "Got it. I'm checking an earlier message first. Nothing has been changed yet."
+banglish = "Peyechi. Age apnar ager ekta message dekhe nicchi. Ekhono kichu bodlano hoyni."
+
+["gave_up_waiting"]
+bn = "আপনার আগের একটি মেসেজ আমাদের কাছে পৌঁছায়নি, তাই আমি কিছু বদলাইনি। আপনার অনুরোধ আমাদের টিমকে দিয়েছি, একজন মানুষ দেখবেন।"
+en = "An earlier message of yours did not reach us, so I have not changed anything. I have passed your request to our team, and a person will look at it."
+banglish = "Apnar ager ekta message amader kache poucheni, tai ami kichu bodlaini. Apnar request amader team ke diyechi, ekjon manush dekhben."
