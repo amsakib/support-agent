@@ -55,7 +55,7 @@ Add `tests/test_structure.py`: it reads the imports of every module and fails wh
 |---|---|
 | `config.py` | `Settings`, a frozen dataclass, and `load_settings()` from the environment |
 | `db/pool.py` | `create_pool(url)` |
-| `db/migrate.py` | `migrate(pool)` |
+| `db/migrate.py` | `migrate(url)`, on a connection of its own. In phase 3 the pool gets a limited database user, and migrations keep the owner |
 | `migrations/0001_tables.sql` | Every table in the data model |
 
 - `migrate` takes a Postgres advisory lock, applies files that are not in `schema_migrations`, in order, each in its own transaction. Two processes starting together must not collide.

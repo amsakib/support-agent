@@ -13,13 +13,14 @@ The database enforces the promises. If the code has a bug, a constraint should s
 | `refunds` | Unique `(tenant, order_id)` | Two refunds for one order, ever |
 | `refund_attempts` | Row saved before each call | Forgetting a payment attempt after a crash |
 | `handovers` | Unique `event` | Two tickets for one message |
+| `refunds`, `handovers` | Foreign key `(tenant, event)`, not only the event | A refund or ticket of one brand showing another brand's message |
 | `policies` | Primary key `(tenant, version)`, insert only | Changing the text or settings a past decision used |
 | `approvers` | Hashed token, list of brands | Anonymous or cross-brand approvals |
 | `audit_log` | Insert only for the app's database user | Rewriting history |
 
 ## Tables
 
-This is the intended shape. Exact SQL is written in phase 1.
+The exact SQL, with the allowed values and the indexes, is in `migrations/0001_tables.sql`.
 
 ```sql
 create table orders (
@@ -51,7 +52,8 @@ create table events (
   reply text, actions jsonb,
   received_at timestamptz not null default now(),
   wait_until timestamptz, latency_ms int,
-  unique (tenant, event_id)
+  unique (tenant, event_id),
+  unique (tenant, id)                  -- lets other tables point at (brand, event)
 );
 
 create table tool_results (
@@ -82,13 +84,14 @@ create table refunds (
   photo_required boolean not null default false,
   photo_confirmed_by text,
   policy_version int not null,
-  requested_by_event bigint not null references events,
+  requested_by_event bigint not null,
   decided_by text, decided_at timestamptz,
   attempts int not null default 0,
   next_try_at timestamptz, lease_until timestamptz,
   provider_refund_id text,
   unique (tenant, order_id),
-  foreign key (tenant, order_id) references orders
+  foreign key (tenant, order_id) references orders,
+  foreign key (tenant, requested_by_event) references events (tenant, id)
 );
 
 create table refund_attempts (
@@ -113,10 +116,11 @@ create table policies (
 
 create table handovers (
   id bigint generated always as identity primary key,
-  tenant text not null, event bigint not null unique references events,
+  tenant text not null, event bigint not null unique,
   order_id text, reason text not null,
   state text not null default 'open',  -- open, closed
-  closed_by text, closed_at timestamptz, note text
+  closed_by text, closed_at timestamptz, note text,
+  foreign key (tenant, event) references events (tenant, id)
 );
 
 create table approvers (
