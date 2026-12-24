@@ -8,6 +8,7 @@ every change checks it.
 If a process dies, its lease ends and another one continues the same run.
 """
 
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -25,6 +26,8 @@ from support_agent.policies.store import get_policy, policy_at
 
 POLL_SECONDS = 0.2
 
+log = logging.getLogger(__name__)
+
 
 @dataclass(frozen=True)
 class RunContext:
@@ -37,6 +40,7 @@ class RunContext:
     has_gap: bool  # an earlier message is missing: actions wait
     is_late: bool  # a later action was handled: actions go to a human
     owner: UUID  # this attempt. Another one that takes over has its own
+    attempt: int  # 1 for the first
 
     @property
     def customer(self) -> Customer:
@@ -85,6 +89,11 @@ def take_lease(
         " where tenant = %s and phone = %s",
         [event.id, owner, lease_seconds, *who],
     )
+    [attempt] = conn.execute(
+        "update events set run_attempts = run_attempts + 1 where id = %s"
+        " returning run_attempts",
+        [event.id],
+    ).fetchone()
     return RunContext(
         run_event=event.id,
         tenant=event.tenant,
@@ -93,6 +102,7 @@ def take_lease(
         has_gap=has_gap(conn, event),
         is_late=is_late(conn, event),
         owner=owner,
+        attempt=attempt,
     )
 
 
@@ -146,7 +156,11 @@ def answer(
                 return event
             ctx = take_lease(conn, event, settings.run_lease_seconds)
         if ctx is not None:
-            run(ctx)
+            try:
+                run(ctx)
+            except LeaseLost as error:
+                # Too slow. The one who took over saves the reply, so wait for it
+                log.warning("lease lost: %s", error)
         elif time.monotonic() >= end:
             return event
         else:

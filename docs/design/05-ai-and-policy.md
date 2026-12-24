@@ -67,14 +67,16 @@ Code then checks:
 1. It fits the structure. If not, it counts as a model failure.
 2. Every quote is found, word for word, in the policy version in use.
 3. Every number in a policy answer appears in a quote, in Bangla or Latin digits or as a common number word. This also stops an invented warranty length at ByteKart.
-4. Every order ID in `show_orders` belongs to this customer. Every order ID in the text does too, or was written by the customer in this conversation.
+4. Every order ID in the text belongs to this customer, or was written by the customer in this conversation.
+
+An ID in `show_orders` that is not this customer's is no failure. Code answers "I can't find that order under this number", the same text whether the order exists or not.
 
 If a check fails, the text is dropped, a human takes over, and the customer is told.
 
 ## Who writes the reply
 
 - **Code** writes order facts and the result of every action, from fixed texts in three languages. They come first and are always included.
-- **The model** writes policy answers and follow-up questions.
+- **The model** writes policy answers and follow-up questions. What to do after a refusal is one of them: "refuse the delivery" is ByteKart's rule and not everybody's. The fixed texts only offer to talk to a person.
 
 The prompt forbids the model from describing the result of an action. It could still write a wrong sentence next to the correct one, and code does not catch every wording. The evaluation measures it.
 

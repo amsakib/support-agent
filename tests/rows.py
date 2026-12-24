@@ -1,6 +1,9 @@
 """Rows that a test needs before it can start."""
 
+import json
 from functools import cache
+from pathlib import Path
+from typing import Any
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -13,6 +16,8 @@ from support_agent.orders.store import load_orders
 from support_agent.policies.store import seed
 from support_agent.refunds import states
 
+SAMPLES = Path(__file__).parents[1] / "data-pack" / "events.jsonl"
+
 
 def load_export(conn: psycopg.Connection) -> None:
     """The client's 184 orders and the four policy versions."""
@@ -23,6 +28,12 @@ def load_export(conn: psycopg.Connection) -> None:
 @cache
 def clean_export() -> CleanResult:
     return report.load(EXPORT)
+
+
+def sample(event_id: str) -> dict[str, Any]:
+    """One line of the client's events.jsonl."""
+    lines = SAMPLES.read_text(encoding="utf-8").splitlines()
+    return next(one for one in map(json.loads, lines) if one["event_id"] == event_id)
 
 
 def add_order(

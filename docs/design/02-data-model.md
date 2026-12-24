@@ -50,6 +50,7 @@ create table events (
   body text not null,
   state text not null,                 -- received, waiting, done
   policy_version int,                  -- fixed when the run starts
+  run_attempts int not null default 0, -- how often its run was started or continued
   reply text, actions jsonb,
   received_at timestamptz not null default now(),
   wait_until timestamptz, latency_ms int,

@@ -99,7 +99,7 @@ class RunContext:
 
 | File | Main names |
 |---|---|
-| `agent/models.py` | `ChatModel`, an interface: `next_turn(messages) -> ModelTurn` with a tool call or a final answer |
+| `agent/models.py` | `ChatModel`, an interface: `next_turn(conversation) -> ModelTurn` with a tool call or a final answer. `Conversation` holds the policy, earlier messages, the messages to answer and the steps so far |
 | `agent/fake_model.py` | `FakeModel`: scripted answers. Knows the sample messages. Anything else goes to a human |
 | `agent/graph.py` | `build_graph(model, checkpointer, ...)` with nodes `model`, `tools`, `finish` |
 
@@ -144,7 +144,7 @@ class RunContext:
 
 ### Step 9. Row-level security
 
-Third migration: a role for the app that can only insert into `audit_log`, and row-level security on `orders`, limited to the brand set for the transaction. Migrations keep using the owner. First step to drop if time is short.
+Fourth migration: a role for the app that can only insert into `audit_log`, and row-level security on `orders`, limited to the brand set for the transaction. Migrations keep using the owner. First step to drop if time is short.
 
 *Test:* a query without a brand filter returns only that brand.
 

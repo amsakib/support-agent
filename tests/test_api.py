@@ -2,27 +2,23 @@
 
 import json
 from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
-from conftest import TEST_URL
+from conftest import Serve
 from fastapi.testclient import TestClient
 from psycopg_pool import ConnectionPool
+from rows import sample
 
+from support_agent.agent.fake_model import FakeModel
 from support_agent.api import create_app
 from support_agent.config import Settings
-from support_agent.policies.store import seed
 
-SAMPLES = Path(__file__).parents[1] / "data-pack" / "events.jsonl"
-E01 = json.loads(SAMPLES.read_text(encoding="utf-8").splitlines()[0])
+E01 = sample("e01")
 
 
 @pytest.fixture
-def client(pool: ConnectionPool) -> Iterator[TestClient]:
-    with pool.connection() as conn:
-        seed(conn)
-    settings = Settings(TEST_URL, payment_url="http://never-called", version="abc123")
-    with TestClient(create_app(settings)) as client:
+def client(serve: Serve) -> Iterator[TestClient]:
+    with serve(FakeModel()) as client:
         yield client
 
 
@@ -31,17 +27,41 @@ def count_events(pool: ConnectionPool) -> int:
         return conn.execute("select count(*) from events").fetchone()[0]
 
 
-def test_a_new_message_is_saved(client: TestClient, pool: ConnectionPool) -> None:
+def test_a_new_message_gets_a_reply_and_actions(
+    client: TestClient, pool: ConnectionPool
+) -> None:
     response = client.post("/webhook", json=E01)
     assert response.status_code == 200
-    assert response.json() == {
+    body = response.json()
+    assert "6,800 taka" in body.pop("reply")
+    assert body == {
         "event_id": "e01",
-        "status": "processing",
-        "reply": None,
-        "actions": [],
-        "policy_version": None,
+        "status": "done",
+        "actions": [
+            {
+                "type": "request_refund",
+                "result": "needs_approval",
+                "order_id": "ORD-2001",
+            }
+        ],
+        "policy_version": 2,
     }
+    assert client.post("/webhook", json=E01).json() == response.json()
     assert count_events(pool) == 1
+
+
+def test_a_message_that_takes_too_long_is_still_processing(
+    serve: Serve, pool: ConnectionPool
+) -> None:
+    with serve(FakeModel(), webhook_limit_seconds=0.3) as client:
+        with pool.connection() as conn:  # somebody else runs it and is not finished
+            conn.execute(
+                "insert into customers (tenant, phone, run_event, run_lease_until)"
+                " values ('aurora', %s, 0, now() + interval '1 minute')",
+                [E01["from"]],
+            )
+        body = client.post("/webhook", json=E01).json()
+    assert (body["status"], body["reply"], body["actions"]) == ("processing", None, [])
 
 
 def test_a_finished_message_returns_its_reply(
@@ -139,7 +159,7 @@ def test_health_without_a_database() -> None:
     nowhere = Settings(
         "postgresql://127.0.0.1:1/nothing", payment_url="http://never-called"
     )
-    with TestClient(create_app(nowhere)) as client:
+    with TestClient(create_app(nowhere, FakeModel())) as client:
         response = client.get("/health")
     assert response.status_code == 503
     assert response.json()["database"] is False

@@ -117,4 +117,6 @@ LangGraph saves a checkpoint after each step, with one thread per run (`bytekart
 | After the tool, before the next checkpoint | The tool step starts again, finds its saved result, and changes nothing |
 | After the last step, before the reply is saved | The reply is built from the saved results |
 
+**A run is started at most 5 times.** After that a person gets the message, together with what the tools already did. Otherwise a message that always fails would block its customer for ever.
+
 LangGraph restarts a step from its beginning, so every tool must be safe to repeat. Two things make it so: the change and its result are saved in one transaction, and the result is unique per run and step.

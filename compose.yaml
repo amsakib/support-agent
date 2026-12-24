@@ -9,6 +9,7 @@ x-app: &app
     DATABASE_URL: postgresql://support_agent:${POSTGRES_PASSWORD:-local-only}@postgres:5432/support_agent
     PAYMENT_URL: http://payments:9000 # in the provider's stack, same network
     APP_VERSION: ${APP_VERSION:-dev}
+    FAKE_MODEL: ${FAKE_MODEL:-}
   depends_on:
     postgres:
       condition: service_healthy

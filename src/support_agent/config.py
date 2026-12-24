@@ -15,6 +15,7 @@ class Settings:
     database_url: str = field(repr=False)
     payment_url: str
     version: str = "dev"  # shown by /health. A deploy sets the commit
+    fake_model: bool = False  # scripted answers instead of a model, for tests and demos
 
     # In seconds. The defaults are the design's, so a server need not set them. Tests
     # use fractions of a second.
@@ -68,5 +69,6 @@ def load_settings(environment: Mapping[str, str] = os.environ) -> Settings:
         database_url=environment["DATABASE_URL"],
         payment_url=environment["PAYMENT_URL"],
         version=environment.get("APP_VERSION") or "dev",
+        fake_model=environment.get("FAKE_MODEL") == "1",
         **seconds,
     )

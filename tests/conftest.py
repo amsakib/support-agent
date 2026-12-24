@@ -8,14 +8,21 @@ import os
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager
 
 import psycopg
 import pytest
 from fake_provider import FakeProvider
+from fastapi.testclient import TestClient
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from psycopg_pool import ConnectionPool
+from rows import load_export
 
+from support_agent.agent.graph import open_checkpointer
+from support_agent.agent.models import ChatModel
+from support_agent.api import create_app
+from support_agent.config import Settings
 from support_agent.db.migrate import migrate
 from support_agent.db.pool import create_pool
 
@@ -47,6 +54,8 @@ def recreate_database(url: str) -> None:
 def migrated_pool() -> Iterator[ConnectionPool]:
     recreate_database(TEST_URL)
     migrate(TEST_URL)
+    with open_checkpointer(TEST_URL) as checkpointer:
+        checkpointer.setup()
     with create_pool(TEST_URL) as pool:
         yield pool
 
@@ -57,7 +66,7 @@ def pool(migrated_pool: ConnectionPool) -> ConnectionPool:
     with migrated_pool.connection() as conn:
         tables = conn.execute(
             "select tablename from pg_tables"
-            " where schemaname = 'public' and tablename <> 'schema_migrations'"
+            " where schemaname = 'public' and tablename not like '%migrations'"
         ).fetchall()
         names = sql.SQL(", ").join(sql.Identifier(name) for (name,) in tables)
         conn.execute(sql.SQL("truncate {} restart identity cascade").format(names))
@@ -85,6 +94,23 @@ def empty_database_url() -> str:
 def provider() -> Iterator[FakeProvider]:
     with FakeProvider() as provider:
         yield provider
+
+
+type Serve = Callable[..., AbstractContextManager[TestClient]]
+
+
+@pytest.fixture
+def serve(pool: ConnectionPool) -> Serve:
+    """`with serve(model) as client:` is the whole service with this model. The orders
+    and the policies are loaded."""
+    with pool.connection() as conn:
+        load_export(conn)
+
+    def start(model: ChatModel, **settings: float) -> TestClient:
+        chosen = Settings(TEST_URL, "http://never-called", version="abc123", **settings)
+        return TestClient(create_app(chosen, model))
+
+    return start
 
 
 @pytest.fixture

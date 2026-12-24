@@ -137,6 +137,20 @@ def recent_texts(conn: psycopg.Connection, event_id: int) -> list[str]:
     return [body for (body,) in reversed(rows)]
 
 
+def recent_exchanges(
+    conn: psycopg.Connection, event: StoredEvent, without: list[int]
+) -> list[dict[str, str]]:
+    """The last few messages of the past day with our replies, oldest first. So the
+    agent understands "cancel it"."""
+    rows = conn.execute(
+        "select body, reply from events where tenant = %s and phone = %s"
+        " and state <> 'received' and id <> all(%s)"
+        " and received_at > now() - interval '1 day' order by id desc limit %s",
+        [event.tenant, event.phone, without, RECENT_MESSAGES],
+    ).fetchall()
+    return [{"message": body, "reply": reply} for body, reply in reversed(rows)]
+
+
 def events_after(
     conn: psycopg.Connection, event: StoredEvent, seq: int
 ) -> list[StoredEvent]:

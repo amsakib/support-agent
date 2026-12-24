@@ -20,6 +20,9 @@ from fastapi.responses import JSONResponse
 from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel
 
+from support_agent.agent.graph import build_graph, open_checkpointer, run
+from support_agent.agent.models import ChatModel, create_model
+from support_agent.agent.runs import answer
 from support_agent.config import Settings, load_settings
 from support_agent.db.pool import create_pool
 from support_agent.messages.intake import (
@@ -46,12 +49,16 @@ class WebhookReply(BaseModel):
     policy_version: int | None
 
 
-def create_app(settings: Settings) -> FastAPI:
+def create_app(settings: Settings, model: ChatModel) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         anyio.to_thread.current_default_thread_limiter().total_tokens = THREADS
-        with create_pool(settings.database_url) as pool:
+        with (
+            create_pool(settings.database_url) as pool,
+            open_checkpointer(settings.database_url) as checkpointer,
+        ):
             app.state.pool = pool
+            app.state.agent = build_graph(model, checkpointer, pool, settings)
             yield
 
     app = FastAPI(title="Support agent", version=settings.version, lifespan=lifespan)
@@ -76,7 +83,15 @@ def create_app(settings: Settings) -> FastAPI:
         if accepted.admission == Admission.CONFLICT:
             raise HTTPException(409, "this event_id belongs to another message")
         assert accepted.event is not None
-        return _reply(accepted.event)
+        if accepted.admission == Admission.ANSWERED:
+            return _reply(accepted.event)
+        agent = request.app.state.agent
+        event_id = accepted.event.id
+        return _reply(
+            answer(
+                pool, event_id, lambda ctx: run(agent, pool, ctx, settings), settings
+            )
+        )
 
     @app.get("/health")
     def health(request: Request) -> JSONResponse:
@@ -125,4 +140,5 @@ if __name__ == "__main__":
     )
     # All addresses: inside the container, "localhost" is only the container itself.
     # compose.yaml decides who can reach the port.
-    uvicorn.run(create_app(load_settings()), host="0.0.0.0", port=8000)
+    settings = load_settings()
+    uvicorn.run(create_app(settings, create_model(settings)), host="0.0.0.0", port=8000)
