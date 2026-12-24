@@ -1,5 +1,19 @@
-# The app stack. The API and Caddy join later.
+# The app stack. Caddy joins later.
 name: support-agent
+
+# What every process of our own needs
+x-app: &app
+  build: .
+  image: support-agent:local
+  environment:
+    DATABASE_URL: postgresql://support_agent:${POSTGRES_PASSWORD:-local-only}@postgres:5432/support_agent
+    PAYMENT_URL: http://payments:9000 # in the provider's stack, same network
+    APP_VERSION: ${APP_VERSION:-dev}
+  depends_on:
+    postgres:
+      condition: service_healthy
+  restart: unless-stopped
+  networks: [support-agent]
 
 services:
   postgres:
@@ -23,21 +37,26 @@ services:
       timeout: 3s
     networks: [support-agent]
 
+  api:
+    <<: *app
+    command: python -m support_agent.api
+    ports:
+      - "127.0.0.1:8000:8000" # this machine only
+    healthcheck:
+      # The page answers 503 when the database or the worker is gone, and then
+      # urlopen raises
+      test: python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health')"
+      start_period: 60s # check every second until healthy, then every 30
+      start_interval: 1s
+      interval: 30s
+      timeout: 5s
+
   worker:
-    build: .
-    image: support-agent:local
+    <<: *app
     command: python -m support_agent.worker
-    environment:
-      DATABASE_URL: postgresql://support_agent:${POSTGRES_PASSWORD:-local-only}@postgres:5432/support_agent
-      PAYMENT_URL: http://payments:9000 # in the provider's stack, same network
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: unless-stopped
     # Time to finish the refund in progress. At worst a check takes 10 seconds and
     # a call 20, both with connecting. Docker's own limit is 10 for everything.
     stop_grace_period: 40s
-    networks: [support-agent]
 
 volumes:
   postgres-data:

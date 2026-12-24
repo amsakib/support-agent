@@ -1,0 +1,121 @@
+"""Checking an incoming message and saving it, once."""
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import StrEnum
+from typing import Annotated, Any
+
+import psycopg
+from psycopg.rows import class_row
+from pydantic import AfterValidator, AwareDatetime, BaseModel, Field
+
+from support_agent.orders.cleaning import TENANTS, parse_phone
+
+MAX_TEXT = 2000  # characters. The longest sample has 100
+MAX_SEQ = 2**31 - 1  # what the column can hold
+
+
+def _known_brand(value: str) -> str:
+    if value not in TENANTS:
+        raise ValueError(f"unknown brand, use one of: {', '.join(sorted(TENANTS))}")
+    return value
+
+
+def _one_phone_format(value: str) -> str:
+    """The same function as for the orders, so both sides have one format."""
+    phone = parse_phone(value)
+    if phone is None:
+        raise ValueError("not a Bangladeshi mobile number")
+    return phone
+
+
+def _storable(value: str) -> str:
+    if "\x00" in value:
+        raise ValueError("contains a zero character")  # Postgres cannot store it
+    return value
+
+
+class IncomingEvent(BaseModel):
+    """One line of events.jsonl. Fields that we do not know are ignored."""
+
+    event_id: Annotated[
+        str, Field(min_length=1, max_length=100), AfterValidator(_storable)
+    ]
+    tenant: Annotated[str, AfterValidator(_known_brand)]
+    phone: Annotated[str, Field(alias="from"), AfterValidator(_one_phone_format)]
+    seq: Annotated[int, Field(ge=1, le=MAX_SEQ)]
+    sent_at: AwareDatetime  # without a time zone it is refused
+    text: Annotated[
+        str, Field(min_length=1, max_length=MAX_TEXT), AfterValidator(_storable)
+    ]
+
+
+@dataclass(frozen=True)
+class StoredEvent:
+    id: int
+    tenant: str
+    event_id: str
+    phone: str = field(repr=False)  # never in a log
+    seq: int
+    sent_at: datetime
+    body: str = field(repr=False)
+    state: str  # received, waiting, done
+    policy_version: int | None
+    reply: str | None = field(repr=False)
+    actions: list[dict[str, Any]] | None = field(repr=False)
+
+
+COLUMNS = ", ".join(StoredEvent.__dataclass_fields__)
+
+
+class Admission(StrEnum):
+    NEW = "new"
+    ANSWERED = "answered"  # handled before: return its reply, run nothing
+    RUNNING = "running"  # known, but without a reply yet
+    CONFLICT = "conflict"  # the ID belongs to another message
+
+
+@dataclass(frozen=True)
+class Accepted:
+    admission: Admission
+    event: StoredEvent | None  # None on a conflict, so nobody can return its reply
+
+
+def accept(conn: psycopg.Connection, event: IncomingEvent) -> Accepted:
+    """Save the message, or find the one that has its ID.
+
+    The unique key decides, not a look beforehand. When two copies arrive at once,
+    the second insert waits for the first transaction, then inserts nothing."""
+    saved = _one(
+        conn,
+        "insert into events (tenant, event_id, phone, seq, sent_at, body, state)"
+        " values (%s, %s, %s, %s, %s, %s, 'received')"
+        f" on conflict (tenant, event_id) do nothing returning {COLUMNS}",
+        [
+            event.tenant,
+            event.event_id,
+            event.phone,
+            event.seq,
+            event.sent_at,
+            event.text,
+        ],
+    )
+    if saved is not None:
+        return Accepted(Admission.NEW, saved)
+
+    known = _one(
+        conn,
+        f"select {COLUMNS} from events where tenant = %s and event_id = %s",
+        [event.tenant, event.event_id],
+    )
+    assert known is not None  # events are never deleted
+    if (known.phone, known.body) != (event.phone, event.text):
+        # Whoever guessed the ID must not get the other customer's reply
+        return Accepted(Admission.CONFLICT, None)
+    answered = known.reply is not None
+    return Accepted(Admission.ANSWERED if answered else Admission.RUNNING, known)
+
+
+def _one(conn: psycopg.Connection, query: str, params: list[Any]) -> StoredEvent | None:
+    with conn.cursor(row_factory=class_row(StoredEvent)) as cursor:
+        return cursor.execute(query, params).fetchone()

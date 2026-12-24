@@ -14,6 +14,7 @@ class Settings:
     # Holds a password, so it is left out when the settings are printed or logged.
     database_url: str = field(repr=False)
     payment_url: str
+    version: str = "dev"  # shown by /health. A deploy sets the commit
 
     # In seconds. The defaults are the design's, so a server need not set them. Tests
     # use fractions of a second.
@@ -58,5 +59,6 @@ def load_settings(environment: Mapping[str, str] = os.environ) -> Settings:
     return Settings(
         database_url=environment["DATABASE_URL"],
         payment_url=environment["PAYMENT_URL"],
+        version=environment.get("APP_VERSION") or "dev",
         **seconds,
     )

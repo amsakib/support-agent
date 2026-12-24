@@ -1,0 +1,128 @@
+"""The web application.
+
+The endpoints are plain functions, not `async`. FastAPI runs each request in a
+thread of its own, so one that waits does not stop the others.
+
+Run: uv run --env-file .env python -m support_agent.api
+"""
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Any, Literal
+
+import anyio.to_thread
+import psycopg
+import uvicorn
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from psycopg_pool import ConnectionPool, PoolTimeout
+from pydantic import BaseModel
+
+from support_agent.config import Settings, load_settings
+from support_agent.db.pool import create_pool
+from support_agent.messages.intake import (
+    Admission,
+    IncomingEvent,
+    StoredEvent,
+    accept,
+)
+from support_agent.policies.store import policy_at
+
+# FastAPI's default is 40. The load test sends 50 messages at once, and /health must
+# still get a thread while all of them wait.
+THREADS = 60
+
+# The worker says "still alive" between two refunds, and a slow one takes 30 seconds
+WORKER_SILENT_SECONDS = 45
+
+
+class WebhookReply(BaseModel):
+    event_id: str
+    status: Literal["done", "waiting", "processing"]
+    reply: str | None
+    actions: list[dict[str, Any]]
+    policy_version: int | None
+
+
+def create_app(settings: Settings) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        anyio.to_thread.current_default_thread_limiter().total_tokens = THREADS
+        with create_pool(settings.database_url) as pool:
+            app.state.pool = pool
+            yield
+
+    app = FastAPI(title="Support agent", version=settings.version, lifespan=lifespan)
+
+    @app.exception_handler(RequestValidationError)
+    def bad_request(_: Request, error: RequestValidationError) -> JSONResponse:
+        """Which field and why. FastAPI's own answer also repeats the input. That is
+        customer text, and it fails with a 500 when the input is not valid Unicode."""
+        problems = [
+            {"field": ".".join(map(str, problem["loc"])), "problem": problem["msg"]}
+            for problem in error.errors()
+        ]
+        return JSONResponse({"detail": problems}, status_code=422)
+
+    @app.post("/webhook")
+    def webhook(event: IncomingEvent, request: Request) -> WebhookReply:
+        pool: ConnectionPool = request.app.state.pool
+        with pool.connection() as conn:
+            if policy_at(conn, event.tenant, event.sent_at) is None:
+                raise HTTPException(422, "sent_at is before the brand's first policy")
+            accepted = accept(conn, event)
+        if accepted.admission == Admission.CONFLICT:
+            raise HTTPException(409, "this event_id belongs to another message")
+        assert accepted.event is not None
+        return _reply(accepted.event)
+
+    @app.get("/health")
+    def health(request: Request) -> JSONResponse:
+        database, worker = _look(request.app.state.pool)
+        healthy = database and worker
+        return JSONResponse(
+            {
+                "status": "ok" if healthy else "unhealthy",
+                "database": database,
+                "worker": worker,
+                "version": settings.version,
+            },
+            status_code=200 if healthy else 503,
+        )
+
+    return app
+
+
+def _reply(event: StoredEvent) -> WebhookReply:
+    return WebhookReply(
+        event_id=event.event_id,
+        status="processing" if event.state == "received" else event.state,
+        reply=event.reply,
+        actions=event.actions or [],
+        policy_version=event.policy_version,
+    )
+
+
+def _look(pool: ConnectionPool) -> tuple[bool, bool]:
+    """Is the database reachable, and has the worker been seen lately?"""
+    try:
+        with pool.connection(timeout=3) as conn:
+            alive = conn.execute(
+                "select 1 from worker_status"
+                " where seen_at > now() - make_interval(secs => %s)",
+                [WORKER_SILENT_SECONDS],
+            ).fetchone()
+    except (psycopg.Error, PoolTimeout):
+        return False, False
+    return True, alive is not None
+
+
+if __name__ == "__main__":
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
+    )
+    # All addresses: inside the container, "localhost" is only the container itself.
+    # compose.yaml decides who can reach the port.
+    uvicorn.run(create_app(load_settings()), host="0.0.0.0", port=8000)
