@@ -15,3 +15,4 @@ The assignment asks which AI tools were used and where they were wrong. This log
 | 24 Dec | Argued against LangGraph because a restarted step could act twice. We need idempotent tools in any case, so that was not a reason | The author raised it | LangGraph runs the loop |
 | 24 Dec | The first plan sent many cases to a human but had no page where staff could see them | Designing the staff pages | Handovers page added |
 | 24 Dec | Set a 10 second wait for a missing message. A reviewer pasting lines by hand would have seen a handover instead of correct ordering | Going through the sample messages step by step | 60 seconds, as a setting |
+| 24 Dec | The double-order rule skipped orders with an invalid total, so Aurora `ORD-1005` (-13,600) and `ORD-1044` (13,600) were not linked | Recalculating the export with separate code that shares nothing with the application | The total is no longer compared. Both are on hold, 31 orders in all |

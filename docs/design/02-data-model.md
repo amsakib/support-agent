@@ -143,7 +143,7 @@ LangGraph's checkpointer creates and manages its own tables. We never read them 
 ## Loading orders
 
 - The cleaned export is loaded once, when the `orders` table is empty. Loading again must not overwrite a cancellation or an address change made since.
-- 184 of 185 rows load, 30 of them with a hold. A held order can be looked up, but any action on it goes to a human.
+- 184 of 185 rows load, 31 of them with a hold. A held order can be looked up, but any action on it goes to a human.
 - We change our own copy of the orders. Writing changes back to the client's order system is outside this version, because we have no access to it. The client must know this.
 
 ## Migrations

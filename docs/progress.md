@@ -6,7 +6,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 
 | Phase | State |
 |---|---|
-| 1. Foundation | Not started. Order cleaning is drafted, not committed |
+| 1. Foundation | Step 1 done: order cleaning reviewed and committed. Steps 2 onward not started |
 | 2. Refund engine | Not started |
 | 3. Messages and agent loop | Not started |
 | 4. Real model, approvals, first deploy | Not started |
@@ -15,9 +15,9 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Bonuses | Not started |
 | 7. Submission | Not started |
 
-**Next step:** phase 1, step 1. Review the order cleaning draft together, move it into `orders/`, commit.
+**Next step:** phase 1, step 2.
 
-**What exists:** `src/support_agent/order_cleaning.py`, `src/support_agent/order_report.py`, `tests/test_order_cleaning.py` with 24 passing tests, `reports/order-cleaning.md`, a copy of the data pack. Only the design documents and `CLAUDE.md` are committed. The two code files still have their old flat names. Phase 1, step 1 moves them into `orders/`. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
+**What exists:** `src/support_agent/orders/cleaning.py` and `report.py`, `tests/orders/test_order_cleaning.py`, `tests/test_structure.py`, 35 passing tests, `reports/order-cleaning.md` (184 orders, 31 on hold), a copy of the data pack. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
 ## Differs from the plan
 

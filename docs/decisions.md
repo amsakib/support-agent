@@ -60,6 +60,7 @@ All of these were agreed in discussion by 24 December 2026.
 | 32 | Private GitHub repository while we build, open to reviewers at submission | The author's choice | Limited GitHub Actions minutes, and perhaps no branch protection |
 | 35 | Plain synchronous Python, no `async` | Easier to read, test and explain. FastAPI runs each request in its own thread, which is enough for 50 at once | Not for thousands at once |
 | 36 | Code grouped by feature, with fixed import levels checked by a test | Refund safety stands without the agent, and the AI can change data in one file only | A few more folders than a small project needs |
+| 37 | Only Bangladeshi mobile numbers, for now | All 185 orders and all sample messages use them. The phone is the customer's identity, so an unclear number is refused and never guessed | A customer abroad with a foreign number is refused. Next step: accept any number written with its country code |
 
 ## Bonuses
 
@@ -93,3 +94,4 @@ All of these were agreed in discussion by 24 December 2026.
 6. What are Aurora's rules for cancelling and for changing an address?
 7. May GreenLeaf's prepaid orders be cancelled?
 8. How do changes get back into the order system?
+9. Do customers abroad order or write from foreign numbers?

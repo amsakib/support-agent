@@ -5,12 +5,12 @@
 ## Before you start
 
 ```bash
-uv run pytest            # 24 passed
+uv run pytest            # 35 passed
 uv run ruff check .      # All checks passed!
 docker info              # Docker is running
 ```
 
-**Exists:** order cleaning, its report and its tests, all uncommitted. No database, no Compose files.
+**Exists:** order cleaning, its report and its tests. Step 1 is done. No database, no Compose files.
 
 **Read:** [data model](../design/02-data-model.md) in full, and [code layout](../design/01-architecture.md#code-layout). In the phase files, names such as `orders/store.py` are inside `src/support_agent/`.
 
@@ -82,7 +82,7 @@ Add `tests/test_structure.py`: it reads the imports of every module and fails wh
 
 `make up` ends by running it.
 
-*Tests,* `tests/orders/test_order_store.py`: 184 rows with 30 on hold; loading again returns 0 and keeps an order that was cancelled in between; `ORD-2001` exists for Aurora and for ByteKart with different owners; holds and empty values survive the round trip.
+*Tests,* `tests/orders/test_order_store.py`: 184 rows with 31 on hold; loading again returns 0 and keeps an order that was cancelled in between; `ORD-2001` exists for Aurora and for ByteKart with different owners; holds and empty values survive the round trip.
 
 *Commit:* load the cleaned orders.
 
@@ -101,7 +101,7 @@ The webhook, the agent, policies, refund logic, staff pages. The tables for them
 | `make up` on a clean machine | Postgres and the provider run, "184 orders loaded" |
 | `make up` again | "0 orders loaded", nothing changed |
 | `select tenant, count(*) from orders group by 1` | Aurora 62, ByteKart 61, GreenLeaf 61 |
-| `select count(*) from orders where holds <> '{}'` | 30 |
+| `select count(*) from orders where holds <> '{}'` | 31 |
 | `curl localhost:9000/refunds` | `{"refunds": []}` |
 | `cmp data-pack/mock_payments.py ../fde-data-pack/mock_payments.py` | No difference |
 | `make check` | All green |

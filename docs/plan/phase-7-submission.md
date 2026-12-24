@@ -22,7 +22,7 @@ Clone into a new folder and follow it with a clock running, without an OpenRoute
 - the recipe for killing a refund and seeing it recover
 - links to the live URL, reports, documents and the broken pull request
 - assumptions, above all Aurora's two policy versions
-- known gaps, first of all that the demo webhook believes the sender's number
+- known gaps, first of all that the demo webhook believes the sender's number, and that only Bangladeshi numbers are accepted
 - AI tools used, with a link to where they were wrong
 
 ### 2. Nothing private in the history
