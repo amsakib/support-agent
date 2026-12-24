@@ -1,0 +1,31 @@
+# The client's payment provider, unchanged, in a stack of its own.
+#
+# It keeps its refunds and idempotency keys only in memory. If it restarted
+# together with our app it would forget what it has paid, and a retry with the
+# same key would pay a second time.
+#
+# It restarts after a crash, so the service stays usable, but its records are then
+# empty. That is a limit of the mock: a real provider keeps its records on disk.
+name: support-agent-provider
+
+services:
+  payments:
+    image: python:3.12-alpine
+    command: python /app/mock_payments.py
+    restart: unless-stopped
+    init: true # passes on the stop signal, which Python ignores as process 1
+    volumes:
+      - ../data-pack/mock_payments.py:/app/mock_payments.py:ro
+    ports:
+      - "127.0.0.1:9000:9000"
+    healthcheck:
+      test: wget --quiet --output-document=/dev/null http://127.0.0.1:9000/refunds
+      start_period: 60s # check every second until healthy, then every 30
+      start_interval: 1s
+      interval: 30s
+      timeout: 3s
+    networks: [support-agent]
+
+networks:
+  support-agent:
+    external: true

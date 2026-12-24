@@ -1,0 +1,31 @@
+# The app stack. For now only Postgres. The API, the worker and Caddy join later.
+name: support-agent
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: support_agent
+      POSTGRES_USER: support_agent
+      # The default is for a laptop only. The server sets its own in .env.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only}
+    ports:
+      - "127.0.0.1:55432:5432" # this machine only, not the local network
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP on purpose. While the image creates the database it runs a
+      # temporary server that answers only on the Unix socket.
+      test: pg_isready --host 127.0.0.1 --username support_agent --dbname support_agent
+      start_period: 60s # check every second until healthy, then every 30
+      start_interval: 1s
+      interval: 30s
+      timeout: 3s
+    networks: [support-agent]
+
+volumes:
+  postgres-data:
+
+networks:
+  support-agent:
+    external: true # shared with the provider stack, created by `make up`
