@@ -6,7 +6,7 @@ Four layers. An attacker has to get through all of them.
 
 1. **The agent only ever receives this customer's orders for this brand.** A successful prompt injection finds nobody else's data to reveal, and no tool takes a brand, a phone or an amount.
 2. **Every order query needs a brand and a phone.** Code passes both as one `Customer` value taken from the event, never from the message text. No function finds an order by ID alone.
-3. **Postgres row-level security** on `orders` limits each transaction to one brand, even if a query forgets to.
+3. **Postgres row-level security** on `orders` limits each transaction to one brand, even if a query forgets to. The app's connections switch to a role without the owner's rights, which also cannot delete anything or change the audit log. This stops our own bugs. It does not stop somebody who can already run any SQL, because they could switch back: that needs a separate login.
 4. **Order facts in replies are written by code**, only for orders that belong to the sender. Order IDs in the model's own text are checked too.
 
 The phone alone is not enough. 35 of the 43 phone numbers in the export have orders in more than one brand.

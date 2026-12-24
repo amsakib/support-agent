@@ -44,6 +44,7 @@ from support_agent.agent.runs import (
 )
 from support_agent.agent.tools import execute, order_facts
 from support_agent.config import Settings
+from support_agent.db.pool import limit_to_brand
 from support_agent.messages.handovers import hand_over
 from support_agent.messages.intake import read_event, recent_exchanges
 from support_agent.messages.ordering import held_messages, settle
@@ -179,6 +180,7 @@ def save_reply(
     the messages, and the lease."""
     if not still_holds(conn, ctx):
         raise LeaseLost(ctx)
+    limit_to_brand(conn, ctx.tenant)
     answer = FinalAnswer.model_validate(state["answer"]) if state["answer"] else None
     steps = list(state["steps"])
     shown = _shown_orders(conn, ctx, answer.show_orders) if answer else []

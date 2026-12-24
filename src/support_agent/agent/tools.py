@@ -30,6 +30,7 @@ from pydantic import (
 from support_agent import audit
 from support_agent.agent.order_choice import is_named
 from support_agent.agent.runs import LeaseLost, RunContext, still_holds
+from support_agent.db.pool import limit_to_brand
 from support_agent.messages.handovers import hand_over
 from support_agent.messages.intake import recent_texts
 from support_agent.orders.cleaning import Order
@@ -103,6 +104,7 @@ def execute(
     with pool.connection() as conn:
         if not still_holds(conn, ctx):
             raise LeaseLost(ctx)
+        limit_to_brand(conn, ctx.tenant)
         saved = conn.execute(
             "select result from tool_results where run_event = %s and step = %s",
             [ctx.run_event, step],

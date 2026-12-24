@@ -60,7 +60,8 @@ def migrated_pool() -> Iterator[ConnectionPool]:
     migrate(TEST_URL)
     with open_checkpointer(TEST_URL) as checkpointer:
         checkpointer.setup()
-    with create_pool(TEST_URL) as pool:
+    # The owner's rights, to empty tables and to look at everything
+    with create_pool(TEST_URL, role=None) as pool:
         yield pool
 
 

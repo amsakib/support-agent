@@ -144,7 +144,7 @@ class RunContext:
 
 ### Step 9. Row-level security
 
-Fourth migration: a role for the app that can only insert into `audit_log`, and row-level security on `orders`, limited to the brand set for the transaction. Migrations keep using the owner. First step to drop if time is short.
+Fourth migration: a role for the app that can only insert into `audit_log`, and row-level security on `orders`, limited to the brand set for the transaction. Migrations keep using the owner. The app uses the same login and switches role, so there is no second password. First step to drop if time is short.
 
 *Test:* a query without a brand filter returns only that brand.
 
