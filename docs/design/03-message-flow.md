@@ -106,7 +106,7 @@ Set in phase 4, from measured model speeds. The rules they must follow:
 
 ## If the service dies in the middle
 
-LangGraph saves a checkpoint after each step, with one thread per run (`bytekart:e04`) and `durability="sync"`, so a step is on disk before the next one starts. The worker looks for events that are not finished and whose lease has expired, and continues them.
+LangGraph saves a checkpoint after each step, with one thread per run (`bytekart:e04`) and `durability="sync"`, so a step is on disk before the next one starts. The worker looks for events that are not finished and whose lease has expired, and continues them. An event that never got a lease must be as old as one, because the API may be about to start it.
 
 | Killed | After restart |
 |---|---|

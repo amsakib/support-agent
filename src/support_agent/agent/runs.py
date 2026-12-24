@@ -167,6 +167,49 @@ def answer(
             time.sleep(POLL_SECONDS)
 
 
+def continue_one(
+    pool: ConnectionPool, run: Callable[[RunContext], None], settings: Settings
+) -> bool:
+    """For the worker: finish one message that nobody is working on any more. False
+    when there is none."""
+    with pool.connection() as conn:
+        event_id = _abandoned(conn, settings.run_lease_seconds)
+        if event_id is None:
+            return False
+        event = read_event(conn, event_id)
+        ctx = take_lease(conn, event, settings.run_lease_seconds)
+    if ctx is None:
+        return True  # somebody was faster
+    log.info("event %s: continued, attempt %s", event_id, ctx.attempt)
+    try:
+        run(ctx)
+    except LeaseLost as error:
+        log.warning("lease lost: %s", error)
+    except Exception:
+        # The other customers must not wait for this one. Its lease ends, then it is
+        # tried again, a few times
+        log.exception("event %s: failed", event_id)
+    return True
+
+
+def _abandoned(conn: psycopg.Connection, lease_seconds: float) -> int | None:
+    """A run whose lease has ended, or else a message that never got a run. The second
+    kind must be older than a lease, because the API may be about to start it."""
+    row = conn.execute(
+        "select run_event from customers where run_lease_until <= now()"
+        " order by run_lease_until limit 1"
+    ).fetchone()
+    if row is None:
+        row = conn.execute(
+            "select events.id from events left join customers using (tenant, phone)"
+            " where state = 'received' and run_event is null"
+            " and received_at <= now() - make_interval(secs => %s)"
+            " order by seq, events.id limit 1",
+            [lease_seconds],
+        ).fetchone()
+    return row[0] if row else None
+
+
 def _policy_of(conn: psycopg.Connection, event: StoredEvent) -> Policy:
     """The version from the first start of this run. A version that is added during a
     crash, even with an earlier date, does not change a run that has begun."""

@@ -9,6 +9,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -30,6 +31,9 @@ TEST_URL = os.environ.get(
     "TEST_DATABASE_URL",
     "postgresql://support_agent:local-only@127.0.0.1:55432/support_agent_test",
 )
+
+# Different for each test run, so that several can work side by side
+API_PORT = 20000 + os.getpid() % 20000
 
 
 def recreate_database(url: str) -> None:
@@ -126,7 +130,7 @@ def start_worker(
         worker = subprocess.Popen(
             [sys.executable, "-m", "support_agent.worker"],
             env=os.environ
-            | {"DATABASE_URL": TEST_URL, "PAYMENT_URL": provider.url}
+            | {"DATABASE_URL": TEST_URL, "PAYMENT_URL": provider.url, "FAKE_MODEL": "1"}
             | environment,
         )
         started.append(worker)
@@ -136,3 +140,29 @@ def start_worker(
     for worker in started:
         worker.kill()
         worker.wait()
+
+
+@pytest.fixture
+def start_api(serve: Serve) -> Iterator[Callable[..., subprocess.Popen]]:
+    """Start a real API process on the test database. It listens on `API_PORT`."""
+    started: list[subprocess.Popen] = []
+
+    def start(model: str = "fake") -> subprocess.Popen:
+        script = Path(__file__).with_name("run_api.py")
+        api = subprocess.Popen(
+            [sys.executable, str(script), str(API_PORT), model],
+            env=os.environ
+            | {
+                "DATABASE_URL": TEST_URL,
+                "PAYMENT_URL": "http://never-called",
+                "FAKE_MODEL": "1",
+                "RUN_LEASE_SECONDS": "2",
+            },
+        )
+        started.append(api)
+        return api
+
+    yield start
+    for api in started:
+        api.kill()
+        api.wait()

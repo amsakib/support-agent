@@ -1,8 +1,12 @@
-"""The background process. It sends approved refunds, one at a time.
+"""The background process. One thing at a time, it
 
-It keeps nothing in memory between two refunds, so it can be killed at any moment.
+- sends approved refunds,
+- gives actions to a person that waited too long for a missing message,
+- continues messages whose process has died.
+
+It keeps nothing in memory between two of them, so it can be killed at any moment.
 More than one may run. An unexpected error ends the process and Docker starts it
-again; the lease keeps the refund safe until then.
+again; the leases keep refunds and messages safe until then.
 
 Run: uv run --env-file .env python -m support_agent.worker
 """
@@ -10,11 +14,17 @@ Run: uv run --env-file .env python -m support_agent.worker
 import logging
 import signal
 import time
+from collections.abc import Callable
 
 from psycopg_pool import ConnectionPool
 
+from support_agent.agent.graph import build_graph, open_checkpointer
+from support_agent.agent.graph import run as run_agent
+from support_agent.agent.models import create_model
+from support_agent.agent.runs import continue_one
 from support_agent.config import Settings, load_settings
 from support_agent.db.pool import create_pool
+from support_agent.messages.handovers import hand_over_one_held
 from support_agent.refunds.payments import PaymentClient
 from support_agent.refunds.sending import send_one
 
@@ -24,8 +34,8 @@ log = logging.getLogger(__name__)
 
 
 class StopSignal:
-    """Remembers that Docker asked us to stop. The refund in progress is finished
-    first, because the loop looks at `received` only between two refunds.
+    """Remembers that Docker asked us to stop. The job in progress is finished first,
+    because the loop looks at `received` only between two jobs.
 
     A plain flag and not a threading.Event: the handler interrupts this same thread,
     and an Event has a lock that the interrupted code may be holding."""
@@ -45,11 +55,34 @@ def run(settings: Settings, stop: StopSignal) -> None:
         send_timeout=settings.payment_timeout_seconds,
         find_timeout=settings.payment_check_timeout_seconds,
     )
-    with create_pool(settings.database_url, max_size=2) as pool:
+    model = create_model(settings)
+    with (
+        create_pool(settings.database_url, max_size=2) as pool,
+        open_checkpointer(settings.database_url) as checkpointer,
+    ):
+        agent = build_graph(model, checkpointer, pool, settings)
+
+        def hand_over_held() -> bool:
+            with pool.connection() as conn:
+                return hand_over_one_held(conn)
+
+        # Each does one piece of work, or says that there is none
+        jobs: list[Callable[[], bool]] = [
+            lambda: send_one(pool, client, settings),
+            hand_over_held,
+            lambda: continue_one(
+                pool, lambda ctx: run_agent(agent, pool, ctx, settings), settings
+            ),
+        ]
         log.info("worker started")
         while not stop.received:
-            still_alive(pool)
-            if not send_one(pool, client, settings):
+            busy = False
+            for job in jobs:
+                if stop.received:
+                    break
+                still_alive(pool)
+                busy = job() or busy
+            if not busy and not stop.received:
                 time.sleep(IDLE_SECONDS)
     log.info("worker stopped")
 

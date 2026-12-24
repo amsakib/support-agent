@@ -81,6 +81,7 @@ def main(output: Path) -> int:
             environment = os.environ | {
                 "DATABASE_URL": url,
                 "PAYMENT_URL": provider_url,
+                "FAKE_MODEL": "1",  # the workers need one, but no message arrives
             }
             return soak(url, provider_url, environment, Path(logs), processes, output)
     finally:
