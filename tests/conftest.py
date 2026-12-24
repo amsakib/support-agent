@@ -73,7 +73,10 @@ def conn(pool: ConnectionPool) -> Iterator[psycopg.Connection]:
 @pytest.fixture
 def empty_database_url() -> str:
     """A database without any table, for testing the migrations themselves."""
-    url = make_conninfo(TEST_URL, dbname="support_agent_empty_test")
+    # Named after the test database, so that test runs with their own database can
+    # work side by side
+    name = str(conninfo_to_dict(TEST_URL)["dbname"]).removesuffix("_test")
+    url = make_conninfo(TEST_URL, dbname=f"{name}_empty_test")
     recreate_database(url)
     return url
 

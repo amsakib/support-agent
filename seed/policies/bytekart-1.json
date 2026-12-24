@@ -1,0 +1,8 @@
+{
+  "tenant": "bytekart",
+  "version": 1,
+  "effective_from": "2026-10-10T00:00:00+06:00",
+  "cancel_until": "shipped",
+  "cancel_payment": "any",
+  "address_until": "shipped"
+}

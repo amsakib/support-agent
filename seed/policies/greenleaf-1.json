@@ -1,0 +1,8 @@
+{
+  "tenant": "greenleaf",
+  "version": 1,
+  "effective_from": "2026-09-01T00:00:00+06:00",
+  "cancel_until": "delivered",
+  "cancel_payment": "COD",
+  "address_until": null
+}

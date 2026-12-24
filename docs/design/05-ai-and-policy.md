@@ -135,7 +135,7 @@ We write these settings by hand and review them together. The seed runs at every
 
 ### Aurora's notice
 
-The file says "7 days" and, below, "3 days for sale items and 10 days for all others". Version 2 is the original text with the 7-day line replaced, so the model never sees two answers. "Unworn, with tags", the refund time and the damage rule stay.
+The file says "7 days" and, below, "3 days for sale items and 10 days for all others". Version 2 is the original text with the 7-day line replaced, so the model never sees two answers. Its "Updated" line has the date of the notice. "Unworn, with tags", the refund time and the damage rule stay.
 
 - A return question about a kurti gets both numbers, because the export does not show which items were on sale.
 - A saree ordered in December is a sale item.

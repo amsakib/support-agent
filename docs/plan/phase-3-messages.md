@@ -22,8 +22,8 @@ docker compose ps        # the worker is running
 | File | Main names |
 |---|---|
 | `seed/policies/` | `aurora-1`, `aurora-2`, `bytekart-1`, `greenleaf-1`: a `.md` with the text and a `.json` with date and settings |
-| `policies/store.py` | `Policy`, `seed(conn)`, `policy_at(conn, tenant, sent_at)` |
-| `policies/rules.py` | `may_cancel(order, policy)`, `may_change_address(order, policy)`, `is_automatic_refund(order)` |
+| `policies/store.py` | `seed(conn)`, `policy_at(conn, tenant, sent_at)` |
+| `policies/rules.py` | `Policy`, `may_cancel(order, policy)`, `may_change_address(order, policy)`, `is_automatic_refund(order)` |
 
 - Settings as in [the four versions](../design/05-ai-and-policy.md#the-four-versions-we-start-with). **The author reviews these four files.**
 - Aurora 2 is the original text with the 7-day line replaced by the notice. See [Aurora's notice](../design/05-ai-and-policy.md#auroras-notice).

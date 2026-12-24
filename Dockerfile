@@ -10,9 +10,10 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-# The code finds migrations/ and data-pack/ next to src/. uv installs the project
+# The code finds migrations/, seed/ and data-pack/ next to src/. uv installs the project
 # in editable mode, so src/ is used where it is and that stays true.
 COPY migrations ./migrations
+COPY seed ./seed
 COPY data-pack/orders.csv ./data-pack/orders.csv
 COPY src ./src
 RUN uv sync --frozen --no-dev

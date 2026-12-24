@@ -3,6 +3,7 @@
 !pyproject.toml
 !uv.lock
 !migrations
+!seed
 !data-pack/orders.csv
 !src
 **/__pycache__
