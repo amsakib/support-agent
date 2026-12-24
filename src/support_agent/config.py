@@ -4,6 +4,10 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+# The client's rule: above this a human decides. Not a setting, because changing it
+# is a decision about money and belongs in a reviewed commit.
+AUTOMATIC_REFUND_LIMIT_BDT = 2000
+
 
 @dataclass(frozen=True)
 class Settings:
