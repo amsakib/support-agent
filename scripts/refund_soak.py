@@ -186,6 +186,12 @@ def add_approved_refunds(conn: psycopg.Connection) -> None:
                 by="soak run",
                 tenants=[order.tenant],
                 photo_confirmed=False,
+                # One message for each order, and a customer can have several orders.
+                # This run is about sending, so it says that all of them were seen
+                seen_messages=conn.execute(
+                    "select count(*) from events where tenant = %s and phone = %s",
+                    [order.tenant, order.phone],
+                ).fetchone()[0],
             )
 
 

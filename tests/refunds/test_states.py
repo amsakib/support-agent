@@ -39,9 +39,15 @@ def approve(
     by: str = "Rahim",
     tenants: list[str] = AURORA,
     photo_confirmed: bool = False,
+    seen_messages: int = 1,
 ) -> Decision:
     return states.approve(
-        conn, refund.id, by=by, tenants=tenants, photo_confirmed=photo_confirmed
+        conn,
+        refund.id,
+        by=by,
+        tenants=tenants,
+        photo_confirmed=photo_confirmed,
+        seen_messages=seen_messages,
     )
 
 
@@ -196,6 +202,50 @@ def test_no_photo_is_recorded_when_none_was_needed(
     assert refund.photo_confirmed_by is None
 
 
+def test_a_message_that_nobody_has_seen_stops_the_approval(
+    conn: psycopg.Connection, waiting: Refund
+) -> None:
+    # The same phone writes to another brand, and somebody else to this one
+    add_event(conn, "bytekart", "e02")
+    add_event(conn, event_id="e03", phone="+8801711000002")
+    add_event(conn, event_id="e04", seq=2, body="no refund, I will keep it")
+
+    for wrong in (0, 1, 3, 2**31 - 1):
+        refused = approve(conn, waiting, seen_messages=wrong)
+        assert refused == Decision(Result.NEW_MESSAGE, waiting)
+    assert len(audit_rows(conn)) == 1
+
+    assert approve(conn, waiting, seen_messages=2).result == Result.DONE
+    seen = "select (inputs ->> 'seen_messages')::int from audit_log order by id desc"
+    assert conn.execute(seen).fetchone() == (2,)
+
+
+def test_a_message_with_a_lower_id_that_appears_later(pool: ConnectionPool) -> None:
+    """Postgres gives out the ID before the transaction ends. A page that remembered the
+    last ID would miss this message."""
+    with pool.connection() as conn:
+        waiting = create(conn, add_order(conn, 6800), add_event(conn))
+    with pool.connection() as slow:
+        lower = add_event(slow, event_id="slow", seq=2, body="no refund, please")
+        with pool.connection() as conn:
+            higher = add_event(conn, event_id="fast", seq=3)
+        with pool.connection() as conn:
+            [(on_the_page, last)] = conn.execute("select count(*), max(id) from events")
+    assert (on_the_page, last) == (2, higher)
+    assert lower < higher
+    with pool.connection() as conn:
+        decision = approve(conn, waiting, seen_messages=on_the_page)
+    assert decision.result == Result.NEW_MESSAGE
+
+
+def test_a_new_message_counts_before_a_missing_photo(conn: psycopg.Connection) -> None:
+    refund = create(conn, add_order(conn), add_event(conn), photo_required=True)
+    add_event(conn, event_id="e02", seq=2)
+    for photo in (True, False):
+        refused = approve(conn, refund, photo_confirmed=photo)
+        assert refused == Decision(Result.NEW_MESSAGE, refund)
+
+
 # Every change, seen as a table
 
 
@@ -205,7 +255,12 @@ def act(
     match action:
         case "approve":
             return states.approve(
-                conn, refund_id, by="Rahim", tenants=tenants, photo_confirmed=True
+                conn,
+                refund_id,
+                by="Rahim",
+                tenants=tenants,
+                photo_confirmed=True,
+                seen_messages=1,
             )
         case "reject":
             return states.reject(

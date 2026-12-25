@@ -36,6 +36,7 @@
   {{ reasons(card) }}
   <div class="actions">
     <form method="post" action="{{ url }}/approve">
+      <input type="hidden" name="seen_messages" value="{{ card.seen_messages }}">
       {% if card.refund.photo_required %}
       <label><input type="checkbox" name="photo" value="true" required> I have seen the photo</label>
       {% endif %}

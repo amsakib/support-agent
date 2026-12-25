@@ -35,6 +35,14 @@ def saree(browser: Browser) -> int:
 
 
 def press(client: TestClient, refund: int, button: str, **fields: str) -> Any:
+    """Like a person who has just loaded the page. `seen_messages` says otherwise."""
+    if button == "approve" and "seen_messages" not in fields:
+        shown = re.search(
+            rf'/refunds/{refund}/approve">\s*<input type="hidden"'
+            r' name="seen_messages" value="(\d+)"',
+            client.get("/approvals").text,
+        )
+        fields["seen_messages"] = shown[1] if shown else "1"
     return client.post(f"/refunds/{refund}/{button}", data=fields)
 
 
@@ -110,6 +118,36 @@ def test_a_damaged_item_needs_the_photo(
     with pool.connection() as conn:
         row = conn.execute("select decided_by, photo_confirmed_by from refunds")
         assert row.fetchone() == ("Rahim", "Rahim")
+
+
+def test_a_new_message_stops_the_approval_until_it_was_shown(
+    browser: Browser, pool: ConnectionPool, saree: int
+) -> None:
+    client = browser("Rahim", "aurora")
+    send(browser(), "e06")  # the same phone writes to ByteKart, which changes nothing
+    page = client.get("/approvals").text
+    assert 'name="seen_messages" value="1"' in page
+
+    taken_back = "never mind, I will keep it"
+    send(browser(), "e02", text=taken_back)
+    answer = press(client, saree, "approve", photo="true", seen_messages="1")
+    assert answer.status_code == 409
+    assert "Nothing was approved. The customer wrote again" in answer.text
+    assert taken_back in answer.text  # nobody has to look for it
+    assert state(pool) == "needs_approval"
+
+    assert press(client, saree, "approve", photo="true").status_code == 303
+    assert state(pool) == "approved"
+
+
+@pytest.mark.parametrize("seen", [None, "", "0", "2", "99999999999999999999", "x"])
+def test_a_missing_or_invented_number_approves_nothing(
+    browser: Browser, pool: ConnectionPool, saree: int, seen: str | None
+) -> None:
+    fields = {"photo": "true"} | ({} if seen is None else {"seen_messages": seen})
+    answer = browser("Rahim", "aurora").post(f"/refunds/{saree}/approve", data=fields)
+    assert answer.status_code in (409, 422)
+    assert state(pool) == "needs_approval"
 
 
 def test_the_second_person_sees_who_was_first(
@@ -205,10 +243,20 @@ def test_customer_text_is_shown_as_text(browser: Browser, saree: int) -> None:
     assert "<script" not in client.get("/approvals").text
 
 
-def test_only_messages_about_this_order(browser: Browser, saree: int) -> None:
-    """The same phone, and another order or another brand."""
+def test_only_messages_about_this_order(
+    browser: Browser, pool: ConnectionPool, saree: int
+) -> None:
+    """Not what the customer wrote before about something else, and not what the same
+    phone writes to another brand."""
     client = browser()
-    send(client, "e02", text="where is ORD-20011?")
+    with pool.connection() as conn:
+        # As if it had come first. The request of e01 has ID 1
+        conn.execute("alter table events alter id restart with 1000")
+        conn.execute(
+            "insert into events (tenant, event_id, phone, seq, sent_at, body, state, id)"
+            " overriding system value select tenant, 'old', phone, 1, sent_at,"
+            " 'where is ORD-20011?', 'done', 0 from events"
+        )
     send(client, "e06")  # the same phone asks ByteKart about its own ORD-2001
     page = browser("Rahim", "aurora", "bytekart").get("/approvals").text
     assert sample("e01")["text"] in page
@@ -225,9 +273,6 @@ def test_a_message_that_overtook_the_request_is_shown(browser: Browser) -> None:
     send(client, "e01")
     page = rahim.get("/approvals").text
     assert taken_back in page and warning in page
-
-    send(client, "e11", text="what are your opening hours?")  # `seq` 3, in order
-    assert "opening hours" not in rahim.get("/approvals").text
 
 
 def test_why_a_person_must_look() -> None:

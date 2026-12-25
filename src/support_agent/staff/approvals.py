@@ -28,6 +28,7 @@ from support_agent.staff.pages import HOLDS, local_time, page
 
 DECIDED = [State.APPROVED, State.SENDING, State.PAID, State.REJECTED, State.SETTLED]
 DECIDED_SHOWN = 20
+MAX_COUNT = 2**31 - 1  # more than any customer writes, and Postgres can compare it
 
 # "Paid" only when the provider has confirmed it
 STATE_TEXTS = {
@@ -75,6 +76,7 @@ class Card:
     policy: str
     attempts: list[Attempt]
     problem: str | None  # why it is unresolved
+    seen_messages: int  # all of this customer's. Approving needs the same number
 
 
 @router.get("/approvals")
@@ -88,10 +90,16 @@ def approve(
     staff: LoggedIn,
     refund_id: int,
     photo: Annotated[bool, Form()] = False,
+    seen_messages: Annotated[int, Form(ge=0, le=MAX_COUNT)] = 0,
 ) -> Response:
     with request.app.state.pool.connection() as conn:
         decision = states.approve(
-            conn, refund_id, by=staff.name, tenants=staff.tenants, photo_confirmed=photo
+            conn,
+            refund_id,
+            by=staff.name,
+            tenants=staff.tenants,
+            photo_confirmed=photo,
+            seen_messages=seen_messages,
         )
     return _answer(request, staff, decision)
 
@@ -140,6 +148,12 @@ def _answer(request: Request, staff: Staff, decision: Decision) -> Response:
             return RedirectResponse("/approvals", 303)
         case Result.NOT_FOUND:
             return _show(request, staff, 404, "Refund not found.")
+        case Result.NEW_MESSAGE:
+            message = (
+                "Nothing was approved. The customer wrote again. Read the new message,"
+                " then decide."
+            )
+            return _show(request, staff, 409, message)
         case Result.PHOTO_REQUIRED:
             message = "Nothing was changed. Tick that you have seen the photo first."
             return _show(request, staff, 400, message)
@@ -201,7 +215,8 @@ def _card(conn: psycopg.Connection, refund: Refund) -> Card:
     problem = None
     if refund.state == State.UNRESOLVED:
         problem = audit.last_inputs(conn, refund.id).get("why", "unknown")
-    messages = _messages_about(conn, order, asked)
+    everything = _messages_of(conn, order)
+    messages = _messages_about(conn, order, asked, everything)
     why = why_a_person(refund, order)
     if any(_overtook(message, asked) for message in messages):
         why.append(OUT_OF_ORDER)
@@ -213,6 +228,7 @@ def _card(conn: psycopg.Connection, refund: Refund) -> Card:
         get_policy(conn, refund.tenant, refund.policy_version).body,
         _attempts(conn, refund),
         problem,
+        len(everything),
     )
 
 
@@ -234,19 +250,25 @@ def _overtook(message: StoredEvent, asked: StoredEvent) -> bool:
     return message.seq > asked.seq and message.id < asked.id
 
 
-def _messages_about(
-    conn: psycopg.Connection, order: Order, asked: StoredEvent
-) -> list[StoredEvent]:
-    """This customer's messages about this order. A tool worked on it, or the customer
-    names it: the agent does not always call a tool when it is asked again. And those
-    that overtook the request: one of them may take it back."""
+def _messages_of(conn: psycopg.Connection, order: Order) -> list[StoredEvent]:
+    """Everything this customer has written to this brand, in their order."""
     columns = ", ".join(StoredEvent.__dataclass_fields__)
     with conn.cursor(row_factory=class_row(StoredEvent)) as cursor:
-        events = cursor.execute(
+        return cursor.execute(
             f"select {columns} from events where tenant = %s and phone = %s"
             " order by seq, id",
             [order.tenant, order.phone],
         ).fetchall()
+
+
+def _messages_about(
+    conn: psycopg.Connection,
+    order: Order,
+    asked: StoredEvent,
+    events: list[StoredEvent],
+) -> list[StoredEvent]:
+    """The messages about this order. A tool worked on it, or the customer names it. And
+    all that arrived after the request, or overtook it: one of them may take it back."""
     rows = conn.execute(
         "select distinct run_event from tool_results"
         " where run_event = any(%s) and result ->> 'order_id' = %s",
@@ -258,6 +280,7 @@ def _messages_about(
         for event in events
         if event.id in touched
         or order.order_id in mentioned_order_ids(event.body)
+        or event.id > asked.id
         or _overtook(event, asked)
     ]
 

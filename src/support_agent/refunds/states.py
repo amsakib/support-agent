@@ -51,10 +51,17 @@ class Refund:
 
 COLUMNS = ", ".join(Refund.__dataclass_fields__)
 
+# How many messages the customer of a refund has written to this brand
+CUSTOMER_MESSAGES = (
+    "(select count(*) from events asked join events every using (tenant, phone)"
+    " where asked.id = refunds.requested_by_event)"
+)
+
 
 class Result(StrEnum):
     DONE = "done"
     NOT_FOUND = "not_found"  # also when it belongs to a brand this person may not see
+    NEW_MESSAGE = "new_message"  # the customer wrote after the page was loaded
     PHOTO_REQUIRED = "photo_required"
     NOTE_REQUIRED = "note_required"
     WRONG_STATE = "wrong_state"  # usually: somebody else was first
@@ -181,8 +188,14 @@ def approve(
     by: str,
     tenants: Collection[str],
     photo_confirmed: bool,
+    seen_messages: int,
 ) -> Decision:
-    """Approve and queue in one update: the row is the worker's job."""
+    """Approve and queue in one update: the row is the worker's job.
+
+    `seen_messages` is how many messages of this customer the person had on the screen.
+    With another number now, nothing changes: the new one may say "no refund, please".
+    It is a count and not the last ID, because IDs are given out before a transaction
+    ends. A message with a lower ID can appear later."""
     with conn.transaction():
         refund = _one(
             conn,
@@ -192,22 +205,32 @@ def approve(
             " where id = %(id)s and tenant = any(%(tenants)s)"
             " and state = 'needs_approval'"
             " and (not photo_required or %(photo_confirmed)s)"
+            f" and {CUSTOMER_MESSAGES} = %(seen_messages)s"
             f" returning {COLUMNS}",
             {
                 "by": by,
                 "id": refund_id,
                 "tenants": list(tenants),
                 "photo_confirmed": photo_confirmed,
+                "seen_messages": seen_messages,
             },
         )
         if refund is None:
             refused = _refused(conn, refund_id, tenants)
             if refused.refund and refused.refund.state == State.NEEDS_APPROVAL:
-                # Still waiting, so only the photo can have stopped it
+                # Still waiting, so a new message or the photo has stopped it
+                photo_missing = refused.refund.photo_required and not photo_confirmed
+                messages = _count_messages(conn, refund_id)
+                if messages != seen_messages or not photo_missing:
+                    return Decision(Result.NEW_MESSAGE, refused.refund)
                 return Decision(Result.PHOTO_REQUIRED, refused.refund)
             return refused
         return _done(
-            conn, refund, by, "refund_approved", {"photo_confirmed": photo_confirmed}
+            conn,
+            refund,
+            by,
+            "refund_approved",
+            {"photo_confirmed": photo_confirmed, "seen_messages": seen_messages},
         )
 
 
@@ -344,6 +367,14 @@ def _refused(
     if refund is None:
         return Decision(Result.NOT_FOUND, None)
     return Decision(Result.WRONG_STATE, refund)
+
+
+def _count_messages(conn: psycopg.Connection, refund_id: int) -> int:
+    row = conn.execute(
+        f"select {CUSTOMER_MESSAGES} from refunds where id = %s", [refund_id]
+    ).fetchone()
+    assert row is not None  # refunds are never deleted
+    return row[0]
 
 
 def _one(conn: psycopg.Connection, query: str, params: Any) -> Refund | None:
