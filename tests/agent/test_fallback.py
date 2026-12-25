@@ -134,7 +134,7 @@ def test_both_models_fail(serve: Serve, pool: ConnectionPool) -> None:
     with serve(*models) as client:
         body = client.post("/webhook", json=MESSAGE).json()
     assert "to our team" in body["reply"]
-    assert rows(pool, "select reason from handovers") == [("bad_output",)]
+    assert rows(pool, "select reason from handovers") == [("no model could answer",)]
     assert rows(pool, "select count(*) from refunds") == [(0,)]
 
 

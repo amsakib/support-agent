@@ -140,6 +140,7 @@ src/support_agent/
     order_choice.py       pure check: did the customer mean this order?
     runs.py               run lease, starting and continuing a run
     models.py             main model, fallback, cost, time limits
+    rules_only.py         what still works when no model answers
     fake_model.py         scripted model for tests, and for running without a key
     answer_checks.py      checks on the model's final answer
     tracing.py            optional traces for Langfuse, and hiding personal data in them

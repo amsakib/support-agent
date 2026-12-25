@@ -138,7 +138,8 @@ def test_without_a_usable_answer_a_person_takes_over(
     assert body["reply"].startswith("Apnar message amader team ke diyechi")
     assert "Bonjour" not in body["reply"]
     assert rows(pool, "select outcome from model_calls") == [(outcome,)]
-    assert rows(pool, "select reason from handovers") == [(outcome,)]
+    reason = "no model could answer"
+    assert rows(pool, "select reason from handovers") == [(reason,)]
 
 
 def test_an_empty_answer_goes_to_a_person(serve: Serve, pool: ConnectionPool) -> None:

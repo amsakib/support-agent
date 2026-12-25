@@ -71,7 +71,7 @@ Set the limits from the measured p95 and write them into [message flow](../desig
 
 ### Step 6. No model at all
 
-In `agent/models.py`: `RulesOnlyModel`, used when both models fail. Order status when the message has an order ID, requests for a human, and a handover for everything else.
+In `agent/rules_only.py`: `RulesOnlyModel`, the last link of `FallbackModel`. Order status when the message has an order ID and only known words, and a handover for everything else, also for requests for a human.
 
 *Test:* with OpenRouter blocked, a cancellation changes nothing and the customer is told what happens next.
 

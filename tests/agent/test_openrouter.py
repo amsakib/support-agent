@@ -150,7 +150,7 @@ def test_only_a_test_can_allow_data_collection(openrouter: FakeOpenRouter) -> No
     assert openrouter.requests[0]["provider"] == {"data_collection": "allow"}
     # What the service uses, whatever the environment says
     settings = Settings("", "", openrouter_api_key=KEY)
-    for used in create_model(settings).models:
+    for used in create_model(settings).models[:2]:  # the third one sends nothing
         provider = used._client.bound.extra_body["provider"]
         assert provider["data_collection"] == "deny"
 
@@ -267,5 +267,5 @@ def test_which_model_runs() -> None:
         create_model(Settings("", ""))
     settings = Settings("", "", openrouter_api_key=KEY)
     names = [model.name for model in create_model(settings).models]
-    assert names == [MAIN_MODEL, FALLBACK_MODEL]
+    assert names == [MAIN_MODEL, FALLBACK_MODEL, "rules"]
     assert KEY not in repr(settings)

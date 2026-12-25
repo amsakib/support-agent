@@ -4,8 +4,8 @@
 one must be interchangeable. The model only answers "what next?". It never calls a
 tool itself.
 
-The loop does not ask a model directly. It asks `FallbackModel`, which has a second one
-for when the first fails, and which keeps the time.
+The loop does not ask a model directly. It asks `FallbackModel`, which has others for
+when the first fails, and which keeps the time.
 """
 
 import contextvars
@@ -311,7 +311,7 @@ class FallbackModel:
             )
             if outcome == "ok":
                 return Asked(turn, calls)
-        return Asked(None, calls, calls[-1].outcome)
+        return Asked(None, calls, "no model could answer")
 
 
 def _try(
@@ -363,9 +363,11 @@ def _in_time[T](seconds: float, work: Callable[[], T]) -> T:
 def create_model(settings: Settings) -> FallbackModel:
     """The fake model only runs when it is asked for: a server without a key must stop,
     not pretend to be an agent."""
-    if settings.fake_model:
-        from support_agent.agent.fake_model import FakeModel
+    # Imported here, because both of them import this file
+    from support_agent.agent.fake_model import FakeModel
+    from support_agent.agent.rules_only import RulesOnlyModel
 
+    if settings.fake_model:
         return FallbackModel(FakeModel(), timeout=settings.model_timeout_seconds)
     if not settings.openrouter_api_key:
         raise RuntimeError(
@@ -377,4 +379,4 @@ def create_model(settings: Settings) -> FallbackModel:
         OpenRouterModel(name, settings.openrouter_api_key, timeout=seconds)
         for name in (MAIN_MODEL, FALLBACK_MODEL)
     )
-    return FallbackModel(main, fallback, timeout=seconds)
+    return FallbackModel(main, fallback, RulesOnlyModel(), timeout=seconds)

@@ -94,7 +94,8 @@ main model -> fallback model -> rules without a model -> human
 
 - The two models come from different makers, so one maker's outage does not take both. The fallback continues from the steps already saved.
 - Both are reached through OpenRouter. If OpenRouter itself is down, only the rules remain.
-- **The rules do very little on purpose:** order status when the message has an order ID, and requests for a human. Everything else, including every cancellation and refund, goes to a human with a clear reply.
+- **The rules do very little on purpose:** they show the status of an order whose ID is in the message. Everything else, including every cancellation and refund, goes to a human with a clear reply.
+- **The rules answer only when they know every word of the message.** A list of action words would never be complete: "pls cansel ORD-1005" would get a status and no help. An ID alone is not enough either, because it may answer "which order do you want to cancel?".
 - If a tool already acted before the models failed, the reply reports that action.
 
 We write the switch ourselves, because a badly formed answer must also count as a failure, not only an exception. Every try is a row in `model_calls`, so failed ones count in the cost too. The time limits are in [message flow](03-message-flow.md#time-limits).

@@ -37,6 +37,7 @@ ENDINGS = ["", "s", "ta", "ti", "r", "er", "tar", "ke", "gulo"]
 ENDINGS += ["টা", "টি", "র", "ের", "টার", "টির", "কে", "গুলো", "গুলোর"]
 
 BANGLA_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+ORDER_ID = re.compile(r"\bord[\s\-–]*([0-9]+)")
 SEPARATORS = re.compile(r"[\s.,;:!?।\"'()/\-]+")
 
 
@@ -55,9 +56,12 @@ def is_named(order: Order, orders: Sequence[Order], texts: Iterable[str]) -> boo
 
 def mentioned_order_ids(text: str) -> set[str]:
     """ "ORD-1005", "ord 1005" and "ORD-১০০৫" are the same order."""
-    return {
-        f"ORD-{number}" for number in re.findall(r"\bord[\s\-–]*([0-9]+)", _plain(text))
-    }
+    return {f"ORD-{number}" for number in ORDER_ID.findall(_plain(text))}
+
+
+def words_beside_order_ids(text: str) -> set[str]:
+    """In small letters: "ORD-2001 er status ki?" has "er", "status" and "ki"."""
+    return set(SEPARATORS.split(ORDER_ID.sub(" ", _plain(text)))) - {""}
 
 
 def _mentions(text: str, item: str) -> bool:
