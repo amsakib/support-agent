@@ -33,10 +33,13 @@ The current AWS key belongs to a limited user that cannot use Lightsail. The acc
 
 2. Run `aws configure --profile support-agent` and enter its key. The key stays on the laptop.
 3. Install Terraform.
+4. Make the SSH key: `ssh-keygen -t rsa -b 4096 -f ~/.ssh/support-agent`. Lightsail documents only RSA for keys that are brought along.
 
 ## Infrastructure as code
 
 Terraform creates the server, its fixed IP and the firewall: ports 80 and 443, and port 22 with key login only. A start-up script installs Docker.
+
+Lightsail wants every name to be unique, also between a server, its address and its key. So they cannot all be called `support-agent`.
 
 Terraform runs from the laptop, and its state file stays there. This keeps AWS keys out of GitHub. A team would need shared state.
 
@@ -51,7 +54,9 @@ Containers restart when their process crashes. The app is safe to stop at any mo
 
 ## Before the pipeline exists
 
-The first deploy, on Friday, builds the image on the laptop and copies it to the server over SSH. The pipeline below comes in phase 5. The GitHub repository, `amsakib/support-agent`, stays private until submission.
+The first deploy, on Friday, builds the image on the laptop and copies it to the server over SSH: `infra/deploy.sh COMMIT`. It builds from the commit and not from the folder, so nothing uncommitted and no secret can get into it. The first run makes the server's `.env` with a random database password and session secret. The author adds the OpenRouter key there.
+
+Certificates come from Let's Encrypt's test service first. Its limits are generous, so a mistake in the DNS record does not use up the real ones. The pipeline below comes in phase 5. The GitHub repository, `amsakib/support-agent`, stays private until submission.
 
 Two limits of a private repository on a free account: GitHub Actions minutes are limited, and branch protection may not be available. So the gate is built into the pipeline itself: the deploy job cannot start unless the evaluation job passed.
 

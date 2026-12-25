@@ -1,10 +1,10 @@
-# The app stack. Caddy joins later.
+# The app stack. Caddy runs only on the server: `--profile server`.
 name: support-agent
 
 # What every process of our own needs
 x-app: &app
   build: .
-  image: support-agent:local
+  image: support-agent:${APP_VERSION:-local}
   environment:
     DATABASE_URL: postgresql://support_agent:${POSTGRES_PASSWORD:-local-only}@postgres:5432/support_agent
     PAYMENT_URL: http://payments:9000 # in the provider's stack, same network
@@ -64,8 +64,26 @@ services:
     # a call 20, both with connecting. Docker's own limit is 10 for everything.
     stop_grace_period: 40s
 
+  caddy:
+    image: caddy:2-alpine
+    profiles: [server]
+    environment:
+      DOMAIN: ${DOMAIN:-}
+      ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates. Without it every deploy would ask for a new one, and the issuer
+      # allows only a few in a week
+      - caddy-data:/data
+    restart: unless-stopped
+    networks: [support-agent]
+
 volumes:
   postgres-data:
+  caddy-data:
 
 networks:
   support-agent:

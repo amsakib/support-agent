@@ -1,0 +1,12 @@
+# Caddy gets the certificate, renews it, and sends plain HTTP on to HTTPS.
+# The two values come from .env on the server.
+{
+	# Let's Encrypt's test service first: its limits are generous, but no browser trusts it
+	acme_ca {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+}
+
+{$DOMAIN} {
+	encode
+	header Strict-Transport-Security max-age=86400
+	reverse_proxy api:8000
+}
