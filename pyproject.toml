@@ -16,7 +16,11 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = [
+    "pytest",
+    "pyyaml>=6.0.5",
+    "ruff",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -27,6 +31,7 @@ packages = ["src/support_agent"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["evals"]
 
 [tool.ruff]
 extend-exclude = ["data-pack", "*.md"]

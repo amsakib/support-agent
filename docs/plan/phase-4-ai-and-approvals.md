@@ -22,7 +22,7 @@ aws sts get-caller-identity --profile support-agent   # half B only
 
 ### Step 1. OpenRouter behind the interface
 
-`agent/models.py`: `OpenRouterModel(name, timeout)` implements `ChatModel` through LangChain's `ChatOpenAI`, with `max_retries=0`. If an answer has several tool calls, the first one counts. The prompt lives in `agent/prompts/agent_v1.md`. Its file name is the `prompt_version` saved with every call.
+`agent/models.py`: `OpenRouterModel(name, timeout)` implements `ChatModel` through LangChain's `ChatOpenAI`, with `max_retries=0`. If an answer has several tool calls, the first one counts. The prompt lives in `agent/prompts/`, one file for each version. The file name is the `prompt_version` saved with every call.
 
 - Cost comes from what OpenRouter reports for the call, not from a price table.
 - Customer text is clearly marked as data in the prompt. The sender's phone number is not in it.

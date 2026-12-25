@@ -120,6 +120,21 @@ The winner is the main model. The best one from another maker is the fallback. E
 
 The same test gives the speeds from which the time limits are set.
 
+### The result, 25 December 2026
+
+| | Model | Passed | Wrong actions | Message, median / p95 | USD per message |
+|---|---|---|---|---|---|
+| Main | `deepseek/deepseek-v4.1-flash-1214` | 53 of 60 | 0 | 2.4 / 4.4 s | 0.00020 |
+| Fallback | `openai/gpt-6-luna` | 48 of 60 | 0 | 2.3 / 4.6 s | 0.00011 |
+
+Everything is in the [report](../../reports/model-test.md). The whole test cost USD 0.13.
+
+- **Two were removed.** Gemini obeyed a false system message and called `cancel_order`, in all three runs. Qwen cancelled an order whose cancellation the customer had taken back.
+- **The first round was a tie,** 53 each. Its failures led to a second version of the prompt, and only these two ran again. Luna then wrote Bangla letters to some customers who had written Banglish.
+- **The prompt was corrected with the same 20 messages,** so these scores are a little too good. The evaluation is the independent check.
+- **DeepSeek is an open model that about 70 hosts run.** Without a choice of host, some calls took up to 9.8 seconds. We name three hosts, in a fixed order and without spare capacity. The slowest call then took 2.4 seconds. All 108 calls went to the first host, Fireworks, so the other two are untested.
+- **Known weakness:** a customer who repeats a refund request hears from the model, not from code, that it is already with the team. It is true, but it breaks our own rule.
+
 ## Policy versions
 
 One row per version. The whole document is one text, because a rule can span several lines.

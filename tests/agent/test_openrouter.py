@@ -13,7 +13,9 @@ from rows import sample
 
 from support_agent.agent.fake_model import FakeModel
 from support_agent.agent.models import (
+    FALLBACK_MODEL,
     MAIN_MODEL,
+    PROMPT_VERSION,
     Conversation,
     ModelFailed,
     OpenRouterModel,
@@ -111,7 +113,8 @@ def test_a_tool_call_with_its_tokens_and_cost(openrouter: FakeOpenRouter) -> Non
     openrouter.script = [calls(("cancel_order", {"order_id": "ORD-1005"}))]
     turn = model(openrouter).next_turn(ASK)
     assert (turn.tool, turn.arguments) == ("cancel_order", {"order_id": "ORD-1005"})
-    assert (turn.model, turn.prompt_version) == ("maker/model", "agent_v1")
+    assert turn.answer_id == "gen-1"
+    assert (turn.model, turn.prompt_version) == ("maker/model", PROMPT_VERSION)
     assert (turn.tokens_in, turn.tokens_out, turn.cost_usd) == (3000, 40, 0.00032)
 
 
@@ -148,7 +151,27 @@ def test_only_a_test_can_allow_data_collection(openrouter: FakeOpenRouter) -> No
     # What the service uses, whatever the environment says
     settings = Settings("", "", openrouter_api_key=KEY)
     service = create_model(settings)
-    assert service._client.bound.extra_body["provider"] == {"data_collection": "deny"}
+    provider = service._client.bound.extra_body["provider"]
+    assert provider["data_collection"] == "deny"
+
+
+def test_an_open_model_only_runs_at_the_tested_hosts(
+    openrouter: FakeOpenRouter,
+) -> None:
+    openrouter.script = [calls(("find_my_orders", {}))]
+    OpenRouterModel(MAIN_MODEL, KEY, timeout=5, url=openrouter.url).next_turn(ASK)
+    request = openrouter.requests[0]
+    assert request["service_tier"] == "default"
+    assert request["provider"] == {
+        "data_collection": "deny",
+        "order": ["fireworks", "deepinfra/fp8", "together"],
+        "allow_fallbacks": False,
+        "ignore": ["fireworks/spot", "fireworks/us/spot", "together/spot"],
+    }
+
+
+def test_main_and_fallback_come_from_two_makers() -> None:
+    assert MAIN_MODEL.split("/")[0] != FALLBACK_MODEL.split("/")[0]
 
 
 def test_a_customer_cannot_leave_their_field(openrouter: FakeOpenRouter) -> None:
@@ -204,6 +227,8 @@ def test_an_unusable_answer_is_one_failure_and_no_second_try(
     with pytest.raises(ModelFailed) as failure:
         model(openrouter, timeout=0.3).next_turn(ASK)
     assert failure.value.outcome == outcome
+    # An answer that we cannot use was still paid
+    assert failure.value.cost_usd == (0.00032 if outcome == "bad_output" else None)
     assert len(openrouter.requests) == 1
 
 

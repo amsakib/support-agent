@@ -143,18 +143,26 @@ def execute(
 def _run(
     conn: psycopg.Connection, ctx: RunContext, name: str, arguments: Any
 ) -> Outcome:
+    checked = check_call(name, arguments)
+    if isinstance(checked, Outcome):
+        return checked
+    _, tool = TOOLS[name]
+    return tool(conn, ctx, checked)
+
+
+def check_call(name: str, arguments: Any) -> Arguments | Outcome:
+    """The checked arguments, or what the model is told so that it can correct them."""
     if name not in TOOLS:
         return _invalid(f"there is no tool {name!r}, use one of: {', '.join(TOOLS)}")
-    shape, tool = TOOLS[name]
+    shape, _ = TOOLS[name]
     try:
-        checked = shape.model_validate(arguments)
+        return shape.model_validate(arguments)
     except ValidationError as error:
         problems = [
             f"{'.'.join(map(str, problem['loc']))}: {problem['msg']}"
             for problem in error.errors()
         ]
         return _invalid("; ".join(problems))
-    return tool(conn, ctx, checked)
 
 
 def find_my_orders(

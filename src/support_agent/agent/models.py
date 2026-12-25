@@ -28,15 +28,28 @@ FINAL_ANSWER = "final_answer"
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
 
-# Provisional, until the model test has chosen
-MAIN_MODEL = "anthropic/claude-haiku-5.5"
-MODEL_TIMEOUT_SECONDS = 20
+# Chosen by test, see reports/model-test.md. From two makers, so that one problem does not
+# stop both. They are not settings: going back to an old image also brings back its model
+MAIN_MODEL = "deepseek/deepseek-v4.1-flash-1214"
+FALLBACK_MODEL = "openai/gpt-6-luna"
+MODEL_TIMEOUT_SECONDS = 20  # provisional
+
+# About 70 hosts run this open model, with different precision, speed and price. We name
+# three, in this order. The test ran on the first one only, the others are for its outages.
+# "spot" is spare capacity that can be slow, and a plain "fireworks" would include it
+PROVIDERS: dict[str, dict[str, Any]] = {
+    "deepseek/deepseek-v4.1-flash-1214": {
+        "order": ["fireworks", "deepinfra/fp8", "together"],
+        "allow_fallbacks": False,  # no host outside this list
+        "ignore": ["fireworks/spot", "fireworks/us/spot", "together/spot"],
+    }
+}
 
 # A long answer in Bangla needs about 1,000. The limit stops a model that never ends
 MAX_TOKENS = 2000
 
 # The name of the file is saved with every call. To change the prompt, add a new file
-PROMPT_VERSION = "agent_v1"
+PROMPT_VERSION = "agent_v2"
 PROMPT = (Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md").read_text(
     encoding="utf-8"
 )
@@ -65,16 +78,22 @@ class ModelTurn:
     tokens_in: int | None = None
     tokens_out: int | None = None
     cost_usd: float | None = None
+    answer_id: str | None = None  # OpenRouter knows by it which host answered
 
 
 class ModelFailed(Exception):
-    """No usable answer."""
+    """No usable answer. An answer that we cannot use still costs money."""
 
     def __init__(
-        self, outcome: Literal["timeout", "error", "bad_output"], detail: str = ""
+        self,
+        outcome: Literal["timeout", "error", "bad_output"],
+        detail: str = "",
+        *,
+        cost_usd: float | None = None,
     ) -> None:
         super().__init__(f"{outcome} {detail}".strip())
         self.outcome = outcome
+        self.cost_usd = cost_usd
 
 
 class ChatModel(Protocol):
@@ -130,6 +149,12 @@ class OpenRouterModel:
         """`allow` lets companies keep and train on what we send. Most free models ask
         for that. Only for tests with invented messages, never for customers."""
         self.name = name
+        body: dict[str, Any] = {
+            "reasoning": {"effort": "none"},  # faster and cheaper
+            "provider": {"data_collection": data_collection} | PROVIDERS.get(name, {}),
+        }
+        if name in PROVIDERS:
+            body["service_tier"] = "default"  # not "flex", which is cheap and waits
         self._client = ChatOpenAI(
             model=name,
             api_key=api_key,
@@ -138,10 +163,7 @@ class OpenRouterModel:
             max_retries=0,  # a second try is our decision, not the library's
             max_tokens=MAX_TOKENS,
             use_responses_api=False,  # otherwise the library chooses by model name
-            extra_body={
-                "reasoning": {"effort": "none"},  # faster and cheaper
-                "provider": {"data_collection": data_collection},
-            },
+            extra_body=body,
         ).bind_tools(_tool_descriptions(), tool_choice="required")
 
     def next_turn(self, conversation: Conversation) -> ModelTurn:
@@ -154,15 +176,16 @@ class OpenRouterModel:
             # `from None`: the original text can repeat what the customer wrote
             raise ModelFailed("error", _what_went_wrong(error)) from None
 
+        usage = answer.response_metadata.get("token_usage") or {}
+        cost = usage.get("cost")  # what OpenRouter charged, in USD
         if not answer.tool_calls:
             # Only text, or arguments that are not JSON
-            raise ModelFailed("bad_output", "no usable tool call")
+            raise ModelFailed("bad_output", "no usable tool call", cost_usd=cost)
         # Not every model can be told to send one call at a time. We take the first. The
         # model sees its result and can then ask for the next one
         call = answer.tool_calls[0]
-        if call["name"] == FINAL_ANSWER:
-            _check_shape(call["args"])
-        usage = answer.response_metadata.get("token_usage") or {}
+        if call["name"] == FINAL_ANSWER and (problem := _wrong_shape(call["args"])):
+            raise ModelFailed("bad_output", problem, cost_usd=cost)
         return ModelTurn(
             tool=call["name"],
             arguments=call["args"],
@@ -170,7 +193,8 @@ class OpenRouterModel:
             prompt_version=self.prompt_version,
             tokens_in=usage.get("prompt_tokens"),
             tokens_out=usage.get("completion_tokens"),
-            cost_usd=usage.get("cost"),  # what OpenRouter charged, in USD
+            cost_usd=cost,
+            answer_id=answer.response_metadata.get("id"),
         )
 
 
@@ -207,12 +231,12 @@ def _as_messages(conversation: Conversation) -> list[BaseMessage]:
     return messages
 
 
-def _check_shape(arguments: Any) -> None:
+def _wrong_shape(arguments: Any) -> str | None:
     try:
         FinalAnswer.model_validate(arguments)
     except ValidationError as error:
-        problems = f"{error.error_count()} problems in the final answer"
-        raise ModelFailed("bad_output", problems) from None
+        return f"{error.error_count()} problems in the final answer"
+    return None
 
 
 def _what_went_wrong(error: Exception) -> str:
