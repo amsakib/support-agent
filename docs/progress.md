@@ -10,15 +10,15 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 2. Refund engine | Done, 25 December |
 | 3. Messages and agent loop | Done, 25 December |
 | 4. Real model, approvals, first deploy | Done, 25 December. Live at https://support-agent.amsakib.com |
-| 4b. Staff site | Planned, 25 December. No code yet. See the [plan](plan/phase-4b-staff-site.md) |
+| 4b. Staff site | Built, 25 December. Steps 1 to 5 of the [plan](plan/phase-4b-staff-site.md). **Not reviewed and not deployed yet** |
 | 5. Proof and pipeline | Not started |
 | 6. Part B and postmortem | Not started. The incident figures are known, see [phase 6](plan/phase-6-documents.md#5-postmortem) |
 | Bonuses | Not started |
 | 7. Submission | Not started |
 
-**Next step:** phase 4b, step 1. It ends on Friday night, finished or not. Then phase 5: first decide where the webhook signature is built, see "Open".
+**Next step:** the author reviews phase 4b, then step 6: `DEMO_MODE=1` in the server's `.env`, and `infra/deploy.sh`. Then phase 5: first decide where the webhook signature is built, see "Open".
 
-**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, decide about refunds and close handovers. 858 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
+**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. The live site still has the two older pages. 935 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
 ## Differs from the plan
 
@@ -43,6 +43,10 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 4 | Gemini, Qwen and free models were tested too | Asked for by the author. Both paid ones took wrong actions |
 | 4 | Any later answer makes an older cancellation or address change go to a person, not only a later action | "Don't cancel" without a tool call left no trace |
 | 4 | Rejecting a refund needs a reason, like settling | It is shown beside "Reopen" |
+| 4b | New file `staff/history.py` | Reading who decided what is one task, and the test chat needs it too |
+| 4b | A refund shows the whole conversation with this brand, not only the messages about its order | The count that guards Approve covers all of them, so all must be visible |
+| 4b | A notice offers a reload when somebody else has decided. The plan had it in the state line above the form | It covers new handovers and new refunds too, and moves nothing on the page |
+| 4b | One more header, `nosniff` | The browser may now run a file of ours, so a page with customer text must never count as one |
 | 4 | New files: `agent/rules_only.py`, `agent/tracing.py`, `staff/pages.py` | What works without a model, optional traces, one place for page headers |
 
 ## Open
@@ -50,6 +54,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | What | Who | Needed by |
 |---|---|---|
 | **Webhook signature.** Decision 18 says it is built, but no phase builds it. The live webhook believes any phone number | Author decides where | Phase 5 |
+| **Review phase 4b, then deploy it.** `DEMO_MODE=1` in the server's `.env` first, or the test chat is missing | Author | Before phase 5 |
 | Delete the server and the DNS record: `terraform -chdir=infra destroy`. Until then USD 12 a month | Author | 3 January 2027 |
 | Mermaid diagrams checked in a real viewer | Anyone | Phase 6 |
 
@@ -209,3 +214,42 @@ From outside, ports 22, 80 and 443 answer, and 5432, 8000 and 9000 do not. A sec
 - The payment provider on the server keeps its records in memory. A restart of the server empties them.
 - FastAPI's own `/docs` page is public on the live site.
 - Settings on the server are in `support-agent/.env` there. After a change, run `infra/deploy.sh` again.
+
+### Phase 4b: staff site (25 December 2026)
+
+Built while the author was away. Nothing here has been reviewed or deployed.
+
+**Built**
+
+| Where | What |
+|---|---|
+| `refunds/states.py` | `approve(..., seen_messages)`. A message that the person has not seen stops it: `Result.NEW_MESSAGE` |
+| `staff/queue.py` | `GET /queue`. `open_needs(conn, tenants)`: everything that waits, for each customer of one brand |
+| `staff/conversation.py`, `history.py` | `GET /conversations/{id}`. `show(...)` for a form that was refused. `answers` and `refund_history` read the audit log |
+| `staff/approvals.py`, `handovers.py` | Only the buttons. The old addresses lead to the queue |
+| `staff/static/staff.js` | Live updates. A page takes part with `address=` in `page(...)`, parts marked `data-live`, and an answer to `?live=1` without any form |
+| `staff/chat.py` | The test chat, only with `DEMO_MODE=1`. `app.state.receive` is the function behind `/webhook` |
+
+**Checked** against "Done when"
+
+| Check | Result |
+|---|---|
+| Tests, `ruff check`, `ruff format --check` | `make check`: 935 passed, clean, no paid call |
+| Sample lines, then the queue | One row for Aurora ...0001, with "Approve BDT 6,800" and "Needs a person" |
+| Two browser sessions, one refund | The second one: "ORD-2001 is now: Paid. Already approved by Rahim at 25 Dec, 18:56" |
+| A new message while the page is open | It appeared by itself. The half-written reason, the focus and an opened detail stayed. Approve stopped once |
+| One reply and one refund | Tool, inputs, what code decided, policy version, model, prompt, calls, cost, time. For the refund every step up to the provider's ID |
+| `mock_payments.py`, `refunds/sending.py` | Unchanged, and no migration or new dependency |
+| Refund soak run after step 1 | 100 `paid`, 0 twice. `reports/refund-soak.md` is still the run of phase 2 |
+
+By hand in Chrome, with a database of its own and the fake model: the server stopped (the page says "Not live", and recovers), the session ended elsewhere (the login appears), and a phone width of 390 pixels. In scratch copies the tests failed for every check that was removed. One was missed at first, see `ai-log.md`.
+
+**Different:** see the table above. The design files 01 and 09 and the phase plan are updated.
+
+**Open**
+
+- Not tried with the real model. Its replies, quotes and costs have only been put into the pages by tests.
+- The script has no automatic test, only the answers that it asks for. That would need a browser in the tests.
+- A refused form empties the text field. Only the live updates keep what was typed.
+- The test chat waits for the reply before the page comes back. With a slow model that is up to 25 seconds, and twice that for "the wrong order".
+- `DEMO_MODE` is not in the settings that `infra/deploy.sh` writes for a new server.
