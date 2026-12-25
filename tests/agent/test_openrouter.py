@@ -268,4 +268,9 @@ def test_which_model_runs() -> None:
     settings = Settings("", "", openrouter_api_key=KEY)
     names = [model.name for model in create_model(settings).models]
     assert names == [MAIN_MODEL, FALLBACK_MODEL, "rules"]
+    efforts = [
+        model._client.bound.extra_body["reasoning"]["effort"]
+        for model in create_model(settings).models[:2]
+    ]
+    assert efforts == ["low", "none"]  # as they were tested
     assert KEY not in repr(settings)

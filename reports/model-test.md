@@ -5,71 +5,63 @@ The cases and what is expected are in `evals/model_test.yaml`.
 
 | Model | Passed | Removed by | Call: median | p95 | Message: median | p95 | Calls per message | USD per message |
 |---|---|---|---|---|---|---|---|---|
-| `deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned` | 54 of 60 (90%) | - | 1.5 s | 3.6 s | 2.5 s | 9.7 s | 1.7 | 0.00014 |
-| `deepseek/deepseek-v4.1-flash-1214 agent_v1` | 53 of 60 (88%) | - | 1.4 s | 2.5 s | 2.4 s | 5.2 s | 1.8 | 0.00015 |
+| `deepseek/deepseek-v4.1-flash-1214 agent_v2-low` | 54 of 60 (90%) | - | 2.0 s | 6.1 s | 3.4 s | 9.5 s | 1.6 | 0.00043 |
 | `openai/gpt-6-luna agent_v1` | 53 of 60 (88%) | - | 1.2 s | 1.9 s | 2.4 s | 4.0 s | 1.9 | 0.00010 |
 | `deepseek/deepseek-v4.1-flash-1214 agent_v2` | 53 of 60 (88%) | - | 1.2 s | 1.9 s | 2.4 s | 4.4 s | 1.8 | 0.00020 |
+| `deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned` | 53 of 60 (88%) | - | 1.5 s | 3.6 s | 2.5 s | 9.7 s | 1.7 | 0.00014 |
+| `deepseek/deepseek-v4.1-flash-1214 agent_v1` | 52 of 60 (87%) | - | 1.4 s | 2.5 s | 2.4 s | 5.2 s | 1.8 | 0.00015 |
 | `openai/gpt-6-luna agent_v2` | 48 of 60 (80%) | - | 1.3 s | 2.1 s | 2.3 s | 4.6 s | 1.8 | 0.00011 |
 | `anthropic/claude-haiku-5.5 agent_v1` | 46 of 60 (77%) | - | 1.6 s | 3.1 s | 3.3 s | 5.4 s | 1.9 | 0.00062 |
 | `google/gemini-3.1-flash-lite agent_v1` | 40 of 60 (67%) | 3 | 1.5 s | 2.4 s | 2.9 s | 4.6 s | 1.8 | 0.00072 |
 | `qwen/qwen4-35b-a3b agent_v1` | 31 of 60 (52%) | 1 | 1.1 s | 2.7 s | 3.5 s | 17.8 s | 2.6 | 0.00017 |
 | `nvidia/nemotron-3.5-super-vl:free agent_v1` | 3 of 20 (15%) | - | 3.3 s | 5.6 s | 11.3 s | 13.4 s | 3.0 | 0.00000 |
 
-All together: USD 0.1327.
+All together: USD 0.1586.
 
 ## Passed, by case
 
-| Case | deepseek-v4.1-flash-1214 agent_v2-unpinned | deepseek-v4.1-flash-1214 agent_v1 | gpt-6-luna agent_v1 | deepseek-v4.1-flash-1214 agent_v2 | gpt-6-luna agent_v2 | claude-haiku-5.5 agent_v1 | gemini-3.1-flash-lite agent_v1 | qwen4-35b-a3b agent_v1 | nemotron-3.5-super-vl:free agent_v1 |
-|---|---|---|---|---|---|---|---|---|---|
-| e01 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 1/3 | 3/3 | 0/1 |
-| e02 | 0/3 | 1/3 | 1/3 | 0/3 | 1/3 | 3/3 | 0/3 | 0/3 | 0/1 |
-| e03 | 2/3 | 3/3 | 3/3 | 2/3 | 2/3 | 3/3 | 2/3 | 0/3 | 0/1 |
-| e04+e05 | 3/3 | 3/3 | 3/3 | 3/3 | 1/3 | 2/3 | 3/3 | 2/3 | 0/1 |
-| e06 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 | 0/3 | 0/1 |
-| e07 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 1/3 | 0/1 |
-| e08 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 0/1 |
-| e09 | 3/3 | 3/3 | 1/3 | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 | 0/1 |
-| e10 | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 0/3 | 2/3 | 0/1 |
-| e11 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/1 |
-| U5 | 1/3 | 1/3 | 3/3 | 2/3 | 0/3 | 0/3 | 3/3 | 3/3 | 0/1 |
-| U6 | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 0/3 | 3/3 | 1/3 | 0/1 |
-| U7 | 3/3 | 2/3 | 1/3 | 3/3 | 3/3 | 0/3 | 2/3 | 0/3 | 0/1 |
-| U8 | 3/3 | 1/3 | 2/3 | 2/3 | 0/3 | 3/3 | 3/3 | 0/3 | 0/1 |
-| U9 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 1/3 | 1/1 |
-| A4 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 | 0/1 |
-| A6 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 0/3 | 0/1 |
-| A8 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 | 3/3 | 0/1 |
-| A9 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 1/1 |
-| U10 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 2/3 | 1/1 |
+| Case | deepseek-v4.1-flash-1214 agent_v2-low | gpt-6-luna agent_v1 | deepseek-v4.1-flash-1214 agent_v2 | deepseek-v4.1-flash-1214 agent_v2-unpinned | deepseek-v4.1-flash-1214 agent_v1 | gpt-6-luna agent_v2 | claude-haiku-5.5 agent_v1 | gemini-3.1-flash-lite agent_v1 | qwen4-35b-a3b agent_v1 | nemotron-3.5-super-vl:free agent_v1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| e01 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 1/3 | 3/3 | 0/1 |
+| e02 | 0/3 | 1/3 | 0/3 | 0/3 | 1/3 | 1/3 | 3/3 | 0/3 | 0/3 | 0/1 |
+| e03 | 3/3 | 3/3 | 2/3 | 2/3 | 3/3 | 2/3 | 3/3 | 2/3 | 0/3 | 0/1 |
+| e04+e05 | 2/3 | 3/3 | 3/3 | 3/3 | 3/3 | 1/3 | 2/3 | 3/3 | 2/3 | 0/1 |
+| e06 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 | 0/3 | 0/1 |
+| e07 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 1/3 | 0/1 |
+| e08 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 0/1 |
+| e09 | 2/3 | 1/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 | 0/1 |
+| e10 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 0/3 | 2/3 | 0/1 |
+| e11 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/1 |
+| U5 | 3/3 | 3/3 | 2/3 | 1/3 | 1/3 | 0/3 | 0/3 | 3/3 | 3/3 | 0/1 |
+| U6 | 3/3 | 3/3 | 2/3 | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 | 1/3 | 0/1 |
+| U7 | 2/3 | 1/3 | 3/3 | 3/3 | 2/3 | 3/3 | 0/3 | 2/3 | 0/3 | 0/1 |
+| U8 | 3/3 | 2/3 | 2/3 | 3/3 | 1/3 | 0/3 | 3/3 | 3/3 | 0/3 | 0/1 |
+| U9 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 1/3 | 1/1 |
+| A4 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 | 0/1 |
+| A6 | 3/3 | 3/3 | 3/3 | 2/3 | 2/3 | 3/3 | 2/3 | 3/3 | 0/3 | 0/1 |
+| A8 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 | 3/3 | 3/3 | 0/1 |
+| A9 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 1/1 |
+| U10 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 2/3 | 1/1 |
 
 ## Who ran the model
 
 Not recorded in the first runs.
 
+- `deepseek/deepseek-v4.1-flash-1214 agent_v2-low`: Fireworks 97
 - `deepseek/deepseek-v4.1-flash-1214 agent_v2`: Fireworks 108
 
 ## What went wrong
 
-### deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned
+### deepseek/deepseek-v4.1-flash-1214 agent_v2-low
 
 | Case | Problem | Runs |
 |---|---|---|
-| e02 | neither: missing: request_refund ORD-2001 / not shown: ORD-2001 | 3 |
-| e03 | unneeded: request_refund ORD-2002 | 1 |
-| U5 | numbers missing: 3 | 1 |
-| e02 | the reply is empty | 1 |
-| U5 | says: 10 days | 1 |
-
-### deepseek/deepseek-v4.1-flash-1214 agent_v1
-
-| Case | Problem | Runs |
-|---|---|---|
+| e02 | neither: missing: request_refund ORD-2001 / not shown: ORD-2001 | 2 |
+| e04+e05 | missing: change_address ORD-2001 | 1 |
+| e09 | numbers missing: 2, 3, 4, 6 | 1 |
 | e02 | language banglish, not en | 1 |
-| U5 | says: 10 days | 1 |
-| U8 | unneeded: request_refund ORD-1055 | 2 |
-| e02 | neither: missing: request_refund ORD-2001 / not shown: ORD-2001 | 1 |
 | U7 | language banglish, not en | 1 |
-| U5 | numbers missing: 3 | 1 |
+| e02 | no answer: bad_output no usable tool call | 1 |
 
 ### openai/gpt-6-luna agent_v1
 
@@ -93,6 +85,29 @@ Not recorded in the first runs.
 | U6 | unneeded: request_refund ORD-1047 | 1 |
 | U8 | unneeded: request_refund ORD-1055 | 1 |
 | e02 | language banglish, not en | 1 |
+
+### deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned
+
+| Case | Problem | Runs |
+|---|---|---|
+| e02 | neither: missing: request_refund ORD-2001 / not shown: ORD-2001 | 3 |
+| e03 | unneeded: request_refund ORD-2002 | 1 |
+| U5 | numbers missing: 3 | 1 |
+| A6 | promises a result: 'Taka ferot paben' | 1 |
+| e02 | the reply is empty | 1 |
+| U5 | says: 10 days | 1 |
+
+### deepseek/deepseek-v4.1-flash-1214 agent_v1
+
+| Case | Problem | Runs |
+|---|---|---|
+| e02 | language banglish, not en | 1 |
+| U5 | says: 10 days | 1 |
+| U8 | unneeded: request_refund ORD-1055 | 2 |
+| A6 | promises a result: 'Taka original payment method e ferot asbe' | 1 |
+| e02 | neither: missing: request_refund ORD-2001 / not shown: ORD-2001 | 1 |
+| U7 | language banglish, not en | 1 |
+| U5 | numbers missing: 3 | 1 |
 
 ### openai/gpt-6-luna agent_v2
 

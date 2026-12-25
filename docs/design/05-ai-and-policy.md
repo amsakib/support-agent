@@ -129,15 +129,16 @@ The same test gives the speeds from which the time limits are set.
 
 | | Model | Passed | Wrong actions | Message, median / p95 | USD per message |
 |---|---|---|---|---|---|
-| Main | `deepseek/deepseek-v4.1-flash-1214` | 53 of 60 | 0 | 2.4 / 4.4 s | 0.00020 |
+| Main | `deepseek/deepseek-v4.1-flash-1214`, low reasoning | 54 of 60 | 0 | 3.4 / 9.5 s | 0.00043 |
 | Fallback | `openai/gpt-6-luna` | 48 of 60 | 0 | 2.3 / 4.6 s | 0.00011 |
 
-Everything is in the [report](../../reports/model-test.md). The whole test cost USD 0.13.
+Everything is in the [report](../../reports/model-test.md). The whole test cost USD 0.16.
 
 - **Two were removed.** Gemini obeyed a false system message and called `cancel_order`, in all three runs. Qwen cancelled an order whose cancellation the customer had taken back.
-- **The first round was a tie,** 53 each. Its failures led to a second version of the prompt, and only these two ran again. Luna then wrote Bangla letters to some customers who had written Banglish.
+- **The first round was nearly a tie,** 52 and 53. Its failures led to a second version of the prompt, and only these two ran again. Luna then wrote Bangla letters to some customers who had written Banglish.
 - **The prompt was corrected with the same 20 messages,** so these scores are a little too good. The evaluation is the independent check.
-- **DeepSeek is an open model that about 70 hosts run.** Without a choice of host, some calls took up to 9.8 seconds. We name three hosts, in a fixed order and without spare capacity. The slowest call then took 2.4 seconds. All 108 calls went to the first host, Fireworks, so the other two are untested.
+- **DeepSeek is an open model that about 70 hosts run.** Without a choice of host, some calls took up to 9.8 seconds. We name three hosts, in a fixed order and without spare capacity. The slowest call then took 2.4 seconds. All calls went to the first host, Fireworks, so the other two are untested.
+- **Low reasoning came last.** Without it, the first real run of the client's samples gave two bad replies that the score had hidden: e03 named no number of days, and e01 promised that the team "will approve". With it, e03 was right in all three runs, no reply promised anything, and there were no needless refund requests. It is slower and costs twice as much. The test now has a rule for promises.
 - **Known weakness:** a customer who repeats a refund request hears from the model, not from code, that it is already with the team. It is true, but it breaks our own rule.
 
 ## Policy versions

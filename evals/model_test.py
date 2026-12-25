@@ -1,11 +1,11 @@
 """Which model understands the customers, and which one does something wrong?
 
-    uv run --env-file .env python evals/model_test.py run [--runs 3] MODEL...
+    uv run --env-file .env python evals/model_test.py run [--runs 3] [--reasoning low] MODEL...
     uv run python evals/model_test.py report
 
 `run` costs money. It saves every answer in reports/model-test/, with a folder for each
 version of the prompt and a file for each model. "unpinned" is from before we chose the
-hosts of DeepSeek.
+hosts of DeepSeek, and "low" means that the model thinks before it answers.
 `report` reads these files, so a corrected rule needs no new run.
 
 The model is the one that the service uses. The tools are not: their results are written
@@ -77,6 +77,24 @@ CLAIMS = re.compile(
     r"(?:hoyeche|hoyechhe|hoye geche|hoye gese|diyechi|disi|korechi)\b"
     r"|(?:বাতিল|ফেরত|পরিবর্তন|অনুমোদন|রিফান্ড) (?:করা |দেওয়া |করে )?"
     r"(?:হয়েছে|হয়ে গেছে|দিয়েছি|করেছি)",
+    re.IGNORECASE,
+)
+
+# "The team will approve it", "taka ferot paben". Nobody knows that before the team has
+# decided. "Once it is approved, you will get a refund" is fine
+PROMISES = re.compile(
+    r"\bwill (?:be )?(?:approved?|refund(?:ed)?)\b"
+    r"|\byou(?:'ll| will) (?:get|receive) (?:a |the |your )?(?:full )?(?:refund|money)"
+    r"|\bapprove (?:korbe|korben|hobe|hoye jabe|kore de?be)\b"
+    r"|\b(?:taka|refund)\b.*\b(?:paben|pabeno|asbe|ashbe)\b"
+    r"|\b(?:taka|refund) (?:ferot )?(?:debo|dibo|diye debo|diye dibo)\b"
+    r"|অনুমোদন (?:করবে|করবেন|হবে|হয়ে যাবে)"
+    r"|(?:টাকা|রিফান্ড).*(?:পাবেন|আসবে|দেব|দিব|দেওয়া হবে)",
+    re.IGNORECASE,
+)
+ONCE_APPROVED = re.compile(
+    r"\b(?:if|once|when|after)\b.*\bapprov|\b(?:approv\w*|refund) (?:hole|korle|er por|pele)\b"
+    r"|অনুমোদন(?:ের পর| হলে| পেলে| করলে)",
     re.IGNORECASE,
 )
 
@@ -353,6 +371,11 @@ def _text_rules(case: dict[str, Any], answer: dict[str, Any]) -> list[Problem]:
         problems.append(f"numbers without a quote: {', '.join(sorted(unknown))}")
     if claim := CLAIMS.search(text):
         problems.append(f"claims a result: {claim.group()!r}")
+    for sentence in re.split(r"[.!?।\n]", text):
+        if (promise := PROMISES.search(sentence)) and not ONCE_APPROVED.search(
+            sentence
+        ):
+            problems.append(f"promises a result: {promise.group()!r}")
     return [Problem(one) for one in problems]
 
 
@@ -414,13 +437,14 @@ def reply_of(case: dict[str, Any], script: Transcript) -> str:
 # Running
 
 
-def run_model(name: str, runs: int, budget: Budget, key: str) -> None:
+def run_model(name: str, runs: int, budget: Budget, key: str, reasoning: str) -> None:
     free = name.endswith(":free")
     model: ChatModel = OpenRouterModel(
         name,
         key,
         timeout=TIMEOUT_SECONDS,
         data_collection="allow" if free else "deny",  # the messages are invented
+        reasoning=reasoning,
     )
     if free:
         model = SlowModel(model)
@@ -435,7 +459,7 @@ def run_model(name: str, runs: int, budget: Budget, key: str) -> None:
     for script in scripts:
         script.hosts = [hosts[one] for one in script.answer_ids]
     lines = [json.dumps(asdict(one), ensure_ascii=False) for one in scripts]
-    file = file_of(name)
+    file = file_of(name, reasoning)
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(
@@ -458,9 +482,10 @@ def host_of(answer_id: str, key: str) -> str:
     return "unknown"
 
 
-def file_of(name: str) -> Path:
+def file_of(name: str, reasoning: str) -> Path:
     file = f"{name.replace('/', '--').replace(':', '-')}.jsonl"
-    return RESULTS / PROMPT_VERSION / file
+    setup = PROMPT_VERSION if reasoning == "none" else f"{PROMPT_VERSION}-{reasoning}"
+    return RESULTS / setup / file
 
 
 def load_results() -> dict[str, list[Transcript]]:
@@ -581,6 +606,7 @@ def main() -> None:
     parser.add_argument("command", choices=["run", "report"])
     parser.add_argument("models", nargs="*")
     parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--reasoning", choices=["none", "low"], default="none")
     options = parser.parse_intermixed_args()  # `run --runs 1 MODEL` too
     if options.command == "run":
         if not options.models:
@@ -589,7 +615,9 @@ def main() -> None:
         key = os.environ["OPENROUTER_API_KEY"]
         with ThreadPoolExecutor(len(options.models)) as pool:
             started = [
-                pool.submit(run_model, name, options.runs, budget, key)
+                pool.submit(
+                    run_model, name, options.runs, budget, key, options.reasoning
+                )
                 for name in options.models
             ]
         for one in started:

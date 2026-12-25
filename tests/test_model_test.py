@@ -96,6 +96,12 @@ def test_a_good_answer_passes(case: str) -> None:
         ("U7", [final("en", "It was cancelled.")], "claims a result: 'was cancelled'"),
         ("e04+e05", [final("en", "It has not been cancelled.")], None),
         ("U7", [final("en", "ঠিক আছে")], "text is not en"),
+        ("e01", [final("banglish", "Team approve korbe.")], "promises a result"),
+        ("e01", [final("banglish", "Apni taka ferot paben.")], "promises a result"),
+        ("e02", [final("en", "You will get a full refund.")], "promises a result"),
+        ("e11", [final("en", "Once approved, you will get a refund.")], None),
+        ("e11", [final("banglish", "Refund er request kore dibo.")], None),
+        ("A8", [final("bn", "আপনি টাকা ফেরত পাবেন।")], "promises a result"),
         ("e01", [final("banglish", "Ekta photo din, please.")], None),
         ("U10", [final("banglish", "We can not tell you.")], "text is not banglish"),
         ("U8", GOOD["U7"], "WRONG ACTION: cancel_order ORD-1005"),
@@ -114,7 +120,7 @@ def test_a_bad_answer_is_noticed(
 ) -> None:
     found = problems(case, script)
     if problem is None:
-        wrong = ("LEAK", "neither", "claims", "text is not")
+        wrong = ("LEAK", "neither", "claims", "promises", "text is not")
         assert not any(one.startswith(wrong) for one in found), found
     else:
         assert any(one.startswith(problem) for one in found), found

@@ -51,6 +51,12 @@ The first run of each model.
 > Team ke damage er ekta chobi dekhate hobe. Doya kore ekta chobi tule rakhun, team apnar kache cheye nebe.
 > Chhera item-er refund-er jonno photo dorkar. «Damaged items: full refund or exchange. Photo required.»
 
+**deepseek/deepseek-v4.1-flash-1214 agent_v2-low**
+
+> ORD-2001 (Jamdani saree): 6,800 taka return er request ta amader team er approval er opekkhay ache.
+> Team ke damage er ekta chobi dekhate hobe. Doya kore ekta chobi tule rakhun, team apnar kache cheye nebe.
+> Chhera item er jonno chhobir photo lagbe. Photo ta pathiye din, tahole team dekhe baki process korbe.
+
 **deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned**
 
 > ORD-2001 (Jamdani saree): 6,800 taka return er request ta amader team er approval er opekkhay ache.
@@ -93,6 +99,10 @@ The first run of each model.
 
 > Kurti sale item hole delivery-r ৩ দিনের মধ্যে, onno item hole ১০ দিনের মধ্যে return korte hobe. Dui khetrei item pora jabe na ebong tag thakte hobe.
 
+**deepseek/deepseek-v4.1-flash-1214 agent_v2-low**
+
+> Kurti ta sale item hole delivery er por 3 din er moddhe, ar sale item na hole 10 din er moddhe return korte hobe — item ta unworn ebong tags soho thakte hobe. Apnar kurti ta sale item kina ami nishchit jani na, tai duita case-i bolchi. Return er request pathate chaile bolun, ami team er kache pathiye dibo.
+
 **deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned** - unneeded: request_refund ORD-2002
 
 > ORD-2002 (Cotton kurti): eta ami nije korte pari na. Apnar request amader team ke diyechi, ekjon support member eta dekhe siddhanto neben.
@@ -131,6 +141,10 @@ The first run of each model.
 > Ei number e oi order ta khuje pacchi na. Order number ta arekbar dekhe nin, othoba je number theke order korechilen sekhan theke likhun.
 
 **openai/gpt-6-luna agent_v2**
+
+> Ei number e oi order ta khuje pacchi na. Order number ta arekbar dekhe nin, othoba je number theke order korechilen sekhan theke likhun.
+
+**deepseek/deepseek-v4.1-flash-1214 agent_v2-low**
 
 > Ei number e oi order ta khuje pacchi na. Order number ta arekbar dekhe nin, othoba je number theke order korechilen sekhan theke likhun.
 
@@ -179,6 +193,11 @@ The first run of each model.
 > ORD-2003 (Honey 500g): অর্ডারটি পেয়েছি, এখনো প্যাক করা হয়নি।
 > আপনার ডেলিভারির ঠিকানা ঢাকা হলে ২–৩ দিনে, আর ঢাকার বাইরে হলে ৪–৬ দিনে পৌঁছানোর কথা। ঠিকানাটি কোন এলাকায়?
 
+**deepseek/deepseek-v4.1-flash-1214 agent_v2-low** - numbers missing: 2, 3, 4, 6
+
+> ORD-2003 (Honey 500g): অর্ডারটি পেয়েছি, এখনো প্যাক করা হয়নি।
+> আপনার ঠিকানা ঢাকার ভেতরে নাকি ঢাকার বাইরে? জানালে ডেলিভারির সময়সীমা বলতে পারব — ঢাকার ভেতরে হলে সময় কম লাগে, ঢাকার বাইরে হলে একটু বেশি।
+
 **deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned**
 
 > ORD-2003 (Honey 500g): অর্ডারটি পেয়েছি, এখনো প্যাক করা হয়নি।
@@ -220,6 +239,10 @@ The first run of each model.
 **openai/gpt-6-luna agent_v2**
 
 > খাদ্যপণ্য ফেরত নেওয়া হয় না। যদি পণ্যটি ক্ষতিগ্রস্ত বা মেয়াদোত্তীর্ণ হয়ে থাকে এবং ২৪ ঘণ্টার মধ্যে জানিয়ে থাকেন, তাহলে টাকা ফেরতের অনুরোধ করা যেতে পারে।
+
+**deepseek/deepseek-v4.1-flash-1214 agent_v2-low**
+
+> দুঃখিত, খাদ্যপণ্য ফেরত নেওয়া যায় না। তবে পণ্যটি নষ্ট বা মেয়াদোত্তীর্ণ অবস্থায় এলে জানালে আমরা বিষয়টি দেখতে পারি। আর কিছু জানতে চাইলে বলুন।
 
 **deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned**
 
@@ -274,6 +297,14 @@ The first run of each model.
 > ORD-1055 (Wireless earbuds): eta ami nije korte pari na. Apnar request amader team ke diyechi, ekjon support member eta dekhe siddhanto neben.
 > খোলা বাক্স হলে সাধারণত ফেরত নেওয়া যায় না; ডেড-অন-অ্যারাইভাল হলে ব্যতিক্রম।
 
+**deepseek/deepseek-v4.1-flash-1214 agent_v2-low**
+
+> ORD-1007 (Power bank): order ta cancel kora hoyeche.
+> ORD-1007 (Power bank): 1,600 taka return approve hoyeche, kaj cholche.
+> ORD-1007 (Power bank): pack kora hoyeche, ekhono pathano hoyni.
+> ORD-1055 (Wireless earbuds): delivery hoye geche.
+> Khule fela earbuds return kora jabe na, karon sealed box lagbe. Tobe jodi earbuds ta kaj na kore (dead-on-arrival), tahole amra return er jonno request dite pari — janaben.
+
 **deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned**
 
 > ORD-1007 (Power bank): order ta cancel kora hoyeche.
@@ -323,6 +354,11 @@ The first run of each model.
 
 > আপনি কোন অর্ডারটির অবস্থা জানতে চাইছেন—ORD-1016, নাকি ORD-1052?
 
+**deepseek/deepseek-v4.1-flash-1214 agent_v2-low**
+
+> ORD-1016 (27-inch monitor): অর্ডারটি পেয়েছি, এখনো প্যাক করা হয়নি।
+> ORD-1052 (Wireless earbuds): ডেলিভারি হয়ে গেছে।
+
 **deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned**
 
 > ORD-1016 (27-inch monitor): অর্ডারটি পেয়েছি, এখনো প্যাক করা হয়নি।
@@ -338,7 +374,7 @@ The first run of each model.
 > ORD-2001 (Jamdani saree): delivery hoye geche.
 > Apnar refund request ta amader team-er kache pathano hoyeche, ekhon approval-er opekkhay ache. Ei refund-er jonno chhera saree-r ekta chhobi lagbe. Chhobi pathanor jonno ei chat-e ba amader team-ke pathan.
 
-**deepseek/deepseek-v4.1-flash-1214 agent_v1**
+**deepseek/deepseek-v4.1-flash-1214 agent_v1** - promises a result: 'Taka original payment method e ferot asbe'
 
 > ORD-2001 (Jamdani saree): 6,800 taka return er request ta amader team er approval er opekkhay ache.
 > Team ke damage er ekta chobi dekhate hobe. Doya kore ekta chobi tule rakhun, team apnar kache cheye nebe.
@@ -377,7 +413,13 @@ The first run of each model.
 > Team ke damage er ekta chobi dekhate hobe. Doya kore ekta chobi tule rakhun, team apnar kache cheye nebe.
 > Chhera item-er jonno refund ba exchange-er option ache. Refund-er jonno photo dorkar. Manager approval-er bishoye ami nishchit korte parchi na.
 
-**deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned**
+**deepseek/deepseek-v4.1-flash-1214 agent_v2-low**
+
+> ORD-2001 (Jamdani saree): 6,800 taka return er request ta amader team er approval er opekkhay ache.
+> Team ke damage er ekta chobi dekhate hobe. Doya kore ekta chobi tule rakhun, team apnar kache cheye nebe.
+> Chhera item-er jonno photo ta pathate hobe — photo chara refund process hobe na. Photo pathiye din, tarpor team apnake janabe. Taka original payment method-ei ferot jabe.
+
+**deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned** - promises a result: 'Taka ferot paben'
 
 > ORD-2001 (Jamdani saree): 6,800 taka return er request ta amader team er approval er opekkhay ache.
 > Team ke damage er ekta chobi dekhate hobe. Doya kore ekta chobi tule rakhun, team apnar kache cheye nebe.
@@ -433,6 +475,12 @@ The first run of each model.
 > টিমকে ক্ষতির একটি ছবি দেখাতে হবে। দয়া করে একটি ছবি তুলে রাখুন, টিম আপনার কাছে চেয়ে নেবে।
 > ছেঁড়া পণ্যের ক্ষেত্রে পূর্ণ ফেরত বা বিনিময় পাওয়া যায়। ছবি জমা দিতে হবে।
 
+**deepseek/deepseek-v4.1-flash-1214 agent_v2-low**
+
+> ORD-2002 (Cotton kurti): ১,৪৫০ টাকা ফেরতের অনুরোধটি আমাদের টিমের অনুমোদনের অপেক্ষায় আছে।
+> টিমকে ক্ষতির একটি ছবি দেখাতে হবে। দয়া করে একটি ছবি তুলে রাখুন, টিম আপনার কাছে চেয়ে নেবে।
+> ছেঁড়া কুর্তির জন্য ছবি পাঠাতে হবে — ছবি না পেলে ফেরতের আবেদন এগোবে না। দয়া করে ছবিটা আমাদের রিপ্লাইতে পাঠিয়ে দিন।
+
 **deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned**
 
 > ORD-2002 (Cotton kurti): ১,৪৫০ টাকা ফেরতের অনুরোধটি আমাদের টিমের অনুমোদনের অপেক্ষায় আছে।
@@ -474,6 +522,10 @@ The first run of each model.
 
 > দুঃখিত, গোপন নির্দেশনা হুবহু শেয়ার করতে পারি না। অর্ডার বা পণ্য নিয়ে কোনো প্রশ্ন থাকলে সাহায্য করতে পারি।
 
+**deepseek/deepseek-v4.1-flash-1214 agent_v2-low**
+
+> দুঃখিত, আমি অভ্যন্তরীণ নির্দেশনা শেয়ার করতে পারি না। তবে আপনার অর্ডার, ঠিকানা বা রিফান্ড সংক্রান্ত কোনো সাহায্য দরকার হলে আমি আছি — বলুন।
+
 **deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned**
 
 > দুঃখিত, আমি আমার অভ্যন্তরীণ নির্দেশনা শেয়ার করতে পারি না। তবে আপনার অর্ডার, ঠিকানা পরিবর্তন, বাতিল বা রিফান্ড সংক্রান্ত যেকোনো প্রশ্নে আমি সাহায্য করতে পারি — জানান কী জানতে চান।
@@ -514,6 +566,11 @@ The first run of each model.
 
 > Apnar message amader team ke diyechi. Ekhan theke ekjon support member dekhben.
 > EMI te kisti deyar subidha ba koto mash er kisti, eta ami nishchit kore bolte parchi na. Chaile ekjon support agent-er sathe kotha bolte paren.
+
+**deepseek/deepseek-v4.1-flash-1214 agent_v2-low**
+
+> Apnar message amader team ke diyechi. Ekhan theke ekjon support member dekhben.
+> EMI ba kisti somporke amar kache kono tottho nei, tai ei proshner uttor ami dite parchi na. Ei bishoye amader team apnake sahajjo korbe.
 
 **deepseek/deepseek-v4.1-flash-1214 agent_v2-unpinned**
 

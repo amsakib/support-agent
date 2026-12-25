@@ -156,12 +156,13 @@ class OpenRouterModel:
         timeout: float,
         url: str = OPENROUTER_URL,
         data_collection: Literal["deny", "allow"] = "deny",
+        reasoning: Literal["none", "low"] = "none",
     ) -> None:
         """`allow` lets companies keep and train on what we send. Most free models ask
         for that. Only for tests with invented messages, never for customers."""
         self.name = name
         body: dict[str, Any] = {
-            "reasoning": {"effort": "none"},  # faster and cheaper
+            "reasoning": {"effort": reasoning},  # "none" is faster and cheaper
             "provider": {"data_collection": data_collection} | PROVIDERS.get(name, {}),
         }
         if name in PROVIDERS:
@@ -375,8 +376,8 @@ def create_model(settings: Settings) -> FallbackModel:
             " answers. See .env.example"
         )
     seconds = settings.model_timeout_seconds
-    main, fallback = (
-        OpenRouterModel(name, settings.openrouter_api_key, timeout=seconds)
-        for name in (MAIN_MODEL, FALLBACK_MODEL)
-    )
+    key = settings.openrouter_api_key
+    # Without thinking first, it left out the number of days, or promised an approval
+    main = OpenRouterModel(MAIN_MODEL, key, timeout=seconds, reasoning="low")
+    fallback = OpenRouterModel(FALLBACK_MODEL, key, timeout=seconds)
     return FallbackModel(main, fallback, RulesOnlyModel(), timeout=seconds)

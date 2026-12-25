@@ -29,7 +29,8 @@ class Settings:
     refund_first_wait_seconds: float = 1  # doubles after each attempt, up to:
     refund_longest_wait_seconds: float = 30
 
-    # From measured speeds: 95% of the calls to a model take less than 2.1 seconds
+    # From measured speeds: 95% of the calls to the main model take less than 6.1
+    # seconds, and to the fallback less than 2.1
     model_timeout_seconds: float = 8  # one call. Then the fallback is asked
     run_limit_seconds: float = 20  # no call to a model goes on after this
     webhook_limit_seconds: float = 25  # then the answer is `processing`

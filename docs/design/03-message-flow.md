@@ -98,7 +98,7 @@ The agent also gets this customer's recent messages and replies with this brand,
 
 ## Time limits
 
-Set from the [model test](05-ai-and-policy.md#the-result-25-december-2026): 95% of the calls to the main model took less than 1.9 seconds, and to the fallback less than 2.1.
+Set from the [model test](05-ai-and-policy.md#the-result-25-december-2026): 95% of the calls to the main model took less than 6.1 seconds, and to the fallback less than 2.1. One of 98 calls to the main model took longer than its limit. The fallback would have answered that one.
 
 | Limit | Seconds | Setting |
 |---|---|---|
