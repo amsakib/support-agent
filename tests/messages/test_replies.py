@@ -64,7 +64,7 @@ RESULTS = [
         step("request_refund", state, refund=refund(state, photo=True))
         for state in (
             *("needs_approval", "approved", "sending", "paid"),
-            *("rejected", "unresolved"),
+            *("rejected", "unresolved", "settled"),
         )
     ),
     {"tool": "cancel_order", "result": {"result": "not_found", "order_id": "ORD-9"}},
@@ -165,3 +165,22 @@ def test_amounts_in_bangla() -> None:
 )
 def test_guess_language(message: str, language: str) -> None:
     assert guess_language(message) == language
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_settled_refund_is_never_called_refunded(language: str) -> None:
+    """We sent nothing, so we do not say that we did. A person can say more."""
+    settled = refund("settled")
+    replies = [
+        build_reply(language, [step("request_refund", "settled", refund=settled)]),
+        build_reply(
+            language, [step("cancel_order", "already_cancelled", refund=settled)]
+        ),
+        build_reply(language, [], [ORDER | {"refund": settled}]),
+    ]
+    handled, offer = TEXTS["refund.settled"][language], TEXTS["offer_person"][language]
+    paid = TEXTS["refund.paid"][language]
+    for reply in replies:
+        assert handled.split("{order}")[1] in reply
+        assert offer in reply
+        assert paid.split("{amount}")[-1] not in reply

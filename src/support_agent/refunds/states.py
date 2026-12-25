@@ -28,6 +28,7 @@ class State(StrEnum):
     PAID = "paid"
     REJECTED = "rejected"
     UNRESOLVED = "unresolved"
+    SETTLED = "settled"  # by a person, outside the system. Final, and we sent nothing
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,7 @@ class Result(StrEnum):
     DONE = "done"
     NOT_FOUND = "not_found"  # also when it belongs to a brand this person may not see
     PHOTO_REQUIRED = "photo_required"
+    NOTE_REQUIRED = "note_required"
     WRONG_STATE = "wrong_state"  # usually: somebody else was first
 
 
@@ -245,6 +247,41 @@ def recheck(
         if refund is None:
             return _refused(conn, refund_id, tenants)
         return _done(conn, refund, by, "refund_recheck", {})
+
+
+def settle(
+    conn: psycopg.Connection,
+    refund_id: int,
+    *,
+    by: str,
+    tenants: Collection[str],
+    note: str,
+) -> Decision:
+    """A person has sorted it out with the provider. This sends no money and it is
+    final: the worker never picks up a settled refund, and the row stays, so this order
+    can never get a second one. The note says what was done."""
+    with conn.transaction():
+        refund = _one(
+            conn,
+            "update refunds set state = 'settled', decided_by = %(by)s,"
+            " decided_at = now()"
+            " where id = %(id)s and tenant = any(%(tenants)s)"
+            " and state = 'unresolved' and %(note)s <> ''"
+            f" returning {COLUMNS}",
+            {
+                "by": by,
+                "id": refund_id,
+                "tenants": list(tenants),
+                "note": note.strip(),
+            },
+        )
+        if refund is None:
+            refused = _refused(conn, refund_id, tenants)
+            if refused.refund and refused.refund.state == State.UNRESOLVED:
+                # Still unresolved, so only the note can have stopped it
+                return Decision(Result.NOTE_REQUIRED, refused.refund)
+            return refused
+        return _done(conn, refund, by, "refund_settled", {"note": note.strip()})
 
 
 def _done(

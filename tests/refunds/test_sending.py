@@ -232,7 +232,7 @@ def test_only_approved_refunds_are_sent(
     pool: ConnectionPool, client: PaymentClient, provider: FakeProvider
 ) -> None:
     refund_id = approved_refund(pool)
-    for state in ("needs_approval", "rejected", "paid", "unresolved"):
+    for state in ("needs_approval", "rejected", "paid", "unresolved", "settled"):
         with pool.connection() as conn:
             conn.execute("update refunds set state = %s", [state])
         assert send_one(pool, client, SETTINGS) is False

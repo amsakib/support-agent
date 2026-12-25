@@ -215,6 +215,10 @@ def act(
             return states.reopen(conn, refund_id, by="Rahim", tenants=tenants)
         case "recheck":
             return states.recheck(conn, refund_id, by="Rahim", tenants=tenants)
+        case "settle":
+            return states.settle(
+                conn, refund_id, by="Rahim", tenants=tenants, note="paid by bank"
+            )
     raise AssertionError(action)
 
 
@@ -223,8 +227,9 @@ ALLOWED = {
     ("reject", State.NEEDS_APPROVAL): State.REJECTED,
     ("reopen", State.REJECTED): State.NEEDS_APPROVAL,
     ("recheck", State.UNRESOLVED): State.SENDING,
+    ("settle", State.UNRESOLVED): State.SETTLED,
 }
-ACTIONS = ["approve", "reject", "reopen", "recheck"]
+ACTIONS = ["approve", "reject", "reopen", "recheck", "settle"]
 
 
 @pytest.mark.parametrize("before", State)
@@ -283,6 +288,33 @@ def test_a_recheck_starts_the_attempts_again(
         "select next_try_at <= now() and lease_until is null from refunds"
     ).fetchone()
     assert due == (True,)
+
+
+def test_settling_needs_a_note(conn: psycopg.Connection, waiting: Refund) -> None:
+    set_state(conn, waiting, State.UNRESOLVED)
+    for note in ("", "  \n"):
+        refused = states.settle(conn, waiting.id, by="Karim", tenants=AURORA, note=note)
+        assert refused.result == Result.NOTE_REQUIRED
+        assert refused.refund is not None
+        assert refused.refund.state == State.UNRESOLVED
+    assert len(audit_rows(conn)) == 1
+
+
+def test_a_settled_refund_is_final(conn: psycopg.Connection, waiting: Refund) -> None:
+    approve(conn, waiting, by="Karim")
+    set_state(conn, waiting, State.UNRESOLVED)
+    settled = act(conn, "settle", waiting.id, AURORA).refund
+    assert settled is not None
+    assert (settled.state, settled.decided_by) == (State.SETTLED, "Rahim")
+    # Karim's approval stays in the history, and the note is there too
+    assert [actor for _, actor, _ in audit_rows(conn)[1:]] == ["Karim", "Rahim"]
+    note = "select inputs ->> 'note' from audit_log where decision = 'refund_settled'"
+    assert conn.execute(note).fetchone() == ("paid by bank",)
+
+    # The customer asks again, and nothing starts anew
+    order = Order("aurora", "ORD-1", "+8801711000001", "x", 1, 6800, None, None, None)
+    again = create(conn, order, add_event(conn, event_id="e02"), automatic=True)
+    assert again == settled
 
 
 def test_a_change_and_its_audit_row_are_one(

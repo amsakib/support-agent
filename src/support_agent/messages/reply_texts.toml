@@ -137,6 +137,11 @@ bn = "{order}: {amount} ফেরতের বিষয়টি আমাদে
 en = "{order}: our team is checking the refund of {amount}."
 banglish = "{order}: {amount} return er bishoy ta amader team check korche."
 
+["refund.settled"]
+bn = "{order}: টাকা ফেরতের (রিফান্ডের) বিষয়টি আমাদের টিম সরাসরি নিষ্পত্তি করেছে।"
+en = "{order}: our team has handled this refund directly."
+banglish = "{order}: refund er bishoy ta amader team shorashori handle koreche."
+
 
 # --- A person, or a later moment ---
 

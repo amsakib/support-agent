@@ -87,6 +87,7 @@ def build_reply(
             refused = True
         if order["refund"]:
             lines += _refund_lines(language, order, order["refund"])
+            refused = refused or order["refund"]["state"] == "settled"
     if refused:
         lines.append(text(language, "offer_person"))
     if answer.strip():
@@ -138,7 +139,7 @@ def _describe_result(
         return [text(language, "changed", order=order, address=address)], False
     if tool == "request_refund" and "refund" in result:
         lines = _refund_lines(language, result, result["refund"])
-        return lines, outcome == "rejected"
+        return lines, outcome in ("rejected", "settled")
 
     # cancelled, already_cancelled, needs_human
     lines = [text(language, outcome, order=order)]
@@ -147,7 +148,7 @@ def _describe_result(
         lines.append(text(language, "refund.unresolved", **_values(language, result)))
     elif refund:
         lines += _refund_lines(language, result, refund)
-    return lines, False
+    return lines, bool(refund) and refund["state"] == "settled"
 
 
 def _order_line(language: str, order: dict[str, Any]) -> str:
