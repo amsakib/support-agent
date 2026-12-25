@@ -64,7 +64,7 @@ This is the lesson of the incident: there, a 41-second model call outlived a 30-
 4. **After 60 seconds** the worker gives the held action to a human and stops waiting for the missing message. The limit is a setting, so tests can use one second.
 5. **A message that arrives after a later one was answered** can still be answered, but a cancellation or an address change goes to a human. Every later answer counts, also one without an action: "don't cancel" asks for nothing, so it leaves no action behind.
    - What the policy refuses is refused as always. That changes nothing, so it needs no human.
-   - A refund request goes to the approvals page as always. There the approver sees a warning, and the messages that overtook the request.
+   - A refund request waits for an approver as always. The conversation page shows a warning, and the messages that overtook the request.
    - The price is a few more handovers when messages arrive out of order. That includes a held action, if a question between it and the missing message was answered.
 
 A lower or equal `seq` is not a gap.

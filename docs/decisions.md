@@ -1,6 +1,6 @@
 # Decisions
 
-Agreed in discussion by 24 December 2026. Numbers 38 and 39 were added on 25 December.
+Agreed in discussion by 24 December 2026. Numbers 38 to 45 were added on 25 December.
 
 ## How the agent works
 
@@ -64,6 +64,17 @@ Agreed in discussion by 24 December 2026. Numbers 38 and 39 were added on 25 Dec
 | 36 | Code grouped by feature, with fixed import levels checked by a test | Refund safety stands without the agent, and the AI can change data in one file only | A few more folders than a small project needs |
 | 37 | Only Bangladeshi mobile numbers, for now | All 185 orders and all sample messages use them. The phone is the customer's identity, so an unclear number is refused and never guessed | A customer abroad with a foreign number is refused. Next step: accept any number written with its country code |
 
+## Staff site
+
+| # | Decision | Why | Cost |
+|---|---|---|---|
+| 40 | One queue instead of a page for approvals and one for handovers. A row is one customer of one brand | One customer was on both pages with one problem, and the approver did not see it | Two finished pages and their tests are rebuilt |
+| 41 | The conversation page shows the order and the policy before the decision. It is also the audit page | A person should check first, then approve. One place for "who decided what" | A fuller page |
+| 42 | Polling every 3 seconds, with one small script of our own | Staff see new messages without a reload. A WebSocket is more than a few people need | The pages had no scripts before. The header still blocks every other one |
+| 43 | Approve changes nothing if the customer has written since the page was loaded | "I don't want the refund" can arrive while somebody reads. Polling alone would not stop the click | Sometimes one more click |
+| 44 | The test chat exists only with `DEMO_MODE` | It lets staff write as a customer, so one person could ask for a refund and approve it | One more setting |
+| 45 | Orders and customers cannot be edited. A read-only list of orders comes last | We only have a copy of the client's orders. Total and phone number are what our checks rely on | Mistakes in an order are corrected in the client's system |
+
 ## Bonuses
 
 | # | Decision |
@@ -85,6 +96,7 @@ Agreed in discussion by 24 December 2026. Numbers 38 and 39 were added on 25 Dec
 
 - **Asking "Reply YES" before a cancellation.** The model can misread a question as a cancellation that the policy allows, and no check stops that. The evaluation measures it. If it happens, this is the first thing to add.
 - **`interrupt()`.** It fits when the agent has work left after a human answers, such as arranging an exchange. We have no such flow yet.
+- **Letting staff resolve a hold,** for example by confirming an unknown status. Useful, but it changes what the agent may do. It would need a note and an audit row, like a settled refund.
 
 ## Questions for the client
 

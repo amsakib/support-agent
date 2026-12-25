@@ -10,12 +10,13 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 2. Refund engine | Done, 25 December |
 | 3. Messages and agent loop | Done, 25 December |
 | 4. Real model, approvals, first deploy | Done, 25 December. Live at https://support-agent.amsakib.com |
+| 4b. Staff site | Planned, 25 December. No code yet. See the [plan](plan/phase-4b-staff-site.md) |
 | 5. Proof and pipeline | Not started |
 | 6. Part B and postmortem | Not started. The incident figures are known, see [phase 6](plan/phase-6-documents.md#5-postmortem) |
 | Bonuses | Not started |
 | 7. Submission | Not started |
 
-**Next step:** phase 5. First decide where the webhook signature is built, see "Open".
+**Next step:** phase 4b, step 1. It ends on Friday night, finished or not. Then phase 5: first decide where the webhook signature is built, see "Open".
 
 **What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, decide about refunds and close handovers. 858 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 

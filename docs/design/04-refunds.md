@@ -127,6 +127,10 @@ where id = :id and state = 'needs_approval'
 
 Postgres lets one update change the row. The other changes nothing, and that person sees who decided and when.
 
+### A customer who writes at the same time
+
+"I don't want the refund" can arrive while a person reads the request. So the same update has one more condition: this customer has written exactly as many messages as the page showed. Otherwise nothing changes, and the person is asked to read the new message first. Part of [phase 4b](../plan/phase-4b-staff-site.md), see the [staff site](09-staff-site.md#approvals).
+
 ### Why approval is not a LangGraph `interrupt()`
 
 A paused graph can wait for a human, but the agent has nothing left to do after an approval: the worker pays. We would still need this row to prevent double payment, and then two places would say whether a refund is approved. The row also handles two messages about one order, and a deployment during a long wait.

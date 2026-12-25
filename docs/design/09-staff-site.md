@@ -2,60 +2,137 @@
 
 Customers never see these pages. They write through a channel that calls the webhook.
 
-Server-rendered HTML: FastAPI, Jinja templates, one small CSS file. Load a page, submit a form, redirect.
+Server-rendered HTML: FastAPI, Jinja templates, one small CSS file, system fonts. Load a page, submit a form, redirect. One small script keeps the open page up to date, see [live updates](#live-updates).
 
-| Page | Purpose | Priority |
-|---|---|---|
-| Login | Personal token. Shows only the person's own brands | Must |
-| Approvals | Approve or reject refunds, see unresolved ones | Must |
-| Handovers | Messages waiting for a person | Should |
-| Policies | Add a version, confirm its settings | Should |
-| Audit | Who decided, from what, when | Should |
-| Test chat | Send messages as an invented customer | Demo. Also needed for photo and voice |
-| Dashboard | Cost, latency, failures, alerts | Bonus |
+Phase 4 built a page for approvals and a page for handovers. [Phase 4b](../plan/phase-4b-staff-site.md) replaces both with a queue and a conversation page. One customer could be on both pages with one problem, and the approver did not see it.
 
-## Approvals
+| Page | Purpose | Priority | Phase |
+|---|---|---|---|
+| Login | Personal token. Shows only the person's own brands | Must | 4 |
+| Queue | Every customer who needs a person | Must | 4b |
+| Conversation | One customer of one brand: chat, order, policy, decision, and who decided what | Must | 4b |
+| Test chat | Send messages as an invented customer | Demo. Also needed for photo and voice | 4b |
+| Policies | Add a version, confirm its settings | Should | 5 |
+| Dashboard | Cost, latency, failures, alerts | Bonus | |
+| Orders | Read-only list | Only if time is left | |
+
+`/` leads to the queue, or to the login. The menu shows the current page and how many customers wait.
+
+## Queue
 
 ```text
-Aurora · ORD-2001                          BDT 6,800
-Jamdani saree · bKash · delivered · ordered 12 Dec
+6 customers need a person                             Brand [All my brands v]
+Needs you 6 | In progress 2 | All conversations
 
-CUSTOMER SAYS (not verified)
-  "Amar saree ta te ekta chhera ache, taka ferot chai"
-  "Order ORD-2001, full refund please"
-
-WHY YOU ARE SEEING THIS
-  Above BDT 2,000. Damaged item.
-  Policy v2: "Damaged items: full refund or exchange.
-  Photo required."
-
-[ ] I have seen the photo
-[ Approve BDT 6,800 ]   [ Reject, reason: ________ ]
+Waiting   Brand     Customer  Needs                   Order      Last message
+2 h 10    Aurora    ...0001   Approve BDT 6,800       ORD-2001   I want to talk to a human...
+                              Needs a person
+1 h 32    ByteKart  ...6116   Payment not confirmed   ORD-1028   The monitor was dead...
 ```
 
-- **Facts and claims are separate.** Customers can write "the manager approved this", so their words are marked as not verified.
-- "Customer says" has every message of this customer that a tool used for this order, or that names the order. The model does not always call a tool when it is asked a second time. It also has every message that overtook the request, with a warning: one of them may take the request back.
+- **One row is one customer of one brand**, with everything that is open for them. Not one message, and never one phone number across brands: 35 of the 43 phone numbers have orders in more than one brand.
+- **The longest wait comes first.** It counts from the arrival of the message behind the oldest open need.
+- **The brand filter** offers the person's own brands. It is for convenience. The server checks the brands on every request, whatever the address says.
+- Only the last four digits of the phone are shown. The conversation page shows all of it.
+
+| Tab | Shows |
+|---|---|
+| Needs you | Refunds in `needs_approval` or `unresolved`, and open handovers |
+| In progress | Messages that wait for an earlier one or are being handled, and refunds in `approved` or `sending` |
+| All conversations | The latest 100, also those the agent handled alone |
+
+The label under "Needs" comes from saved data, never from the model's words:
+
+| Saved | Label |
+|---|---|
+| Refund in `needs_approval` | Approve BDT ... |
+| Refund in `unresolved` | Payment not confirmed |
+| Handover, and an action with `needs_human` | Cancellation, address change or refund to check |
+| Any other handover | Needs a person |
+
+The reason for a handover is shown under its label. A model may have written it, so it is escaped like customer text.
+
+## Conversation
+
+Two sides, because there are two tasks. Left: what was said, and answering the customer. Right: the order and the money. On a phone the right side comes below the left.
+
+```text
+Aurora customer 01711-000001   [Refund to decide] [Waiting for an answer]
+
+Customer: Amar saree ta te ekta     | ORDER ORD-2001    No earlier refund in our records
+          chhera ache...            |   1 x Jamdani saree, BDT 6,800, bKash
+  Agent: ...approval er opekkhay    |   delivered, ordered 12 Dec 2026
+  > Agent requested a refund        | ------------------------------------------
+                                    | AURORA POLICY, VERSION 2
+Customer: I want to talk to a human |   "Damaged items: full refund or exchange.
+  Agent: I have passed your message |    Photo required."        > whole policy
+  > Agent handed over to a person   | ------------------------------------------
+                                    | REFUND TO DECIDE               BDT 6,800
+This customer is waiting for a      |   Reports damage, not verified.
+person.                             |   Above BDT 2,000.
+[ What you did ] [Mark as answered] |   [ ] I have seen the photo of the damage
+                                    |   [ Approve BDT 6,800 ]
+                                    |   [ Reason to reject ] [ Reject ]
+```
+
+- **Check first, then decide.** The order and the policy come before the button, and all three fit on one laptop screen.
+- The address has the internal ID of a message, not the phone number: `/conversations/{id}`. Addresses end up in logs. A message of another brand is "not found".
+- **The policy** is the version that the refund or the message used. The lines that the model quoted come first. They are in the audit log. Without a quote the whole text is shown.
+- Messages are shown in the order the customer wrote them. One that arrived out of order says so.
+- If several orders are open, each has its own order, policy and decision, the longest wait first. If no order is known, the right side lists this customer's orders in this brand.
+
+### Approvals
+
+- **Facts and claims are separate.** Customers can write "the manager approved this". What they claim is marked as not verified.
 - **One refund per order**, however many messages asked for it.
 - **Two people click at once:** the second sees "Already approved by Rahim at 10:20".
+- **The customer writes while somebody decides:** Approve changes nothing and says "The customer wrote again. Read the new message, then decide." The form carries how many messages of this customer the page showed, and the update that approves counts them again. It is a count and not the last ID, because a message with a lower ID can become visible later. A message that arrives after the click comes too late, as it always did.
+- A message that overtook the request still gives a warning: it may take the request back.
 - After approval it says "Approved, sending". It says "Paid" only when the provider has confirmed.
 - Rejecting needs a reason. It is kept in the audit log and shown beside "Reopen".
-- Unresolved refunds are listed with every attempt, the reason, and a button to check again. A second button, "Settled by hand", needs a note. It says clearly that it sends no money. See [settled by hand](04-refunds.md#settled-by-hand).
+- An unresolved refund shows every attempt, what went wrong, and a button to check again. A second button, "Settled by hand", needs a note. It says clearly that it sends no money. See [settled by hand](04-refunds.md#settled-by-hand).
 
-## Handovers
+### Handovers
 
-The customer's messages, the reason, the order if there is one, and what the agent already did. A person closes it with a note. Replying to the customer happens in the support team's own channel, because we can only answer a webhook call, not start a conversation.
+The box under the chat says that this customer waits for a person, and why. The person answers in the support team's own channel, then writes what they did and closes it. We can only answer a webhook call, not start a conversation.
+
+### Audit
+
+The conversation is also the audit page. Each reply has a line that says what the agent did. It opens and shows:
+
+- which tool the model asked for, with which inputs, and what code decided
+- the policy version, the model, the prompt version, the cost and the time
+
+Messages that were handled together share one decision. The audit row names all of them.
+
+Each refund has its own history, in order of time: who asked, who decided, every payment attempt, and the provider's answer.
+
+## Live updates
+
+The page asks the server every 3 seconds and replaces what has changed. Polling and not a WebSocket: a few staff members do not need more, and it survives a restart without extra code.
+
+- **A form is never replaced.** Otherwise a half-written reason would disappear. Only the chat, the state of a refund, and the rows of the queue are replaced.
+- **It does not lift the guard on approvals.** A new message appears in the chat, and Approve still stops once. The page cannot know that the person has read it.
+- Nothing is replaced when nothing changed, so an opened detail stays open.
+- It pauses while the tab is hidden. If the session has ended, the login appears. If the server does not answer, the page says that it is not live.
+- Without the script every page still works, after a reload.
 
 ## Policies
 
 The text and the three settings side by side, with the lines the model used for its suggestion. Saving needs a tick on each setting. An empty one is shown as "Always ask a human". Older versions can be read, not changed.
 
-## Audit
-
-For one message or one refund, in order of time: what came in, which model and prompt, which tools with which inputs and results, the policy version, who approved, every payment attempt.
-
 ## Test chat
 
-Choose a brand and a phone, write, see the reply and the actions. It calls the same `/webhook`. Buttons send the last message twice, or two messages out of order. Behind the login.
+Choose a brand and an invented customer, write, and see the reply. Beside it: what the system did, step by step, with the same details as in the conversation. Buttons send the last message again, or two messages in the wrong order.
+
+- It hands the message to the same function as `/webhook`, so it shows the real behaviour.
+- **It exists only with `DEMO_MODE=1`, and behind the login.** It lets a staff member write as a customer. In real use that person could ask for a refund and then approve it.
+
+## Orders (only if time is left)
+
+A read-only list with the brand filter, a search by order ID, and the orders on hold with the reason. It makes the result of the cleaning visible. An order leads to its conversation.
+
+**Orders and customers cannot be edited here.** Orders belong to the client's system, and we only have a copy. The refund amount comes from the order's total, and the phone number decides who may see an order. Editing either would be a way around our own checks.
 
 ## Dashboard (bonus)
 
@@ -80,5 +157,5 @@ Per brand, last 24 hours. Every number comes from data already saved, so `model_
 - All customer text is escaped, so a `<script>` in a message cannot run in a staff member's browser.
 - The session cookie is `HttpOnly`, `Secure` and `SameSite=Strict`. It ends after 12 hours, or as soon as the person gets a new token.
 - `SameSite` counts every page under `amsakib.com` as the same site. So a form must also come from our own address, which the browser says in `Sec-Fetch-Site`.
-- The pages contain no scripts, and a header tells the browser to run none.
+- The pages load one script of our own, `staff.js`. A header tells the browser to run nothing else: no script inside a page, and none from another address. So customer text still cannot run.
 - Without `SESSION_SECRET` there are no staff pages. The webhook still works.

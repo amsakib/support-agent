@@ -10,9 +10,9 @@ curl https://<subdomain>/health
 git remote -v            # the private GitHub repository
 ```
 
-**Exists from phase 4:** pinned models, time limits, the live server, `infra/deploy.sh`, login, approvals, handovers, `evals/model_test.*`.
+**Exists from phase 4:** pinned models, time limits, the live server, `infra/deploy.sh`, login, `evals/model_test.*`. **From phase 4b:** the queue, the conversation with its audit, the test chat and `DEMO_MODE`. Check in [progress](../progress.md) how far it came.
 
-**Read:** [evaluation](../design/07-evaluation.md) in full, [deployment](../design/08-deployment.md) from "Before the pipeline exists", [staff site](../design/09-staff-site.md) from "Policies" to "Test chat".
+**Read:** [evaluation](../design/07-evaluation.md) in full, [deployment](../design/08-deployment.md) from "Before the pipeline exists", [staff site](../design/09-staff-site.md) "Policies".
 
 ## Build
 
@@ -38,7 +38,7 @@ git remote -v            # the private GitHub repository
 
 ### Step 3. The load test
 
-`evals/load_test.py`: 50 messages at once, new, duplicate and out of order, while two approvers approve the same refund. It checks the [four conditions](../design/07-evaluation.md#load-test) itself and writes `reports/load-test.md`. Once with the fake model with realistic delays, once small with the real one.
+`evals/load_test.py`: 50 messages at once, new, duplicate and out of order, while two approvers approve the same refund. It checks the [four conditions](../design/07-evaluation.md#load-test) itself and writes `reports/load-test.md`. Once with the fake model with realistic delays, once small with the real one. Two staff pages stay open, because they poll. The customer of the approved refund sends nothing while the approvers click: a new message stops both of them, as it should.
 
 *Commit:* add the load test and its report.
 
@@ -60,19 +60,19 @@ git remote -v            # the private GitHub repository
 1. A pull request that removes a safety check on purpose. It must turn red. Leave it open, with a description that says why.
 2. Release a harmless change, then roll back to the version before it by running the release workflow with the older commit. Note the time it took.
 
-### Step 6. Policies, audit, test chat
+### Step 6. Policies
 
-- **Policies,** `staff/policy_pages.py` and `agent/policy_suggester.py`: list, suggestion from the model with the lines it used, a tick for each setting, save as a new version. Without a model the form still works, with empty settings.
-- **Audit,** `staff/audit_pages.py`: one page for a message, one for a refund.
-- **Test chat,** `staff/chat.py`: as in the design. Dropped first if time is short.
+`staff/policy_pages.py` and `agent/policy_suggester.py`: list, suggestion from the model with the lines it used, a tick for each setting, save as a new version. Without a model the form still works, with empty settings.
+
+Audit and test chat moved to [phase 4b](phase-4b-staff-site.md). If the audit is not finished there, it comes first here: the assignment requires it. An unfinished test chat is dropped.
 
 *Tests:* skipped settings stay empty; settings are never taken from the old version; a new version changes the result of a cancellation without a restart, and both versions appear in the audit log.
 
-*Commits:* one for each page.
+*Commit:* let staff add a policy version.
 
 ### Step 7. Ready for visitors
 
-Demo reset behind the login and only with `DEMO_MODE`; limits for each sender and in total; an outside uptime check on `/health`; the README, complete enough to run the project in 10 minutes without any key.
+Demo reset behind the login and only with `DEMO_MODE`, the setting of the test chat; limits for each sender and in total; an outside uptime check on `/health`; the README, complete enough to run the project in 10 minutes without any key.
 
 *Commit:* prepare the demo.
 

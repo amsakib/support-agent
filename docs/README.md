@@ -27,7 +27,7 @@ Due **Sunday 27 December 2026, 5:00 PM**. The live URL stays up until **3 Januar
 | [6. Safety](design/06-safety.md) | Data isolation, attacks, and the biggest gap |
 | [7. Evaluation](design/07-evaluation.md) | The 47 cases, the release gate, load test, red team |
 | [8. Deployment](design/08-deployment.md) | Hosting, pipeline, rollback, cost |
-| [9. Staff site](design/09-staff-site.md) | Approvals, handovers, policies, audit, test chat, dashboard |
+| [9. Staff site](design/09-staff-site.md) | Queue, conversation with approvals and audit, live updates, policies, test chat, dashboard |
 
 Also: [progress](progress.md), the handover note between sessions, and [where AI was wrong](ai-log.md), a log the assignment asks for.
 
@@ -52,7 +52,7 @@ If the code must differ from the design, change the design file in the same comm
 | A1 Orders | [Data model](design/02-data-model.md#loading-orders) | 1 |
 | A2 Answers | [Agent and policy](design/05-ai-and-policy.md) | 4 |
 | A3 Actions | [The five tools](design/05-ai-and-policy.md#the-five-tools), [Message flow](design/03-message-flow.md) | 3 |
-| A4 Money | [Refunds](design/04-refunds.md), [Staff site](design/09-staff-site.md#approvals) | 2, 4 |
+| A4 Money | [Refunds](design/04-refunds.md), [Staff site](design/09-staff-site.md#approvals) | 2, 4, 4b |
 | A5 Safety | [Safety](design/06-safety.md) | 3, 4 |
 | A6 Delivery problems | [Message flow](design/03-message-flow.md) | 3 |
 | A7 Failure | [Agent and policy](design/05-ai-and-policy.md#when-the-model-fails) | 4 |
@@ -60,7 +60,7 @@ If the code must differ from the design, change the design file in the same comm
 | Unreliable payments, crash safety | [Refunds](design/04-refunds.md), [Message flow](design/03-message-flow.md#if-the-service-dies-in-the-middle) | 2, 3 |
 | Load | [Evaluation](design/07-evaluation.md#load-test) | 5 |
 | Policy changes | [Agent and policy](design/05-ai-and-policy.md#policy-versions) | 3, 5 |
-| Audit | [Data model](design/02-data-model.md), [Staff site](design/09-staff-site.md#audit) | 3, 5 |
+| Audit | [Data model](design/02-data-model.md), [Staff site](design/09-staff-site.md#audit) | 3, 4b |
 | Release | [Deployment](design/08-deployment.md) | 4, 5 |
 | Model outage and cost | [Agent and policy](design/05-ai-and-policy.md#when-the-model-fails) | 4 |
 | Part B and the incident | [Phase 6](plan/phase-6-documents.md) | 6 |

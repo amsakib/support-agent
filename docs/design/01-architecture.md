@@ -59,13 +59,14 @@ LangGraph remembers where the agent was. Our tables remember what happened to th
 |---|---|---|
 | `POST /webhook` | Channel | One line of `events.jsonl` in, reply and actions out |
 | `GET /health` | Anyone | Database reachable, worker alive, version |
+| `GET /` | Staff | Leads to the queue, or to the login |
 | `/login` | Staff | Sign in with a personal token |
-| `GET /approvals` | Staff | Refunds waiting for a decision, and unresolved ones |
+| `GET /queue` | Staff | Every customer who needs a person, for one brand or all of the person's own |
+| `GET /conversations/{id}` | Staff | One customer of one brand: chat, order, policy, decision, and who decided what |
 | `POST /refunds/{id}/approve`, `/reject`, `/reopen`, `/recheck`, `/settle` | Staff | One decision per refund |
-| `GET /handovers`, `POST /handovers/{id}/close` | Staff | Messages waiting for a person |
+| `POST /handovers/{id}/close` | Staff | A person has answered the customer |
 | `GET /policies`, `POST /policies/{tenant}/suggest`, `POST /policies/{tenant}` | Staff | Read, get suggested settings, save a new version |
-| `GET /audit/events/{tenant}/{event_id}`, `GET /audit/refunds/{id}` | Staff | Who decided, from what, when |
-| `GET /chat` | Staff | Test chat for the demo |
+| `GET /chat`, `POST /chat` | Staff, demo only | Test chat |
 | `GET /dashboard` | Staff | Bonus: cost, latency, failures, alerts |
 | `POST /demo/reset` | Staff, demo only | Clear demo data and the mock's records |
 
@@ -81,7 +82,7 @@ There is no public endpoint to look up a past message. Event IDs such as `e01` a
 | Agent loop | LangGraph with its Postgres checkpointer | Resumes from the last saved step |
 | Model client | LangChain `ChatOpenAI`, in one module | Tool calling and easy model changes |
 | Traces | Langfuse Cloud, optional | See each model call and tool call as a timeline |
-| Staff pages | Jinja templates and one CSS file | No frontend build |
+| Staff pages | Jinja templates, one CSS file, one small script for live updates | No frontend build |
 | HTTPS | Caddy | Certificates without manual work |
 
 ## Code layout
@@ -147,7 +148,10 @@ src/support_agent/
     policy_suggester.py   suggests settings from a policy text
     prompts/              one file for each prompt version
   staff/
-    auth.py  approvals.py  handovers.py  policy_pages.py  audit_pages.py  chat.py
+    auth.py  policy_pages.py  chat.py
+    queue.py              who needs a person
+    conversation.py       one customer: chat, order, policy, history. Also the audit page
+    approvals.py  handovers.py   the forms in the conversation
     pages.py              templates and headers, the same for every page
     dashboard.py          dashboard bonus only
     add_approver.py       command that creates a staff token

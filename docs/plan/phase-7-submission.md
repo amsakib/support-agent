@@ -33,7 +33,7 @@ Then make the repository public, or invite the reviewers. This is the author's c
 
 ### 3. The live site
 
-Reset the demo. From another network, such as a phone: send all sample lines, approve a refund, look at the audit page. Check that the OpenRouter credit lasts until 3 January.
+Reset the demo. From another network, such as a phone: send all sample lines, approve a refund, open the details of a reply in its conversation. Check that the OpenRouter credit lasts until 3 January.
 
 ### 4. The video, 5 minutes at most
 

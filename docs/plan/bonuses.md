@@ -48,7 +48,7 @@ Done when each number matches a query by hand, and stopping the payment provider
 ## 3. Photo check
 
 ```
-photo -> vision model: "Is this a saree? Is damage visible?" -> shown on the approvals page -> a human decides
+photo -> vision model: "Is this a saree? Is damage visible?" -> shown above the decision in the conversation -> a human decides
 ```
 
 - The model only advises. It never approves or rejects. "Not sure" is a valid answer.

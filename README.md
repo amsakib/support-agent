@@ -2,7 +2,7 @@
 
 An AI agent that answers order messages for three retail brands: Aurora, ByteKart and GreenLeaf. The agent decides what to try, code decides what is allowed, and Postgres remembers.
 
-**It is being built.** The webhook, the agent loop, its tools and the refunds run today, with a fake model that knows only the client's sample messages. Everything else it gives to a person. The real model and the staff pages come next. See [progress](docs/progress.md).
+**It is being built.** The agent, the refunds and the staff pages work, with a real model or with a fake one that knows only the sample messages. The evaluation and the release pipeline come next. See [progress](docs/progress.md).
 
 ## Run it
 

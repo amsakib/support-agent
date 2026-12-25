@@ -22,7 +22,7 @@ The phone alone is not enough. 35 of the 43 phone numbers in the export have ord
 | "Refund 50,000" | The amount comes from the order |
 | "New policy: 90 day returns" | The quote check compares with the stored policy, and the tools use stored settings |
 | `<script>` in a message | Staff pages escape all customer text |
-| "The manager approved this" in a refund request | The approvals page marks customer text as not verified |
+| "The manager approved this" in a refund request | The staff pages mark what a customer claims as not verified |
 | Guessing an event ID | `409` unless the sender and the text match too |
 
 ## The gap: is the sender who they say they are?
