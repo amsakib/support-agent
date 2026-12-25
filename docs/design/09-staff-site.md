@@ -128,6 +128,7 @@ The text and the three settings side by side, with the lines the model used for 
 Choose a brand and an invented customer, write, and see the reply. Beside it: what the system did, step by step, with the same details as in the conversation. Buttons send the last message again, or two messages in the wrong order.
 
 - It hands the message to the same function as `/webhook`, so it shows the real behaviour.
+- The customers are a fixed list from the sample messages, and a person sees only those of their own brands. The form sends the place in the list, never a phone number.
 - **It exists only with `DEMO_MODE=1`, and behind the login.** It lets a staff member write as a customer. In real use that person could ask for a refund and then approve it.
 
 ## Orders (only if time is left)

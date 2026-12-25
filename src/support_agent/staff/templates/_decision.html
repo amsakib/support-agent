@@ -1,7 +1,5 @@
 {# What was decided about one message, and from what. `answers` is a list of history.Answer #}
-{% macro decided(event, did, answers) %}
-<details class="did" id="did-{{ event.id }}">
-  <summary>{{ did }}</summary>
+{% macro facts(event, answers) %}
   {% for answer in answers %}
   <dl>
     {% for step in answer.steps %}
@@ -18,8 +16,12 @@
     {% if answer.events | length > 1 %}<dt>Together</dt><dd>One decision for {{ answer.events | length }} messages</dd>{% endif %}
     <dt>Time</dt><dd>{{ answer.at | exact }}</dd>
   </dl>
-  {% else %}
-  <p>Nothing was saved about this reply.</p>
   {% endfor %}
+{% endmacro %}
+
+{% macro decided(event, did, answers) %}
+<details class="did" id="did-{{ event.id }}">
+  <summary>{{ did }}</summary>
+  {{ facts(event, answers) }}
 </details>
 {% endmacro %}

@@ -34,6 +34,13 @@ def test_the_session_secret_is_long_and_not_printed() -> None:
     assert "ssss" not in repr(settings)
 
 
+def test_the_test_chat_is_off_unless_it_is_asked_for() -> None:
+    assert load_settings(COMPLETE).demo_mode is False
+    for value in ("", "0", "false", "no"):
+        assert load_settings(COMPLETE | {"DEMO_MODE": value}).demo_mode is False
+    assert load_settings(COMPLETE | {"DEMO_MODE": "1"}).demo_mode is True
+
+
 def test_seconds_are_optional() -> None:
     assert load_settings(COMPLETE).refund_lease_seconds == 60
     changed = load_settings(COMPLETE | {"REFUND_LEASE_SECONDS": "90.5"})

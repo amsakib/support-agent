@@ -136,6 +136,16 @@ def find_event(
     )
 
 
+def messages_of(conn: psycopg.Connection, tenant: str, phone: str) -> list[StoredEvent]:
+    """Everything a customer has written to this brand, in their order."""
+    with conn.cursor(row_factory=class_row(StoredEvent)) as cursor:
+        return cursor.execute(
+            f"select {COLUMNS} from events where tenant = %s and phone = %s"
+            " order by seq, id",
+            [tenant, phone],
+        ).fetchall()
+
+
 def recent_texts(conn: psycopg.Connection, event_id: int) -> list[str]:
     """The customer's own words around this event, oldest first: the event itself and
     the last few messages of the past day. Not a message that has not had its turn."""

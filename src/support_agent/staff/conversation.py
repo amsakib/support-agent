@@ -17,7 +17,7 @@ from support_agent import audit
 from support_agent.config import AUTOMATIC_REFUND_LIMIT_BDT
 from support_agent.db.pool import limit_to_brand
 from support_agent.messages.handovers import Handover, handovers_of
-from support_agent.messages.intake import StoredEvent, events_after, find_event
+from support_agent.messages.intake import StoredEvent, find_event, messages_of
 from support_agent.orders.cleaning import Order
 from support_agent.orders.store import Customer, find_orders
 from support_agent.policies.rules import Policy
@@ -160,7 +160,7 @@ def read_conversation(conn: psycopg.Connection, event: StoredEvent) -> dict[str,
     belongs to its brand and its phone number."""
     limit_to_brand(conn, event.tenant)
     customer = Customer(event.tenant, event.phone)
-    events = events_after(conn, event, 0)  # all, in the order they were written
+    events = messages_of(conn, event.tenant, event.phone)
     answered = answers(conn, [one.id for one in events])
     handovers = handovers_of(conn, [one.id for one in events])
     orders = find_orders(conn, customer)
@@ -172,7 +172,7 @@ def read_conversation(conn: psycopg.Connection, event: StoredEvent) -> dict[str,
     return {
         "event": event,
         "customer": customer,
-        "lines": _lines(events, answered, handovers),
+        "lines": chat_lines(events, answered, handovers),
         "waiting": [one for one in handovers if one.state == "open"],
         "cases": cases,
         "other_orders": [order for order in orders if order.order_id not in shown],
@@ -208,7 +208,7 @@ def why_a_person(refund: Refund, order: Order) -> list[str]:
     return why + [HOLDS[hold] for hold in sorted(order.holds)]
 
 
-def _lines(
+def chat_lines(
     events: list[StoredEvent],
     answered: dict[int, list[Answer]],
     handovers: list[Handover],

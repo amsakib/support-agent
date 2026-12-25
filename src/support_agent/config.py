@@ -23,6 +23,8 @@ class Settings:
     # Signs the cookies of the staff pages. Without it there are no staff pages
     session_secret: str = field(default="", repr=False)
 
+    demo_mode: bool = False  # the test chat, where staff write as a customer
+
     # In seconds. The defaults are the design's, so a server need not set them. Tests
     # use fractions of a second.
     payment_timeout_seconds: float = 15  # the provider's slow answers take 12
@@ -106,5 +108,6 @@ def load_settings(environment: Mapping[str, str] = os.environ) -> Settings:
         langfuse_base_url=environment.get("LANGFUSE_BASE_URL")
         or Settings.langfuse_base_url,
         session_secret=environment.get("SESSION_SECRET") or "",
+        demo_mode=environment.get("DEMO_MODE") == "1",
         **seconds,
     )

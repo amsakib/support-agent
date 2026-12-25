@@ -74,6 +74,7 @@ templates.env.filters["brand"] = brand_name
 
 
 def page(request: Request, name: str, status: int = 200, **values: Any) -> Response:
+    values["demo"] = request.app.state.settings.demo_mode  # a link in the menu
     return templates.TemplateResponse(
         request, name, values, status_code=status, headers=HEADERS
     )

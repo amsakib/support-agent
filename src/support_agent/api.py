@@ -33,7 +33,7 @@ from support_agent.messages.intake import (
     accept,
 )
 from support_agent.policies.store import policy_at
-from support_agent.staff import approvals, auth, conversation, handovers, queue
+from support_agent.staff import approvals, auth, chat, conversation, handovers, queue
 from support_agent.staff.pages import FOLDER as STAFF_FOLDER
 
 # FastAPI's default is 40. The load test sends 50 messages at once, and /health must
@@ -77,15 +77,17 @@ def create_app(settings: Settings, model: FallbackModel) -> FastAPI:
     if settings.session_secret:
         for pages in (auth, queue, conversation, approvals, handovers):
             app.include_router(pages.router)
+        if settings.demo_mode:
+            app.include_router(chat.router)
         app.mount("/static", StaticFiles(directory=STAFF_FOLDER / "static"))
 
     @app.exception_handler(auth.NotLoggedIn)
     def ask_to_log_in(_: Request, __: auth.NotLoggedIn) -> RedirectResponse:
         return RedirectResponse("/login", 303)
 
-    @app.post("/webhook")
-    def webhook(event: IncomingEvent, request: Request) -> WebhookReply:
-        pool: ConnectionPool = request.app.state.pool
+    def receive(event: IncomingEvent) -> StoredEvent:
+        """Everything that happens to a message, whichever way it came in."""
+        pool: ConnectionPool = app.state.pool
         with pool.connection() as conn:
             if policy_at(conn, event.tenant, event.sent_at) is None:
                 raise HTTPException(422, "sent_at is before the brand's first policy")
@@ -94,14 +96,19 @@ def create_app(settings: Settings, model: FallbackModel) -> FastAPI:
             raise HTTPException(409, "this event_id belongs to another message")
         assert accepted.event is not None
         if accepted.admission == Admission.ANSWERED:
-            return _reply(accepted.event)
-        agent = request.app.state.agent
+            return accepted.event
+        agent = app.state.agent
         event_id = accepted.event.id
-        return _reply(
-            answer(
-                pool, event_id, lambda ctx: run(agent, pool, ctx, settings), settings
-            )
+        return answer(
+            pool, event_id, lambda ctx: run(agent, pool, ctx, settings), settings
         )
+
+    # For the test chat. `staff/` is below this file and may not import it
+    app.state.receive = receive
+
+    @app.post("/webhook")
+    def webhook(event: IncomingEvent) -> WebhookReply:
+        return _reply(receive(event))
 
     @app.get("/health")
     def health(request: Request) -> JSONResponse:

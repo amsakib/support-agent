@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Test chat{% endblock %}
+{% block main %} class="wide"{% endblock %}
+{% block content %}
+{% set plain = true %}
+<div class="who">
+  <h1>Write as a customer</h1>
+  <form class="with-note" method="get" action="/chat">
+    <label for="customer">Invented customer</label>
+    <select id="customer" name="customer">
+      {% for number, one in choices.items() %}
+      <option value="{{ number }}"{% if number == place %} selected{% endif %}>{{ one.customer.tenant | brand }}, {{ one.customer.phone | phone }}: {{ one.about }}</option>
+      {% endfor %}
+    </select>
+    <button>Choose</button>
+  </form>
+</div>
+{% if notice %}<p class="message done" role="status">{{ notice }}</p>{% endif %}
+
+<div class="sides">
+  <section class="chat" aria-label="Chat">
+    <p class="meta">Goes to the same function as a message from a real channel. A demo only.</p>
+    {% include "_chat.html" %}
+    <div class="write">
+      <form class="with-note" method="post" action="/chat/send">
+        <input type="hidden" name="customer" value="{{ place }}">
+        <label for="text">Message, in Bangla, English or Banglish</label>
+        <input id="text" type="text" name="text" list="examples" required maxlength="{{ max_text }}" autocomplete="off" autofocus>
+        <datalist id="examples">{% for one in chosen.examples %}<option value="{{ one }}"></option>{% endfor %}</datalist>
+        <button class="main">Send</button>
+      </form>
+      <form class="with-note" method="post" action="/chat/again">
+        <input type="hidden" name="customer" value="{{ place }}">
+        <button>Send the last one again</button>
+      </form>
+      <details id="wrong-order">
+        <summary>Send two in the wrong order</summary>
+        <form class="with-note" method="post" action="/chat/wrong-order">
+          <input type="hidden" name="customer" value="{{ place }}">
+          <label for="later">Written second, arrives first</label>
+          <input id="later" type="text" name="later" value="{{ chosen.later }}" required maxlength="{{ max_text }}" autocomplete="off">
+          <label for="earlier">Written first, arrives second</label>
+          <input id="earlier" type="text" name="earlier" value="{{ chosen.earlier }}" required maxlength="{{ max_text }}" autocomplete="off">
+          <button>Send both</button>
+        </form>
+      </details>
+    </div>
+  </section>
+  <aside aria-label="What the system did">
+    <div class="part top">
+      <h2>What the system did</h2>
+      {% if lines %}<a href="/conversations/{{ lines[0].event.id }}">Open this conversation as staff</a>{% endif %}
+    </div>
+    {% include "_steps.html" %}
+  </aside>
+</div>
+{% endblock %}

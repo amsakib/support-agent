@@ -10,6 +10,7 @@ import sys
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager
 from pathlib import Path
+from typing import Any
 
 import psycopg
 import pytest
@@ -113,7 +114,7 @@ def serve(pool: ConnectionPool) -> Serve:
     with pool.connection() as conn:
         load_export(conn)
 
-    def start(*models: ChatModel, **settings: float) -> TestClient:
+    def start(*models: ChatModel, **settings: Any) -> TestClient:
         chosen = Settings(TEST_URL, "http://never-called", version="abc123", **settings)
         chain = FallbackModel(*models, timeout=chosen.model_timeout_seconds)
         return TestClient(create_app(chosen, chain))
@@ -128,7 +129,7 @@ type Browser = Callable[..., TestClient]
 def browser(serve: Serve, pool: ConnectionPool) -> Iterator[Browser]:
     """`browser("Rahim", "aurora")` is this person's browser, logged in. Without a name
     nobody is. All of them look at the same running service."""
-    with serve(FakeModel(), session_secret="s" * 32) as service:
+    with serve(FakeModel(), session_secret="s" * 32, demo_mode=True) as service:
 
         def open_browser(name: str | None = None, *brands: str) -> TestClient:
             # https, because the cookie is not sent without it

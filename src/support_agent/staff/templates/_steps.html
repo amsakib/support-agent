@@ -1,0 +1,11 @@
+{% from "_decision.html" import facts %}
+<div id="steps" data-live>
+{% for line in lines | reverse %}
+<section class="part">
+  <h3>Message {{ line.event.seq }}: {% if line.event.reply %}{{ line.did }}{% else %}the agent is answering{% endif %}</h3>
+  {{ facts(line.event, line.answers) }}
+</section>
+{% else %}
+<section class="part"><p>Nothing yet. Send a message, and each step appears here.</p></section>
+{% endfor %}
+</div>

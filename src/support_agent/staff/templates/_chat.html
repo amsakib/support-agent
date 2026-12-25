@@ -9,7 +9,7 @@
 {% else %}
 <div class="reply">{{ line.event.reply }}</div>
 {% endif %}
-{{ decided(line.event, line.did, line.answers) }}
+{% if not plain %}{{ decided(line.event, line.did, line.answers) }}{% endif %}
 {% else %}
 <div class="meta ours">The agent is answering</div>
 {% endif %}
