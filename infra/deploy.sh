@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 TAG=$(git rev-parse --short=12 "${1:-HEAD}^{commit}")
 IMAGE=support-agent:$TAG
 SERVER=${SERVER:-ubuntu@$(terraform -chdir=infra output -raw address)}
-SSH=(ssh -i "${SSH_KEY:-$HOME/.ssh/support-agent}" -o StrictHostKeyChecking=accept-new)
+SSH=(ssh -i "${SSH_KEY:-$HOME/.ssh/support-agent}" -o StrictHostKeyChecking="${STRICT_HOST_KEY:-accept-new}")
 
 # From the commit, not from the folder: a change that is not committed, or a secret that
 # lies around, cannot reach the server
@@ -34,6 +34,8 @@ POSTGRES_PASSWORD=$(openssl rand -hex 32)
 SESSION_SECRET=$(openssl rand -hex 32)
 # Scripted answers. Delete this line after entering the key below
 FAKE_MODEL=1
+# The test chat and the demo reset. Delete this line for real use
+DEMO_MODE=1
 OPENROUTER_API_KEY=
 APP_VERSION=
 SETTINGS

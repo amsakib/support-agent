@@ -1,0 +1,132 @@
+# A push to main: check -> evaluate with the real model -> deploy -> ask the live site.
+# Each job needs the one before, so nothing gets around the evaluation.
+#
+# To go back: run it by hand and enter an older commit. That skips the evaluation, so it
+# takes only a commit that was live before: its image must already be on the server.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    # They are not in the image. Prompts are also .md files and are not in this list
+    paths-ignore: ["docs/**", "reports/**", "README.md", "CLAUDE.md"]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Go back to this commit. Empty means release main
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency: # one at a time, and never stopped halfway
+  group: release
+  cancel-in-progress: false
+
+env:
+  SITE: https://support-agent.amsakib.com
+  UV_PYTHON: "3.12" # as in the Dockerfile
+
+jobs:
+  check:
+    if: ${{ !inputs.commit && github.ref == 'refs/heads/main' }}
+    uses: ./.github/workflows/check.yml
+
+  evaluate:
+    name: Evaluation with the real model
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: support_agent
+          POSTGRES_USER: support_agent
+          POSTGRES_PASSWORD: local-only
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready --host 127.0.0.1 --username support_agent"
+          --health-interval 2s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen
+      - run: uv run --no-sync python evals/run.py --model real --runs 3
+        env:
+          DATABASE_URL: postgresql://support_agent:local-only@127.0.0.1:55432/support_agent
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      - if: always()
+        run: cat reports/evaluation.md >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy
+    needs: evaluate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SERVER: ${{ vars.SERVER }}
+      SSH_KEY: /home/runner/.ssh/deploy
+      STRICT_HOST_KEY: "yes" # the server's key is in the secrets, so no other is accepted
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the version before is an older commit
+      - &ssh
+        name: Prepare SSH
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$KEY" > "$SSH_KEY")
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Remember the version that is live
+        id: before
+        run: |
+          version=$(curl --silent --max-time 20 "$SITE/health" | jq --raw-output .version)
+          git rev-parse --verify --short=12 "$version^{commit}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Deploy
+        id: deploy
+        run: infra/deploy.sh "$GITHUB_SHA"
+      - name: Ask the live site
+        run: python3 infra/check_live.py "$SITE" "$(git rev-parse --short=12 "$GITHUB_SHA")"
+      - name: Bring back the version before
+        if: ${{ failure() && steps.deploy.outcome != 'skipped' }}
+        env:
+          BEFORE: ${{ steps.before.outputs.version }}
+        run: |
+          infra/deploy.sh "$BEFORE"
+          python3 infra/check_live.py "$SITE" "$BEFORE"
+          echo "The new version failed. $BEFORE is live again." >> "$GITHUB_STEP_SUMMARY"
+
+  rollback:
+    name: Go back
+    if: ${{ inputs.commit && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SERVER: ${{ vars.SERVER }}
+      SSH_KEY: /home/runner/.ssh/deploy
+      STRICT_HOST_KEY: "yes"
+      COMMIT: ${{ inputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - *ssh
+      - name: Was this commit live before?
+        run: |
+          version=$(git rev-parse --verify --short=12 "$COMMIT^{commit}")
+          ssh -i "$SSH_KEY" -o StrictHostKeyChecking=yes "$SERVER" \
+            docker image inspect --format '{{.Id}}' "support-agent:$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - run: infra/deploy.sh "$VERSION"
+      - run: python3 infra/check_live.py "$SITE" "$VERSION"

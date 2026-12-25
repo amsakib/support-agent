@@ -65,7 +65,7 @@ Two limits of a private repository on a free account: GitHub Actions minutes are
 ```mermaid
 flowchart LR
     PR[Push] --> T[Lint, tests,<br/>code evaluation,<br/>crash test]
-    T --> M[Merge to main]
+    T --> M[Push to main:<br/>the same checks again]
     M --> E[Evaluation with<br/>the real model]
     E -->|gate passes| B[Build image,<br/>tag with commit]
     B --> D[Deploy]
@@ -73,6 +73,15 @@ flowchart LR
     S -->|fails| R[Previous image]
 ```
 
+| File | Runs |
+|---|---|
+| `.github/workflows/check.yml` | On every push to a branch, and as the first job of a release. Free |
+| `.github/workflows/release.yml` | On a push to `main`, and by hand to go back |
+
+- Each job **needs** the one before it, so nothing reaches the server without passing the evaluation.
+- Changes that touch only `docs/`, `reports/`, `README.md` or `CLAUDE.md` release nothing: they are not in the image. Prompts are `.md` files too, and are not on that list.
+- `infra/check_live.py` looks at the site after a deploy: does `/health` show the new version, and does the question get the right order status? If not, the version that was live before is deployed again.
+- One release at a time, and it is never stopped halfway.
 - A pass with the fake model says nothing about the real one, so a release needs the real run. If OpenRouter is down, the release is blocked.
 - The test after a deploy is a question, such as an order status. It never changes an order.
 - Pull requests from forks never receive secrets.
@@ -82,7 +91,7 @@ flowchart LR
 
 | What went wrong | How we go back |
 |---|---|
-| Bad code, prompt or model choice | Start the previous image. All three are inside it. Automatic when the check after a deploy fails, by hand with an older commit |
+| Bad code, prompt or model choice | Start the previous image. All three are inside it. Automatic when the check after a deploy fails, by hand with an older commit. That skips the evaluation, so it takes only a commit whose image is already on the server |
 | Bad policy | Add a corrected version. No redeploy |
 | Database change | Migrations only add things, so the older image still works |
 | Refunds already paid | Cannot be undone. This is why the evaluation runs **before** a release |
@@ -94,9 +103,34 @@ flowchart LR
 | OpenRouter key for the service, with a spending cap | Server `.env` |
 | OpenRouter key for the evaluation, with a small cap | GitHub, and the laptop's `.env` |
 | Langfuse keys, optional | Server `.env`, and the laptop's `.env` |
-| SSH key for deploying | GitHub |
+| SSH key for deploying. A separate one, so it can be removed alone | GitHub |
 | Staff tokens | Hashes in the database |
 | AWS key | Laptop only |
+
+### What the author enters on GitHub
+
+Once, on the laptop. The commands never show a key.
+
+1. Make a second key on openrouter.ai with a limit of USD 2, then `gh secret set OPENROUTER_API_KEY` and paste it.
+2. Make an SSH key only for GitHub, let the server accept it, and hand over the private half:
+
+   ```bash
+   ADDRESS=$(terraform -chdir=infra output -raw address)
+   ssh-keygen -t ed25519 -N "" -C github-deploy -f ~/.ssh/support-agent-github
+   ssh -i ~/.ssh/support-agent ubuntu@$ADDRESS 'cat >> ~/.ssh/authorized_keys' < ~/.ssh/support-agent-github.pub
+   gh secret set DEPLOY_SSH_KEY < ~/.ssh/support-agent-github
+   ```
+
+3. The server's own key, from the connection the laptop already trusts. With it, GitHub refuses any other server:
+
+   ```bash
+   ssh-keygen -F $ADDRESS | grep -v '^#' | gh secret set DEPLOY_KNOWN_HOSTS
+   gh variable set SERVER --body ubuntu@$ADDRESS
+   ```
+
+4. Turn on the test chat: `ssh -i ~/.ssh/support-agent ubuntu@$ADDRESS "echo DEMO_MODE=1 >> support-agent/.env"`. The next deploy uses it.
+
+To take GitHub's access away: delete the line ending in `github-deploy` from `~/.ssh/authorized_keys` on the server.
 
 ## Showing it to reviewers
 

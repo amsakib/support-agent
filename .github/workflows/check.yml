@@ -1,0 +1,58 @@
+# Free checks. Every push to a branch runs them, and so does the release.
+name: Check
+
+on:
+  push:
+    branches-ignore: [main] # there the release calls this file
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  DATABASE_URL: postgresql://support_agent:local-only@127.0.0.1:55432/support_agent
+  UV_PYTHON: "3.12" # as in the Dockerfile
+
+# Two jobs, so that both results are visible when a change breaks something
+jobs:
+  tests:
+    name: Lint, tests and crash tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres: &postgres
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: support_agent
+          POSTGRES_USER: support_agent
+          POSTGRES_PASSWORD: local-only
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready --host 127.0.0.1 --username support_agent"
+          --health-interval 2s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync pytest
+
+  evaluation:
+    name: Evaluation with the scripted model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres: *postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen
+      - run: uv run --no-sync python evals/run.py --model fake
+      - if: always() # above all when it failed
+        run: cat reports/evaluation.md >> "$GITHUB_STEP_SUMMARY"
