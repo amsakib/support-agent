@@ -48,6 +48,11 @@ def exact_time(moment: datetime) -> str:
     return moment.astimezone(BANGLADESH).strftime("%d %b, %H:%M:%S")
 
 
+def local_date(moment: datetime) -> str:
+    """With the year: a policy can be older than one."""
+    return moment.astimezone(BANGLADESH).strftime("%d %b %Y, %H:%M")
+
+
 def local_phone(phone: str) -> str:
     """ "+8801711000001" is written as "01711-000001" in Bangladesh."""
     return f"{phone[3:8]}-{phone[8:]}"
@@ -67,6 +72,7 @@ def waited(since: datetime) -> str:
 # For .html files it escapes every value: `<script>` in a message is shown as text
 templates = Jinja2Templates(FOLDER / "templates")
 templates.env.filters["time"] = local_time
+templates.env.filters["date"] = local_date
 templates.env.filters["exact"] = exact_time
 templates.env.filters["waited"] = waited
 templates.env.filters["phone"] = local_phone

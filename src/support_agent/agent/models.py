@@ -143,6 +143,35 @@ def clean(value: Any) -> Any:
             return value
 
 
+def open_client(
+    name: str,
+    api_key: str,
+    *,
+    timeout: float,
+    url: str = OPENROUTER_URL,
+    data_collection: Literal["deny", "allow"] = "deny",
+    reasoning: Literal["none", "low"] = "none",
+) -> ChatOpenAI:
+    """`allow` lets companies keep and train on what we send. Most free models ask for
+    that. Only for tests with invented messages, never for customers."""
+    body: dict[str, Any] = {
+        "reasoning": {"effort": reasoning},  # "none" is faster and cheaper
+        "provider": {"data_collection": data_collection} | PROVIDERS.get(name, {}),
+    }
+    if name in PROVIDERS:
+        body["service_tier"] = "default"  # not "flex", which is cheap and waits
+    return ChatOpenAI(
+        model=name,
+        api_key=api_key,
+        base_url=url,
+        timeout=timeout,
+        max_retries=0,  # a second try is our decision, not the library's
+        max_tokens=MAX_TOKENS,
+        use_responses_api=False,  # otherwise the library chooses by model name
+        extra_body=body,
+    )
+
+
 class OpenRouterModel:
     """A real model. OpenRouter offers the models of many makers behind one address, in
     OpenAI's format, so LangChain's client for OpenAI works for all of them."""
@@ -159,24 +188,14 @@ class OpenRouterModel:
         data_collection: Literal["deny", "allow"] = "deny",
         reasoning: Literal["none", "low"] = "none",
     ) -> None:
-        """`allow` lets companies keep and train on what we send. Most free models ask
-        for that. Only for tests with invented messages, never for customers."""
         self.name = name
-        body: dict[str, Any] = {
-            "reasoning": {"effort": reasoning},  # "none" is faster and cheaper
-            "provider": {"data_collection": data_collection} | PROVIDERS.get(name, {}),
-        }
-        if name in PROVIDERS:
-            body["service_tier"] = "default"  # not "flex", which is cheap and waits
-        self._client = ChatOpenAI(
-            model=name,
-            api_key=api_key,
-            base_url=url,
+        self._client = open_client(
+            name,
+            api_key,
             timeout=timeout,
-            max_retries=0,  # a second try is our decision, not the library's
-            max_tokens=MAX_TOKENS,
-            use_responses_api=False,  # otherwise the library chooses by model name
-            extra_body=body,
+            url=url,
+            data_collection=data_collection,
+            reasoning=reasoning,
         ).bind_tools(_tool_descriptions(), tool_choice="required")
 
     def next_turn(self, conversation: Conversation) -> ModelTurn:
@@ -187,7 +206,7 @@ class OpenRouterModel:
         except (openai.OpenAIError, ValueError, KeyError, TypeError) as error:
             # The last three are LangChain's, for an answer that it cannot read.
             # `from None`: the original text can repeat what the customer wrote
-            raise ModelFailed("error", _what_went_wrong(error)) from None
+            raise ModelFailed("error", what_went_wrong(error)) from None
 
         usage = answer.response_metadata.get("token_usage") or {}
         cost = usage.get("cost")  # what OpenRouter charged, in USD
@@ -214,14 +233,15 @@ def _tool_descriptions() -> list[dict[str, Any]]:
     The docstring says what a tool is for. The prompt has the detailed rules."""
     shapes: dict[str, type[BaseModel]] = {name: TOOLS[name][0] for name in TOOLS}
     shapes[FINAL_ANSWER] = FinalAnswer
-    tools = []
-    for name, shape in shapes.items():
-        parameters = shape.model_json_schema()
-        # Pydantic puts the docstring here. A class without one stops the start
-        description = parameters.pop("description")
-        function = {"name": name, "description": description, "parameters": parameters}
-        tools.append({"type": "function", "function": function})
-    return tools
+    return [describe_tool(name, shape) for name, shape in shapes.items()]
+
+
+def describe_tool(name: str, shape: type[BaseModel]) -> dict[str, Any]:
+    parameters = shape.model_json_schema()
+    # Pydantic puts the docstring here. A class without one stops the start
+    description = parameters.pop("description")
+    function = {"name": name, "description": description, "parameters": parameters}
+    return {"type": "function", "function": function}
 
 
 def _as_messages(conversation: Conversation) -> list[BaseMessage]:
@@ -252,7 +272,7 @@ def wrong_shape(arguments: Any) -> str | None:
     return None
 
 
-def _what_went_wrong(error: Exception) -> str:
+def what_went_wrong(error: Exception) -> str:
     """For the log: the kind of error, and the HTTP status when there is one."""
     status = getattr(error, "status_code", None)
     if status is None and error.args and isinstance(error.args[0], dict):

@@ -121,7 +121,20 @@ The page asks the server every 3 seconds and replaces what has changed. Polling 
 
 ## Policies
 
-The text and the three settings side by side, with the lines the model used for its suggestion. Saving needs a tick on each setting. An empty one is shown as "Always ask a human". Older versions can be read, not changed.
+Every version of the person's own brands, the newest first, with its settings in words. An empty setting is shown as "Always ask a human". A saved version can be read, not changed.
+
+**Adding a version.** The form has the text on one side and the settings on the other. It starts with the text of the newest version and with **empty settings**.
+
+1. Change the text, or paste a new one.
+2. "Suggest settings" asks the model once. It chooses only from the values that the rules know, and names the lines it used. Code drops a suggestion whose lines are not in the text, so there is always something to compare. It fills in the values, never the ticks.
+3. Tick what the text really says. **Only a ticked setting is saved.** Without a tick a human is always asked, also when a value was chosen or suggested.
+4. Save. It starts now, or at a later time.
+
+- **There are two ticks for three settings.** The cancellation limit and its way of paying are one rule, and the table allows only both or neither.
+- Without a model, or when it fails, the form works the same way, without a suggestion.
+- A version cannot start in the past, or before the version it follows. Answers that were given stay right.
+- When two people save at once, one succeeds. The other is told who was faster, keeps their text, and must read that version first.
+- The audit log has the suggestion with its lines and its cost, and separately the person with their choice. Both have a fingerprint of the text, which shows if it was changed in between.
 
 ## Test chat
 

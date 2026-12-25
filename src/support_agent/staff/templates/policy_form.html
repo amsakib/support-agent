@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}New policy version{% endblock %}
+{% macro choices(name, chosen, options) %}
+<select id="{{ name }}" name="{{ name }}">
+  {% for value, label in options.items() %}
+  <option value="{{ value }}"{% if value == chosen %} selected{% endif %}>{{ label }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+{% macro reasons(lines) %}
+{% if suggestion and lines %}
+<p class="meta">Suggested by the model, because of:</p>
+{% for line in lines %}<p><mark>{{ line }}</mark></p>{% endfor %}
+{% elif suggestion %}
+<p class="meta">The model found no clear rule in the text.</p>
+{% endif %}
+{% endmacro %}
+{% block content %}
+{% set steps = {"": "Always ask a human", "packed": "Until it is packed", "shipped": "Until it is shipped", "delivered": "Until it is delivered"} %}
+<p><a href="/policies">Back to the policies</a></p>
+<h1>{{ tenant | brand }}, new version</h1>
+<form class="policy" method="post" action="/policies/{{ tenant }}">
+  <input type="hidden" name="after" value="{{ entered.after }}">
+  <div>
+    <label for="body">The whole text, for customers</label>
+    <textarea id="body" name="body" rows="18" required maxlength="{{ max_body }}">
+{{ entered.body }}</textarea>
+    {% if has_model %}
+    <button formaction="/policies/{{ tenant }}/suggest">Suggest settings from this text</button>
+    {% endif %}
+  </div>
+  <div>
+    <p>These settings decide what happens without a person. Only what you tick is saved. For everything else the agent always asks a human.</p>
+    <fieldset>
+      <legend>Cancellation</legend>
+      {{ reasons(suggestion.cancel_lines) }}
+      <label for="cancel_until">The customer can cancel</label>
+      {{ choices("cancel_until", entered.cancel_until, steps) }}
+      <label for="cancel_payment">For orders paid with</label>
+      {{ choices("cancel_payment", entered.cancel_payment, {"": "Not chosen", "any": "Any payment", "COD": "Cash on delivery only"}) }}
+      <label class="tick"><input type="checkbox" name="cancel_checked" value="true"{% if entered.cancel_checked %} checked{% endif %}> The text says exactly this</label>
+    </fieldset>
+    <fieldset>
+      <legend>New address</legend>
+      {{ reasons(suggestion.address_lines) }}
+      <label for="address_until">The customer can change it</label>
+      {{ choices("address_until", entered.address_until, steps) }}
+      <label class="tick"><input type="checkbox" name="address_checked" value="true"{% if entered.address_checked %} checked{% endif %}> The text says exactly this</label>
+    </fieldset>
+    <label for="starts">Starts, in Bangladesh time. Empty: now</label>
+    <input id="starts" type="datetime-local" name="starts" value="{{ entered.starts }}">
+    <button class="main">Save as a new version</button>
+  </div>
+</form>
+{% endblock %}

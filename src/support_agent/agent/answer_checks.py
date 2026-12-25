@@ -58,7 +58,7 @@ def check(
     problems = [
         f"quote is not in the policy: {quote[:80]!r}"
         for quote in answer.policy_quotes
-        if not _is_quoted_from(policy, quote)
+        if not is_quoted_from(policy, quote)
     ]
 
     text = answer.text
@@ -79,7 +79,7 @@ def check(
     return problems
 
 
-def _is_quoted_from(policy: str, quote: str) -> bool:
+def is_quoted_from(policy: str, quote: str) -> bool:
     """One or more whole lines, one after the other. Only spaces and the dash of a list
     may differ. A part of a line is not enough: "2" is in many of them."""
     rules = [line for line in _lines(policy) if not line.startswith(("#", "Updated:"))]

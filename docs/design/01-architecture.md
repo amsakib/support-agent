@@ -65,7 +65,8 @@ LangGraph remembers where the agent was. Our tables remember what happened to th
 | `GET /conversations/{id}` | Staff | One customer of one brand: chat, order, policy, decision, and who decided what |
 | `POST /refunds/{id}/approve`, `/reject`, `/reopen`, `/recheck`, `/settle` | Staff | One decision per refund |
 | `POST /handovers/{id}/close` | Staff | A person has answered the customer |
-| `GET /policies`, `POST /policies/{tenant}/suggest`, `POST /policies/{tenant}` | Staff | Read, get suggested settings, save a new version |
+| `GET /policies`, `/policies/{tenant}/{version}`, `/policies/{tenant}/new` | Staff | Every version, one version, the form for the next one |
+| `POST /policies/{tenant}/suggest`, `POST /policies/{tenant}` | Staff | Get suggested settings, save a new version |
 | `GET /chat`, `POST /chat/send`, `/again`, `/wrong-order` | Staff, demo only | Test chat |
 | `GET /dashboard` | Staff | Bonus: cost, latency, failures, alerts |
 | `POST /demo/reset` | Staff, demo only | Clear demo data and the mock's records |

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Policies{% endblock %}
+{% block content %}
+<h1>Policies</h1>
+<p class="meta">The model explains the text. The settings decide what happens without a person.</p>
+{% if notice %}<p class="message done" role="status">{{ notice }}</p>{% endif %}
+{% for tenant, versions in brands.items() %}
+<section class="policies" aria-labelledby="brand-{{ tenant }}">
+  <div class="top">
+    <h2 id="brand-{{ tenant }}">{{ tenant | brand }}</h2>
+    <a href="/policies/{{ tenant }}/new">Add a version</a>
+  </div>
+  <table>
+    <thead><tr><th>Version</th><th>Starts</th><th>Settings</th></tr></thead>
+    <tbody>
+      {% for policy in versions %}
+      <tr>
+        <th scope="row"><a href="/policies/{{ tenant }}/{{ policy.version }}">Version {{ policy.version }}</a></th>
+        <td>{{ policy.effective_from | date }}</td>
+        <td>{% include "_settings.html" %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endfor %}
+{% endblock %}

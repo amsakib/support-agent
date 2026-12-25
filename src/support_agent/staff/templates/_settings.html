@@ -1,0 +1,8 @@
+{# The three settings of one version, in words #}
+{% set steps = {"packed": "Until it is packed", "shipped": "Until it is shipped", "delivered": "Until it is delivered"} %}
+<dl class="settings">
+  <dt>Cancellation</dt>
+  <dd>{% if policy.cancel_until %}{{ steps[policy.cancel_until] }}, {{ "cash on delivery only" if policy.cancel_payment == "COD" else "any payment" }}{% else %}Always ask a human{% endif %}</dd>
+  <dt>New address</dt>
+  <dd>{{ steps[policy.address_until] if policy.address_until else "Always ask a human" }}</dd>
+</dl>

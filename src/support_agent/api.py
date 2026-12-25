@@ -24,6 +24,7 @@ from pydantic import BaseModel
 
 from support_agent.agent.graph import build_graph, open_checkpointer, run
 from support_agent.agent.models import FallbackModel, create_model
+from support_agent.agent.policy_suggester import create_suggester
 from support_agent.agent.runs import answer
 from support_agent.config import Settings, load_settings
 from support_agent.db.pool import create_pool
@@ -35,7 +36,15 @@ from support_agent.messages.intake import (
 )
 from support_agent.messages.signature import HEADER, is_valid
 from support_agent.policies.store import policy_at
-from support_agent.staff import approvals, auth, chat, conversation, handovers, queue
+from support_agent.staff import (
+    approvals,
+    auth,
+    chat,
+    conversation,
+    handovers,
+    policy_pages,
+    queue,
+)
 from support_agent.staff.pages import FOLDER as STAFF_FOLDER
 
 # FastAPI's default is 40. The load test sends 50 messages at once, and /health must
@@ -77,7 +86,7 @@ def create_app(settings: Settings, model: FallbackModel) -> FastAPI:
         return JSONResponse({"detail": problems}, status_code=422)
 
     if settings.session_secret:
-        for pages in (auth, queue, conversation, approvals, handovers):
+        for pages in (auth, queue, conversation, approvals, handovers, policy_pages):
             app.include_router(pages.router)
         if settings.demo_mode:
             app.include_router(chat.router)
@@ -104,6 +113,8 @@ def create_app(settings: Settings, model: FallbackModel) -> FastAPI:
         return answer(
             pool, event_id, lambda ctx: run(agent, pool, ctx, settings), settings
         )
+
+    app.state.suggester = create_suggester(settings)
 
     # For the test chat. `staff/` is below this file and may not import it
     app.state.receive = receive

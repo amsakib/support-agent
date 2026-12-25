@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ policy.tenant | brand }}, version {{ policy.version }}{% endblock %}
+{% block content %}
+<p><a href="/policies">Back to the policies</a></p>
+<h1>{{ policy.tenant | brand }}, version {{ policy.version }}</h1>
+<p class="meta">Starts {{ policy.effective_from | date }}. A saved version never changes. To correct it, add the next one.</p>
+{% include "_settings.html" %}
+<pre class="document">{{ policy.body }}</pre>
+{% endblock %}
