@@ -16,7 +16,8 @@ import psycopg
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel
 
@@ -32,6 +33,8 @@ from support_agent.messages.intake import (
     accept,
 )
 from support_agent.policies.store import policy_at
+from support_agent.staff import auth
+from support_agent.staff.pages import FOLDER as STAFF_FOLDER
 
 # FastAPI's default is 40. The load test sends 50 messages at once, and /health must
 # still get a thread while all of them wait.
@@ -55,6 +58,7 @@ def create_app(settings: Settings, model: FallbackModel) -> FastAPI:
             open_checkpointer(settings.database_url) as checkpointer,
         ):
             app.state.pool = pool
+            app.state.settings = settings
             app.state.agent = build_graph(model, checkpointer, pool, settings)
             yield
 
@@ -69,6 +73,14 @@ def create_app(settings: Settings, model: FallbackModel) -> FastAPI:
             for problem in error.errors()
         ]
         return JSONResponse({"detail": problems}, status_code=422)
+
+    if settings.session_secret:
+        app.include_router(auth.router)
+        app.mount("/static", StaticFiles(directory=STAFF_FOLDER / "static"))
+
+    @app.exception_handler(auth.NotLoggedIn)
+    def ask_to_log_in(_: Request, __: auth.NotLoggedIn) -> RedirectResponse:
+        return RedirectResponse("/login", 303)
 
     @app.post("/webhook")
     def webhook(event: IncomingEvent, request: Request) -> WebhookReply:

@@ -26,6 +26,14 @@ def test_printing_the_settings_does_not_show_the_password() -> None:
     assert "secret-password" not in repr(load_settings(COMPLETE))
 
 
+def test_the_session_secret_is_long_and_not_printed() -> None:
+    assert load_settings(COMPLETE).session_secret == ""  # then: no staff pages
+    with pytest.raises(RuntimeError, match="SESSION_SECRET is too short"):
+        load_settings(COMPLETE | {"SESSION_SECRET": "secret"})
+    settings = load_settings(COMPLETE | {"SESSION_SECRET": "s" * 32})
+    assert "ssss" not in repr(settings)
+
+
 def test_seconds_are_optional() -> None:
     assert load_settings(COMPLETE).refund_lease_seconds == 60
     changed = load_settings(COMPLETE | {"REFUND_LEASE_SECONDS": "90.5"})

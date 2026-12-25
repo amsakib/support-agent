@@ -148,6 +148,7 @@ src/support_agent/
     prompts/              one file for each prompt version
   staff/
     auth.py  approvals.py  handovers.py  policy_pages.py  audit_pages.py  chat.py
+    pages.py              templates and headers, the same for every page
     dashboard.py          dashboard bonus only
     add_approver.py       command that creates a staff token
     templates/  static/

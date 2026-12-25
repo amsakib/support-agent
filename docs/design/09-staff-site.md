@@ -76,4 +76,7 @@ Per brand, last 24 hours. Every number comes from data already saved, so `model_
 
 - The server checks login and brand on every request.
 - All customer text is escaped, so a `<script>` in a message cannot run in a staff member's browser.
-- The session cookie is `HttpOnly`, `Secure` and `SameSite=Strict`.
+- The session cookie is `HttpOnly`, `Secure` and `SameSite=Strict`. It ends after 12 hours, or as soon as the person gets a new token.
+- `SameSite` counts every page under `amsakib.com` as the same site. So a form must also come from our own address, which the browser says in `Sec-Fetch-Site`.
+- The pages contain no scripts, and a header tells the browser to run none.
+- Without `SESSION_SECRET` there are no staff pages. The webhook still works.

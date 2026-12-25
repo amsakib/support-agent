@@ -20,6 +20,8 @@ class Settings:
     langfuse_public_key: str = ""  # without the two keys there are no traces
     langfuse_secret_key: str = field(default="", repr=False)
     langfuse_base_url: str = "https://cloud.langfuse.com"
+    # Signs the cookies of the staff pages. Without it there are no staff pages
+    session_secret: str = field(default="", repr=False)
 
     # In seconds. The defaults are the design's, so a server need not set them. Tests
     # use fractions of a second.
@@ -38,6 +40,8 @@ class Settings:
     held_message_seconds: float = 60  # how long an action waits for a missing message
 
     def __post_init__(self) -> None:
+        if self.session_secret and len(self.session_secret) < 32:
+            raise RuntimeError("SESSION_SECRET is too short. Use 32 characters or more")
         # The client's incident: a 30 second lock around a 41 second call. A second
         # worker took over while the first was still working, and paid again.
         calls = self.payment_check_timeout_seconds + self.payment_timeout_seconds
@@ -101,5 +105,6 @@ def load_settings(environment: Mapping[str, str] = os.environ) -> Settings:
         langfuse_secret_key=environment.get("LANGFUSE_SECRET_KEY") or "",
         langfuse_base_url=environment.get("LANGFUSE_BASE_URL")
         or Settings.langfuse_base_url,
+        session_secret=environment.get("SESSION_SECRET") or "",
         **seconds,
     )

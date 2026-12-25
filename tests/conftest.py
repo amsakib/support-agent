@@ -20,12 +20,14 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from psycopg_pool import ConnectionPool
 from rows import load_export
 
+from support_agent.agent.fake_model import FakeModel
 from support_agent.agent.graph import open_checkpointer
 from support_agent.agent.models import ChatModel, FallbackModel
 from support_agent.api import create_app
 from support_agent.config import Settings
 from support_agent.db.migrate import migrate
 from support_agent.db.pool import create_pool
+from support_agent.staff.add_approver import save
 
 TEST_URL = os.environ.get(
     "TEST_DATABASE_URL",
@@ -117,6 +119,29 @@ def serve(pool: ConnectionPool) -> Serve:
         return TestClient(create_app(chosen, chain))
 
     return start
+
+
+type Browser = Callable[..., TestClient]
+
+
+@pytest.fixture
+def browser(serve: Serve, pool: ConnectionPool) -> Iterator[Browser]:
+    """`browser("Rahim", "aurora")` is this person's browser, logged in. Without a name
+    nobody is. All of them look at the same running service."""
+    with serve(FakeModel(), session_secret="s" * 32) as service:
+
+        def open_browser(name: str | None = None, *brands: str) -> TestClient:
+            # https, because the cookie is not sent without it
+            client = TestClient(
+                service.app, base_url="https://testserver", follow_redirects=False
+            )
+            if name is not None:
+                with pool.connection() as conn:
+                    token = save(conn, name, brands)
+                assert client.post("/login", data={"token": token}).status_code == 303
+            return client
+
+        yield open_browser
 
 
 @pytest.fixture
