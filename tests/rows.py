@@ -9,7 +9,6 @@ import psycopg
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
-from support_agent.bootstrap import EXPORT
 from support_agent.orders import report
 from support_agent.orders.cleaning import CleanResult, Hold, Order
 from support_agent.orders.store import load_orders
@@ -27,7 +26,7 @@ def load_export(conn: psycopg.Connection) -> None:
 
 @cache
 def clean_export() -> CleanResult:
-    return report.load(EXPORT)
+    return report.load(report.EXPORT)
 
 
 def sample(event_id: str) -> dict[str, Any]:

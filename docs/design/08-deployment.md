@@ -134,9 +134,9 @@ To take GitHub's access away: delete the line ending in `github-deploy` from `~/
 
 ## Showing it to reviewers
 
-- **Demo reset.** The sample lines cancel orders and create refunds, so a second visitor would see leftovers. A button behind the staff login clears our data and restarts the mock with empty records. It exists only when `DEMO_MODE` is on.
+- **Demo reset.** The sample lines cancel orders and create refunds, so a second visitor would see leftovers. A button in the test chat deletes messages, refunds and new policy versions, and loads the client's data again. It exists only with `DEMO_MODE`, and only for a person with all three brands. It refuses while a message or a refund is in progress. **The mock keeps its records**, as a real provider would: the same refund after a reset has the same key, so it ends as `paid` with the earlier payment, and nothing is paid twice.
 - **Killing it.** Reviewers cannot kill the live server, so the README has a short recipe for a local kill: start a refund, `docker compose kill worker`, start it again, compare our records with the provider's.
-- **Uptime.** An outside check calls `/health` until 3 January.
+- **Uptime.** The author opens `/health` by hand once a day until 3 January. No outside service: a few days do not justify another account. In real use there would be one, because nobody looks at 3 in the morning.
 - **Repository access.** Make it public at submission, or invite the reviewers. Search the whole history for secrets first.
 
 ## Weak points

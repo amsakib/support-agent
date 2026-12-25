@@ -7,13 +7,14 @@ It hands each message to the function behind /webhook, so there is no second way
 customer is chosen by the place in a fixed list. No form takes a phone number.
 """
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Form, Request, Response
+from fastapi import APIRouter, Form, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
 
@@ -25,9 +26,11 @@ from support_agent.messages.intake import (
     StoredEvent,
     messages_of,
 )
+from support_agent.orders.cleaning import TENANTS
 from support_agent.orders.store import Customer
 from support_agent.staff.auth import LoggedIn, Staff
 from support_agent.staff.conversation import chat_lines, not_found
+from support_agent.staff.demo_reset import Busy, reset
 from support_agent.staff.history import answers
 from support_agent.staff.pages import page
 from support_agent.staff.queue import open_needs
@@ -83,6 +86,8 @@ INVENTED = [
 NOTICES = {
     "again": "Sent again, with the same ID. The saved reply came back, and nothing ran"
     " a second time.",
+    "reset": "Everything is as in the client's data again. The payment provider keeps"
+    " its records, so a refund that it knows is not paid a second time.",
     "wrong-order": "Sent the later message first. It had to wait for the earlier one.",
 }
 
@@ -90,6 +95,8 @@ type Place = Annotated[int, Form()]
 type Text = Annotated[str, Form()]
 
 router = APIRouter()
+
+log = logging.getLogger(__name__)
 
 
 @router.get("/chat")
@@ -155,6 +162,30 @@ def send_in_the_wrong_order(
     return _do(request, staff, customer, act, done="wrong-order")
 
 
+@router.post("/demo/reset")
+def start_again(
+    request: Request, staff: LoggedIn, sure: Annotated[bool, Form()] = False
+) -> Response:
+    """Deletes what visitors did, for every brand. So only for a person with all."""
+    if not _may_reset(staff):
+        return not_found(request, staff, "Page")
+    place = next(iter(_choices(staff)))
+    if not sure:
+        message = "Nothing was deleted. Tick that you are sure first."
+        return _show(request, staff, place, 400, message)
+    try:
+        reset(request.app.state.settings.database_url)
+    except Busy as error:
+        message = f"Nothing was deleted. {error}. Try again in a minute."
+        return _show(request, staff, place, 409, message)
+    log.warning("demo reset by %s", staff.name)
+    return RedirectResponse("/chat?done=reset", 303)
+
+
+def _may_reset(staff: Staff) -> bool:
+    return TENANTS <= set(staff.tenants)
+
+
 def _choices(staff: Staff) -> dict[int, Invented]:
     """This person's part of the list. The number is the place in the whole list."""
     return {
@@ -184,6 +215,8 @@ def _do(
         return _show(request, staff, place, 400, message)
     except ValueError as error:
         return _show(request, staff, place, 400, f"Nothing was sent: {error}.")
+    except HTTPException as error:  # what a channel would get, such as "too many"
+        return _show(request, staff, place, error.status_code, error.detail)
     return RedirectResponse(f"/chat?customer={place}&done={done}", 303)
 
 
@@ -245,4 +278,5 @@ def _show(
         chosen=choices[place],
         lines=lines,
         max_text=MAX_TEXT,
+        may_reset=_may_reset(staff),
     )

@@ -31,8 +31,10 @@ from support_agent.db.pool import create_pool
 from support_agent.messages.intake import (
     Admission,
     IncomingEvent,
+    Limits,
     StoredEvent,
     accept,
+    too_many,
 )
 from support_agent.messages.signature import HEADER, is_valid
 from support_agent.policies.store import policy_at
@@ -50,6 +52,8 @@ from support_agent.staff.pages import FOLDER as STAFF_FOLDER
 # FastAPI's default is 40. The load test sends 50 messages at once, and /health must
 # still get a thread while all of them wait.
 THREADS = 60
+
+TOO_MANY = "Too many messages in the last minute. Send this one again in a minute."
 
 
 class WebhookReply(BaseModel):
@@ -96,6 +100,8 @@ def create_app(settings: Settings, model: FallbackModel) -> FastAPI:
     def ask_to_log_in(_: Request, __: auth.NotLoggedIn) -> RedirectResponse:
         return RedirectResponse("/login", 303)
 
+    limits = Limits(settings.sender_limit_per_minute, settings.total_limit_per_minute)
+
     def receive(event: IncomingEvent) -> StoredEvent:
         """Everything that happens to a message, whichever way it came in."""
         pool: ConnectionPool = app.state.pool
@@ -103,6 +109,14 @@ def create_app(settings: Settings, model: FallbackModel) -> FastAPI:
             if policy_at(conn, event.tenant, event.sent_at) is None:
                 raise HTTPException(422, "sent_at is before the brand's first policy")
             accepted = accept(conn, event)
+            if (
+                accepted.admission == Admission.NEW
+                and accepted.event is not None
+                and too_many(conn, accepted.event, limits)
+            ):
+                # Raised inside the block, so the message is not saved. The channel
+                # sends it again later, with the same ID
+                raise HTTPException(429, TOO_MANY, {"Retry-After": "60"})
         if accepted.admission == Admission.CONFLICT:
             raise HTTPException(409, "this event_id belongs to another message")
         assert accepted.event is not None

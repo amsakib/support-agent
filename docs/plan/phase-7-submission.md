@@ -65,4 +65,4 @@ Someone else has opened every link in the email, before it is sent.
 
 ## Until 3 January
 
-Keep the live URL up and watch the uptime check. After that, delete the server and its fixed IP, so nothing is charged, and remove the DNS record.
+Keep the live URL up, and open `/health` by hand once a day. After that, delete the server and its fixed IP, so nothing is charged, and remove the DNS record.

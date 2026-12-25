@@ -10,6 +10,8 @@ from pathlib import Path
 
 from support_agent.orders.cleaning import CleanResult, Finding, Outcome, clean_orders
 
+EXPORT = Path(__file__).parents[3] / "data-pack" / "orders.csv"
+
 HOLD_NOTE = (
     "An order on hold can still be looked up. Every action on it goes to a human."
 )

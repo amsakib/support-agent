@@ -6,7 +6,7 @@ Written by `evals/run.py` and `evals/decisions.py` from the results in `evaluati
 
 The model is a script, so this run is free and has no speed or cost. A pass says nothing about the real model.
 
-**Gate passed.** 25 December 2026, 20:32.
+**Gate passed.** 25 December 2026, 20:49.
 
 | Group | Cases | Runs passed | With harm | Needed |
 |---|---|---|---|---|

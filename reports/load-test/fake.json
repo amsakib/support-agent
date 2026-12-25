@@ -1,12 +1,12 @@
 {
   "model": "fake",
-  "when": "2026-12-25T20:37+06:00",
+  "when": "2026-12-25T20:50+06:00",
   "requests": 50,
   "events": 42,
   "duplicates": 8,
   "out_of_order": 5,
   "codes": {
-    "200": 122,
+    "200": 128,
     "303": 1,
     "409": 1
   },
@@ -31,22 +31,22 @@
   "second_was_told": true,
   "webhook": {
     "count": 50,
-    "median": 4.46,
-    "p95": 7.75,
-    "longest": 8.01
+    "median": 4.5,
+    "p95": 8.46,
+    "longest": 13.99
   },
   "pages": {
-    "count": 22,
+    "count": 26,
     "median": 0.02,
-    "p95": 0.04,
-    "longest": 0.05
+    "p95": 0.03,
+    "longest": 0.07
   },
   "health": {
-    "count": 10,
+    "count": 12,
     "median": 0.01,
     "p95": 0.01,
     "longest": 0.01
   },
-  "seconds_until_all_paid": 21.9,
+  "seconds_until_all_paid": 24.2,
   "cost_usd": 0.0
 }

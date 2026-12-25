@@ -52,7 +52,6 @@ from support_agent.agent.models import (
 )
 from support_agent.agent.order_choice import mentioned_order_ids
 from support_agent.agent.tools import Outcome, check_call
-from support_agent.bootstrap import EXPORT
 from support_agent.messages.replies import build_reply
 from support_agent.orders import report as export
 
@@ -151,7 +150,7 @@ def policy_of(brand: str) -> str:
 
 @cache
 def all_orders() -> list[Any]:
-    return export.load(EXPORT).orders
+    return export.load(export.EXPORT).orders
 
 
 def orders_of(case: dict[str, Any]) -> list[dict[str, Any]]:

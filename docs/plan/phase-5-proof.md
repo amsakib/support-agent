@@ -26,7 +26,7 @@ git remote -v            # the private GitHub repository
 
 - Many cases already exist as `pytest` tests. The runner sends them through the real webhook, so the report covers the whole path.
 - Expected results are written before the real model runs, and the author reviews them.
-- Ten extra messages stay in `evals/held_back.yaml`. Do not look at their results while changing the prompt.
+- 100 labelled messages for precision and recall: 70 in `evals/decisions.yaml`, 30 in `evals/held_back.yaml`. Do not look at the results of the 30 while changing the prompt.
 
 *Commit:* add the evaluation.
 
@@ -51,7 +51,7 @@ git remote -v            # the private GitHub repository
 
 - The deploy job **needs** the evaluation job. Branch protection may not be available on a private repository.
 - The author adds the secrets on GitHub: OpenRouter key with a small cap, SSH key, server address.
-- The workflow needs Postgres and the payment mock as services.
+- The workflow needs Postgres as a service. The tests use a payment provider of their own, never the mock on port 9000.
 
 *Commit:* block a release that fails its evaluation.
 
@@ -72,7 +72,7 @@ Audit and test chat moved to [phase 4b](phase-4b-staff-site.md). If the audit is
 
 ### Step 7. Ready for visitors
 
-Demo reset behind the login and only with `DEMO_MODE`, the setting of the test chat; limits for each sender and in total; an outside uptime check on `/health`; the README, complete enough to run the project in 10 minutes without any key.
+Demo reset behind the login and only with `DEMO_MODE`, the setting of the test chat; limits for each sender and in total; `/health` checked by hand until 3 January; the README, complete enough to run the project in 10 minutes without any key.
 
 *Commit:* prepare the demo.
 

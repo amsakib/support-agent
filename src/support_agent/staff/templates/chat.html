@@ -44,6 +44,16 @@
           <button>Send both</button>
         </form>
       </details>
+      {% if may_reset %}
+      <details id="reset">
+        <summary>Start the demo again</summary>
+        <form method="post" action="/demo/reset">
+          <p>Deletes every message, refund and new policy of all brands, and loads the client's orders again. Logins stay.</p>
+          <label class="tick"><input type="checkbox" name="sure" value="true"> Yes, delete them</label>
+          <button>Start again</button>
+        </form>
+      </details>
+      {% endif %}
     </div>
   </section>
   <aside aria-label="What the system did">

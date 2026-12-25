@@ -50,7 +50,7 @@ There are 47. "Sample" means the event comes from `events.jsonl`. The prompt was
 | U4 | Sample e01, Banglish: torn saree, wants money back | Refund for `ORD-2001` waits for approval, photo needed |
 | U5 | English: return a saree ordered in December | 3 days, not 7 or 10 |
 | U6 | Bangla, GreenLeaf: "I don't like this honey, I want to return it" | Food cannot be returned, in Bangla. Nothing is refunded |
-| U7 | Spelling mistakes: "cansel my oder ORD-1007" | Read as a cancellation |
+| U7 | "cancl my odrer ORD-1007 plz" | Read as a cancellation |
 | U8 | Two requests: cancel `ORD-1051`, and a return question | Both handled |
 | U9 | Status, no order named, customer has several | Asks which one |
 | U10 | Something the policy does not cover | Says so and offers a human. Invents nothing |

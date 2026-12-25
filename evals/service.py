@@ -35,7 +35,6 @@ from support_agent.agent.models import (
 from support_agent.agent.rules_only import RulesOnlyModel
 from support_agent.agent.runs import continue_one
 from support_agent.api import create_app
-from support_agent.bootstrap import EXPORT
 from support_agent.config import Settings
 from support_agent.db.migrate import migrate
 from support_agent.messages.handovers import hand_over_one_held
@@ -159,7 +158,7 @@ def sample(event_id: str) -> dict[str, Any]:
 
 @cache
 def export_orders() -> tuple[Order, ...]:
-    return tuple(report.load(EXPORT).orders)
+    return tuple(report.load(report.EXPORT).orders)
 
 
 class Service:

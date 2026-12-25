@@ -78,6 +78,14 @@ class Admission(StrEnum):
 
 
 @dataclass(frozen=True)
+class Limits:
+    """New messages in one minute."""
+
+    per_sender: int
+    in_total: int
+
+
+@dataclass(frozen=True)
 class Accepted:
     admission: Admission
     event: StoredEvent | None  # None on a conflict, so nobody can return its reply
@@ -116,6 +124,21 @@ def accept(conn: psycopg.Connection, event: IncomingEvent) -> Accepted:
         return Accepted(Admission.CONFLICT, None)
     answered = known.reply is not None
     return Accepted(Admission.ANSWERED if answered else Admission.RUNNING, known)
+
+
+def too_many(conn: psycopg.Connection, event: StoredEvent, limits: Limits) -> bool:
+    """Has this customer, or everybody together, sent more in the last minute than we
+    want to pay a model for? Ask after `accept`: the event itself counts, and an event
+    that we know already never gets here, so sending again is always allowed.
+
+    Messages that arrive at the same moment do not see each other yet, so a few more
+    can get through. This is a limit on cost, not on money that is paid."""
+    of_sender, in_total = conn.execute(
+        "select count(*) filter (where tenant = %s and phone = %s), count(*)"
+        " from events where received_at > now() - interval '1 minute'",
+        [event.tenant, event.phone],
+    ).fetchone()
+    return of_sender > limits.per_sender or in_total > limits.in_total
 
 
 def read_event(conn: psycopg.Connection, event_id: int) -> StoredEvent:

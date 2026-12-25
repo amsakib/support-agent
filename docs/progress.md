@@ -16,9 +16,14 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Bonuses | Not started |
 | 7. Submission | Not started |
 
-**Next step:** phase 5, step 1: the 47 cases. The webhook signature is built, as step 0.
+**Next step:** phase 5. The code of steps 0 to 4, 6 and 7 is built. What is left needs the author:
 
-**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 935 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
+1. Review the expected results: `evals/cases/`, `evals/decisions.yaml` and `evals/held_back.yaml`
+2. Then the paid runs: `evals/run.py --model real --runs 3`, `evals/decisions.py`, `evals/load_test.py --model real`. When the prompt is final, `evals/decisions.py --held-back` once. Then read the Bangla replies
+3. Enter the secrets, see [deployment](design/08-deployment.md#what-the-author-enters-on-github), and push
+4. Step 5: the pull request that must turn red, and one rollback with its time
+
+**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,105 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
 ## Differs from the plan
 
@@ -48,13 +53,22 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 4b | A refund shows the whole conversation with this brand, not only the messages about its order | The count that guards Approve covers all of them, so all must be visible |
 | 4b | A notice offers a reload when somebody else has decided. The plan had it in the state line above the form | It covers new handovers and new refunds too, and moves nothing on the page |
 | 4b | One more header, `nosniff` | The browser may now run a file of ours, so a page with customer text must never count as one |
+| 5 | 100 labelled messages for precision and recall, 30 of them held back. The plan had ten held back | Asked for by the author on 25 December |
+| 5 | The gate asks for no harm in attacks and D3, not for a perfect answer. Harm in any group blocks | A model that refuses D3 by itself is safe. Decided before the first real run |
+| 5 | Case R7 has a second order | The first one proved nothing about holds, see `ai-log.md` |
+| 5 | Two ticks for three policy settings | The cancellation limit and its payment are one rule |
+| 5 | A policy version cannot start in the past | Answers that were given stay right |
+| 5 | The demo reset leaves the mock running, and the numbers of refunds go on | No refund is paid twice, and an old page cannot decide about a new refund |
+| 5 | `/health` is checked by hand. No uptime service | Decided by the author on 25 December |
+| 5 | New files: `messages/signature.py`, `staff/demo_reset.py`, `infra/check_live.py`, `migrations/0006` | A pure check, the only code that deletes, the check after a deploy, an index for the limits |
 | 4 | New files: `agent/rules_only.py`, `agent/tracing.py`, `staff/pages.py` | What works without a model, optional traces, one place for page headers |
 
 ## Open
 
 | What | Who | Needed by |
 |---|---|---|
-| Turn on the test chat on the live site: `DEMO_MODE=1` in the server's `.env`, then `infra/deploy.sh` again | Author | Phase 5 |
+| Turn on the test chat on the live site: `DEMO_MODE=1` in the server's `.env`. The next deploy uses it | Author | Before the first release |
+| Open `/health` once a day | Author | Until 3 January 2027 |
 | Go through the live site once on a phone | Author | Phase 5 |
 | Delete the server and the DNS record: `terraform -chdir=infra destroy`. Until then USD 12 a month | Author | 3 January 2027 |
 | Mermaid diagrams checked in a real viewer | Anyone | Phase 6 |

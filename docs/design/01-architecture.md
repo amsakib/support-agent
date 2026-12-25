@@ -69,7 +69,7 @@ LangGraph remembers where the agent was. Our tables remember what happened to th
 | `POST /policies/{tenant}/suggest`, `POST /policies/{tenant}` | Staff | Get suggested settings, save a new version |
 | `GET /chat`, `POST /chat/send`, `/again`, `/wrong-order` | Staff, demo only | Test chat |
 | `GET /dashboard` | Staff | Bonus: cost, latency, failures, alerts |
-| `POST /demo/reset` | Staff, demo only | Clear demo data and the mock's records |
+| `POST /demo/reset` | Staff, demo only | Delete what visitors did and load the client's data again. The mock keeps its records |
 
 There is no public endpoint to look up a past message. Event IDs such as `e01` are easy to guess, so it would leak replies. To see the final reply of a held message, send the same event again.
 
@@ -101,7 +101,7 @@ support-agent/
   src/support_agent/      the application, see below
   tests/                  the same folders as the application
   evals/                  cases, runner, model test, load test, red team
-  infra/                  Terraform, Caddyfile, deploy script
+  infra/                  Terraform, Caddyfile, deploy script, check of the live site
   scripts/                refund soak run, incident figures
   reports/                generated results
   deliverables/           Part B documents and the postmortem
@@ -150,7 +150,8 @@ src/support_agent/
     policy_suggester.py   suggests settings from a policy text
     prompts/              one file for each prompt version
   staff/
-    auth.py  policy_pages.py  chat.py
+    auth.py  policy_pages.py
+    chat.py  demo_reset.py       for the demo only
     queue.py              who needs a person
     conversation.py       one customer: chat, order, policy, history. Also the audit page
     history.py            who decided what, read from the audit log

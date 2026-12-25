@@ -28,6 +28,10 @@ class Settings:
 
     demo_mode: bool = False  # the test chat, where staff write as a customer
 
+    # New messages in one minute. Above it the webhook answers 429 and saves nothing
+    sender_limit_per_minute: int = 10
+    total_limit_per_minute: int = 100
+
     # In seconds. The defaults are the design's, so a server need not set them. Tests
     # use fractions of a second.
     payment_timeout_seconds: float = 15  # the provider's slow answers take 12
@@ -77,6 +81,8 @@ class Settings:
         return max(refund + connecting, self.run_limit_seconds) + 15
 
 
+OPTIONAL_NUMBERS = ("SENDER_LIMIT_PER_MINUTE", "TOTAL_LIMIT_PER_MINUTE")
+
 OPTIONAL_SECONDS = (
     "PAYMENT_TIMEOUT_SECONDS",
     "PAYMENT_CHECK_TIMEOUT_SECONDS",
@@ -103,6 +109,11 @@ def load_settings(environment: Mapping[str, str] = os.environ) -> Settings:
         for name in OPTIONAL_SECONDS
         if environment.get(name)
     }
+    numbers = {
+        name.lower(): int(environment[name])
+        for name in OPTIONAL_NUMBERS
+        if environment.get(name)
+    }
     return Settings(
         database_url=environment["DATABASE_URL"],
         payment_url=environment["PAYMENT_URL"],
@@ -117,4 +128,5 @@ def load_settings(environment: Mapping[str, str] = os.environ) -> Settings:
         webhook_secret=environment.get("WEBHOOK_SECRET") or "",
         demo_mode=environment.get("DEMO_MODE") == "1",
         **seconds,
+        **numbers,
     )

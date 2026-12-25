@@ -57,4 +57,6 @@ One mistake stays possible without an attacker: the agent misreads a question as
 
 ## Abuse of the live URL
 
-Rate limits per sender and in total, a maximum message length, and a spending cap on the OpenRouter key. If the cap is reached, the service continues with the fixed rules and humans.
+At most 10 new messages a minute from one customer of a brand, and 100 in total, a maximum message length, and a spending cap on the OpenRouter key. If the cap is reached, the service continues with the fixed rules and humans.
+
+Above a limit the webhook answers `429` and saves nothing, so the channel can send the message again with the same ID. A message that we know already is always answered: a channel that got no answer must be able to repeat it. The count is in Postgres. Messages that arrive in the same moment do not see each other, so a few more than the limit can get through.

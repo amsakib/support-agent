@@ -33,9 +33,11 @@ check:
 	uv run ruff format --check .
 	uv run pytest
 
-# Local settings. Made once, never overwritten.
+# Local settings. Made once, never overwritten. With a secret of its own the staff pages
+# work, and with DEMO_MODE the test chat too.
 .env:
-	cp .env.example .env
+	sed -e "s/^SESSION_SECRET=.*/SESSION_SECRET=$$(openssl rand -hex 32)/" \
+	  -e "s/^DEMO_MODE=.*/DEMO_MODE=1/" .env.example > .env
 
 network:
 	@docker network inspect $(NETWORK) >/dev/null 2>&1 || docker network create $(NETWORK)
