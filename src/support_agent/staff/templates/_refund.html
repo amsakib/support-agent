@@ -3,7 +3,7 @@
 {% set refund = case.refund %}
 <div id="state-{{ refund.id }}" data-live>
   <p><strong>{{ state_texts[refund.state] }}.</strong>
-    {% if refund.decided_by %}{{ refund.decided_by }}, {{ refund.decided_at | time }}.{% elif refund.state != "needs_approval" %}Decided by code.{% endif %}
+    {% if refund.decided_by %}{% if refund.state in ("paid", "unresolved") %}Approved by{% else %}By{% endif %} {{ refund.decided_by }}, {{ refund.decided_at | time }}.{% elif refund.state != "needs_approval" %}Decided by code.{% endif %}
     {% if refund.provider_refund_id %}Provider's ID: {{ refund.provider_refund_id }}{% endif %}</p>
   {% if case.note %}<p>{{ case.note }}</p>{% endif %}
 </div>
