@@ -10,6 +10,7 @@ x-app: &app
     PAYMENT_URL: http://payments:9000 # in the provider's stack, same network
     APP_VERSION: ${APP_VERSION:-dev}
     FAKE_MODEL: ${FAKE_MODEL:-}
+    OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
   depends_on:
     postgres:
       condition: service_healthy

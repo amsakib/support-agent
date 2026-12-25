@@ -11,7 +11,7 @@ flowchart LR
     R --> E([End])
 ```
 
-A LangGraph graph with at most **4 model calls** per run. Tool calls run one at a time. If the limit is reached, whatever was saved is reported and the rest goes to a human.
+A LangGraph graph with at most **4 model calls** per run. Tool calls run one at a time. Not every model can be told to send only one, so if an answer has several, the first one counts and the model asks again for the rest. If the limit is reached, whatever was saved is reported and the rest goes to a human.
 
 The model gets: the customer's messages, recent conversation, the brand's policy text, and tool results. Customer text is marked as data, not instructions.
 
