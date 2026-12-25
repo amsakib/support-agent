@@ -11,6 +11,9 @@ x-app: &app
     APP_VERSION: ${APP_VERSION:-dev}
     FAKE_MODEL: ${FAKE_MODEL:-}
     OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+    LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+    LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-}
   depends_on:
     postgres:
       condition: service_healthy

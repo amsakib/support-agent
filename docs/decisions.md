@@ -56,7 +56,7 @@ Agreed in discussion by 24 December 2026. Numbers 38 and 39 were added on 25 Dec
 | 26 | Python, FastAPI, Postgres, plain SQL | Safety depends on locks and constraints, so keep them visible | More SQL by hand |
 | 27 | Postgres is the queue, not Redis | The refund row is the job, so both are saved in one step. Redis Pub/Sub loses messages when the worker is down | About a second of delay. Not for very high volume |
 | 28 | Five candidate models, and a free one for comparison. Our own evaluation picks the main one and a fallback from another maker | Bangla and Banglish quality cannot be read from a price list | About USD 0.36 to test |
-| 29 | Langfuse Cloud for traces: optional, in the background, phones and addresses hidden | Shows why a case failed | Another outside service. Nothing depends on it |
+| 29 | Langfuse Cloud for traces: optional, in the background. Phones hidden, addresses where a pattern recognises them | Shows why a case failed | Another outside service. Nothing depends on it |
 | 30 | Staff pages are server-rendered HTML with Jinja | A few forms do not need a frontend project | Plain looks |
 | 31 | One Lightsail server, and a subdomain of `amsakib.com` with Caddy for HTTPS | HTTPS all the way to our server, USD 12 a month | One server is one point of failure |
 | 32 | Private GitHub repository while we build, open to reviewers at submission | The author's choice | Limited GitHub Actions minutes, and perhaps no branch protection |

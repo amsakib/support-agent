@@ -43,6 +43,7 @@ from support_agent.agent.runs import (
     still_holds,
 )
 from support_agent.agent.tools import execute, order_facts
+from support_agent.agent.tracing import create_tracers
 from support_agent.config import Settings
 from support_agent.db.pool import limit_to_brand
 from support_agent.messages.handovers import hand_over
@@ -136,7 +137,8 @@ def build_graph(
     graph.add_conditional_edges("ask_model", after_model, ["run_tool", "finish"])
     graph.add_conditional_edges("run_tool", after_tool, ["ask_model", "finish"])
     graph.add_edge("finish", END)
-    return graph.compile(checkpointer=checkpointer)
+    agent = graph.compile(checkpointer=checkpointer)
+    return agent.with_config(callbacks=create_tracers(settings))
 
 
 def run(
@@ -166,7 +168,16 @@ def run(
             save_reply(conn, ctx, state, settings)
             return
 
-    config = {"configurable": {"thread_id": f"{event.tenant}:{event.event_id}"}}
+    config = {
+        "configurable": {"thread_id": f"{event.tenant}:{event.event_id}"},
+        # For traces: one name for all runs, and how to find this one in Postgres
+        "run_name": "message",
+        "metadata": {
+            "langfuse_tags": [event.tenant],
+            "event": event.id,
+            "attempt": ctx.attempt,
+        },
+    }
     # `next` names the node that did not finish. Without one there is no checkpoint:
     # the process died before the first, or this is a new run
     begun = agent.get_state(config).next

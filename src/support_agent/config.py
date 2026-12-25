@@ -17,6 +17,9 @@ class Settings:
     version: str = "dev"  # shown by /health. A deploy sets the commit
     fake_model: bool = False  # scripted answers instead of a model, for tests and demos
     openrouter_api_key: str = field(default="", repr=False)
+    langfuse_public_key: str = ""  # without the two keys there are no traces
+    langfuse_secret_key: str = field(default="", repr=False)
+    langfuse_base_url: str = "https://cloud.langfuse.com"
 
     # In seconds. The defaults are the design's, so a server need not set them. Tests
     # use fractions of a second.
@@ -72,5 +75,9 @@ def load_settings(environment: Mapping[str, str] = os.environ) -> Settings:
         version=environment.get("APP_VERSION") or "dev",
         fake_model=environment.get("FAKE_MODEL") == "1",
         openrouter_api_key=environment.get("OPENROUTER_API_KEY") or "",
+        langfuse_public_key=environment.get("LANGFUSE_PUBLIC_KEY") or "",
+        langfuse_secret_key=environment.get("LANGFUSE_SECRET_KEY") or "",
+        langfuse_base_url=environment.get("LANGFUSE_BASE_URL")
+        or Settings.langfuse_base_url,
         **seconds,
     )

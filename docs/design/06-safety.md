@@ -51,7 +51,7 @@ One mistake stays possible without an attacker: the agent misreads a question as
 - Secrets live in `.env` on the server and in GitHub's secret store. Never in the repository. It starts private, but reviewers will see it with its full history.
 - Logs hold event IDs and order IDs, not phone numbers or message text.
 - The audit log and the agent's checkpoints hold customer text. The first needs a login, the second is not shown anywhere.
-- Langfuse and OpenRouter are outside services. The service uses only model providers that do not collect data. We never add the sender's phone number to the prompt, and traces hide phone numbers and addresses. Whatever customers write themselves, such as a new address, does reach the model. A real client must agree to that.
+- Langfuse and OpenRouter are outside services. The service uses only model providers that do not collect data. We never add the sender's phone number to the prompt, and traces hide phone numbers, and addresses where a pattern recognises them. Whatever customers write themselves, such as a new address, does reach the model. A real client must agree to that.
 - The data pack states that all names and numbers are invented, so it can be committed.
 
 ## Abuse of the live URL

@@ -142,6 +142,7 @@ src/support_agent/
     models.py             main model, fallback, cost, time limits
     fake_model.py         scripted model for tests, and for running without a key
     answer_checks.py      checks on the model's final answer
+    tracing.py            optional traces for Langfuse, and hiding personal data in them
     policy_suggester.py   suggests settings from a policy text
     prompts/              one file for each prompt version
   staff/

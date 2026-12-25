@@ -178,6 +178,7 @@ A new **kind** of rule, such as a cancellation fee, needs code. Until then its s
 Each run is one trace: model calls, tools, tokens, cost and time. It helps to compare models and to see why a case failed.
 
 - Sent in the background. If it is down, nothing changes for the customer.
-- Phone numbers and addresses are hidden before sending.
+- Phone numbers are hidden before sending, always. An address is hidden in a tool call, in our own replies, and where a pattern recognises it, such as "House 7, Road 11". **A place name alone gets through.** The data here is invented. A real client must agree to this or keep the text out of traces.
+- Of an error only its kind is sent, because Langfuse does not mask error texts.
 - Off when its keys are missing, so the project runs without it.
 - Cost, latency and audit data live in Postgres. Langfuse is never the source for a report.
