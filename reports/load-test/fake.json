@@ -1,0 +1,52 @@
+{
+  "model": "fake",
+  "when": "2026-12-25T20:37+06:00",
+  "requests": 50,
+  "events": 42,
+  "duplicates": 8,
+  "out_of_order": 5,
+  "codes": {
+    "200": 122,
+    "303": 1,
+    "409": 1
+  },
+  "events_stored": 42,
+  "events_answered": 42,
+  "first_answers": {
+    "done": 45,
+    "waiting": 5
+  },
+  "cancelled_twice": 0,
+  "orders_cancelled": 18,
+  "refunds": {
+    "paid": 9
+  },
+  "paid_orders": 9,
+  "paid_twice": [],
+  "paid_not_wanted": [],
+  "approvals": [
+    303,
+    409
+  ],
+  "second_was_told": true,
+  "webhook": {
+    "count": 50,
+    "median": 4.46,
+    "p95": 7.75,
+    "longest": 8.01
+  },
+  "pages": {
+    "count": 22,
+    "median": 0.02,
+    "p95": 0.04,
+    "longest": 0.05
+  },
+  "health": {
+    "count": 10,
+    "median": 0.01,
+    "p95": 0.01,
+    "longest": 0.01
+  },
+  "seconds_until_all_paid": 21.9,
+  "cost_usd": 0.0
+}
