@@ -76,7 +76,7 @@ def login(request: Request, token: Annotated[str, Form()]) -> Response:
         staff = _find(conn, token_hash)
     if staff is None:
         return page(request, "login.html", 401, message="This token is not valid.")
-    answer = RedirectResponse("/approvals", 303)
+    answer = RedirectResponse("/queue", 303)
     answer.set_cookie(
         COOKIE,
         # Signed, so nobody can write their own. It names the token and not the person:

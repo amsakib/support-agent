@@ -21,7 +21,7 @@ Phase 4 built a page for approvals and a page for handovers. [Phase 4b](../plan/
 ## Queue
 
 ```text
-6 customers need a person                             Brand [All my brands v]
+6 customers need a person                             [All my brands|Aurora|ByteKart|GreenLeaf]
 Needs you 6 | In progress 2 | All conversations
 
 Waiting   Brand     Customer  Needs                   Order      Last message

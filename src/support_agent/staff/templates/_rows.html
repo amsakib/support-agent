@@ -1,0 +1,41 @@
+{% if rows %}
+<table class="queue">
+  <thead>
+    <tr>
+      <th scope="col">{% if tab == "all" %}Wrote{% else %}Waiting{% endif %}</th>
+      <th scope="col">Brand</th>
+      <th scope="col">Customer</th>
+      <th scope="col">Needs</th>
+      <th scope="col">Order</th>
+      <th scope="col">Last message</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td><strong>{{ row.since | waited }}</strong></td>
+      <td>{{ row.customer.tenant | brand }}</td>
+      <th scope="row">
+        <a href="{% if row.needs and row.needs[0].look in ("decide", "alarm") %}/approvals{% else %}/handovers{% endif %}">…{{ row.customer.phone[-4:] }}</a>
+        <small>{{ row.latest.messages }} message{% if row.latest.messages != 1 %}s{% endif %}</small>
+      </th>
+      <td>
+        {% for need in row.needs %}
+        <div class="need"><span class="tag {{ need.look }}">{{ need.label }}</span>{% if need.detail %}<small>{{ need.detail | truncate(120) }}</small>{% endif %}</div>
+        {% else %}
+        <small>Nothing open</small>
+        {% endfor %}
+      </td>
+      <td>
+        {% for order in row.orders %}
+        <div>{{ order.order_id }}<small>{% if order.qty > 1 %}{{ order.qty }} × {% endif %}{{ order.item }}, {{ order.status or "status unknown" }}</small></div>
+        {% endfor %}
+      </td>
+      <td class="words">{{ row.latest.body | truncate(140) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">{% if tab == "needs" %}Nobody is waiting for you.{% elif tab == "progress" %}Nothing is in progress.{% else %}Nobody has written yet.{% endif %}</p>
+{% endif %}

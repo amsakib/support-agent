@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Log in{% endblock %}
+{% block main %} class="login"{% endblock %}
 {% block content %}
-<h1>Log in</h1>
-<form method="post" action="/login" class="card">
+<h1>Support agent</h1>
+<p>For the support teams of Aurora, ByteKart and GreenLeaf. The agent answers customers, and you decide what it may not decide alone.</p>
+<form method="post" action="/login">
   <label for="token">Your personal token</label>
   <input id="token" name="token" type="password" required autofocus autocomplete="current-password">
-  <button>Log in</button>
+  <button class="main">Log in</button>
 </form>
 {% endblock %}

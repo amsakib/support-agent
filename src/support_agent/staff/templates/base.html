@@ -8,18 +8,18 @@
   </head>
   <body>
     {% if staff %}
-    <header>
-      <nav>
-        <a href="/approvals">Approvals</a>
-        <a href="/handovers">Handovers</a>
+    <header class="site">
+      <strong>Support agent</strong>
+      <nav aria-label="Pages">
+        <a href="/queue"{% if here == "queue" %} aria-current="page"{% endif %}>Queue{% if needs %} {{ needs }}{% endif %}</a>
       </nav>
       <form method="post" action="/logout">
-        <span>{{ staff.name }} · {{ staff.tenants | map("brand") | join(", ") }}</span>
-        <button class="quiet">Log out</button>
+        <span>{{ staff.name }}</span>
+        <button>Log out</button>
       </form>
     </header>
     {% endif %}
-    <main>
+    <main{% block main %}{% endblock %}>
       {% if message %}<p class="message" role="alert">{{ message }}</p>{% endif %}
       {% block content %}{% endblock %}
     </main>

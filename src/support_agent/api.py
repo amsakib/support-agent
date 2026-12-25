@@ -33,7 +33,7 @@ from support_agent.messages.intake import (
     accept,
 )
 from support_agent.policies.store import policy_at
-from support_agent.staff import approvals, auth, handovers
+from support_agent.staff import approvals, auth, handovers, queue
 from support_agent.staff.pages import FOLDER as STAFF_FOLDER
 
 # FastAPI's default is 40. The load test sends 50 messages at once, and /health must
@@ -75,7 +75,7 @@ def create_app(settings: Settings, model: FallbackModel) -> FastAPI:
         return JSONResponse({"detail": problems}, status_code=422)
 
     if settings.session_secret:
-        for pages in (auth, approvals, handovers):
+        for pages in (auth, queue, approvals, handovers):
             app.include_router(pages.router)
         app.mount("/static", StaticFiles(directory=STAFF_FOLDER / "static"))
 

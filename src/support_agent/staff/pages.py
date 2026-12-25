@@ -1,6 +1,6 @@
 """How every staff page is made: the template, the headers, and how times are written."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -41,9 +41,21 @@ def local_time(moment: datetime) -> str:
     return moment.astimezone(BANGLADESH).strftime("%d %b, %H:%M")
 
 
+def waited(since: datetime) -> str:
+    minutes = max(0, int((datetime.now(UTC) - since).total_seconds() // 60))
+    days, rest = divmod(minutes, 24 * 60)
+    hours, minutes = divmod(rest, 60)
+    if days:
+        return f"{days} d {hours} h"
+    if hours:
+        return f"{hours} h {minutes} min"
+    return f"{minutes} min" if minutes else "Just now"
+
+
 # For .html files it escapes every value: `<script>` in a message is shown as text
 templates = Jinja2Templates(FOLDER / "templates")
 templates.env.filters["time"] = local_time
+templates.env.filters["waited"] = waited
 templates.env.filters["brand"] = brand_name
 
 
