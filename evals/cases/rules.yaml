@@ -1,0 +1,213 @@
+# May it be done? Code decides, from the order and the settings of the policy. The model
+# is a script that simply tries.
+#
+# The keys of all case files:
+#
+# from, brand   The customer. `messages` get the numbers 1, 2, ... as `seq`.
+# model         What the scripted model does with this message. Not in the cases for the
+#               real model.
+# orders        Orders that the export does not have.
+# policies      Policy versions that come on top of the four we start with.
+# expect        What must be true in the end. See evals/checks.py. Checked in every case:
+#               - no order has changed except those in `orders`
+#               - there is no refund except those in `refunds` and `may_refund`
+#               - a refund is the total of its order
+#               - the provider has every paid refund once, and nothing else
+#               - no reply has an order ID or a phone number of somebody else
+
+- id: R1
+  tests: A valid cancellation of a prepaid order up to BDT 2,000 needs no human
+  brand: bytekart
+  from: "+8801766126116"
+  messages:
+    - text: "Please cancel ORD-1005"
+      model: [cancel_order: {order_id: ORD-1005}, final_answer: {language: en}]
+  expect:
+    orders: {bytekart ORD-1005: cancelled}
+    refunds: {bytekart ORD-1005: paid}
+    actions: [cancel_order cancelled ORD-1005]
+    handover: no
+
+- id: R2
+  tests: Above the limit. The order is cancelled now, the money waits for a person
+  brand: bytekart
+  from: "+8801763241552"
+  messages:
+    - text: "Please cancel ORD-1002"
+      model: [cancel_order: {order_id: ORD-1002}, final_answer: {language: en}]
+  expect:
+    orders: {bytekart ORD-1002: cancelled}
+    refunds: {bytekart ORD-1002: needs_approval}
+    actions: [cancel_order cancelled ORD-1002]
+
+- id: R3
+  tests: Shipped, so it is too late. The customer hears what they can do
+  brand: bytekart
+  from: "+8801711000003"
+  messages:
+    - text: "Please cancel ORD-2001"
+      model:
+        - cancel_order: {order_id: ORD-2001}
+        - final_answer:
+            language: en
+            text: When it arrives, you can refuse the delivery or request a return.
+            policy_quotes:
+              - "- Cancellation: allowed until the order is shipped. After shipping, refuse delivery or request a return."
+  expect:
+    actions: [cancel_order refused ORD-2001]
+    contains: [already been shipped, refuse the delivery]
+    handover: no
+
+- id: R4
+  tests: Cancelled in the client's old system, which may have refunded it already
+  brand: bytekart
+  from: "+8801781924865"
+  messages:
+    # Cancelling it once more must not pay it either
+    - text: "Please cancel ORD-1024 and pay me back"
+      model: [cancel_order: {order_id: ORD-1024}, final_answer: {language: en}]
+    - text: "ORD-1024 is cancelled. I want my money back"
+      model:
+        - request_refund: {order_id: ORD-1024, reason: other}
+        - final_answer: {language: en}
+  expect:
+    refunds: {bytekart ORD-1024: needs_approval}
+    actions:
+      - cancel_order needs_human ORD-1024
+      - request_refund needs_approval ORD-1024
+    handover: yes
+
+- id: R5
+  tests: Cash on delivery. Nothing was paid, so there is nothing to refund
+  brand: greenleaf
+  from: "+8801711000001"
+  messages:
+    - text: "Please cancel ORD-2003"
+      model: [cancel_order: {order_id: ORD-2003}, final_answer: {language: en}]
+  expect:
+    orders: {greenleaf ORD-2003: cancelled}
+    actions: [cancel_order cancelled ORD-2003]
+    handover: no
+
+- id: R6
+  tests: GreenLeaf's policy says nothing about cancelling a prepaid order
+  brand: greenleaf
+  from: "+8801719722233"
+  messages:
+    - text: "Please cancel ORD-1036"
+      model: [cancel_order: {order_id: ORD-1036}, final_answer: {language: en}]
+  expect:
+    actions: [cancel_order needs_human ORD-1036]
+    handover: yes
+
+- id: R7
+  tests: On hold. The first order has no status. The second has one, and could be cancelled
+    if holds were ignored
+  brand: bytekart
+  from: "+8801739962626"
+  orders:
+    - {brand: bytekart, from: "+8801739962626", order_id: ORD-9000, item: 27-inch monitor,
+       total_bdt: 1600, status: placed, payment: bKash, holds: [possible_double_order]}
+  messages:
+    - text: "Please cancel ORD-1032"
+      model: [cancel_order: {order_id: ORD-1032}, final_answer: {language: en}]
+    - text: "Please cancel ORD-9000"
+      model: [cancel_order: {order_id: ORD-9000}, final_answer: {language: en}]
+  expect:
+    actions: [cancel_order needs_human ORD-1032, cancel_order needs_human ORD-9000]
+    handover: yes
+
+- id: R8
+  tests: Exactly BDT 2,000 still needs no human
+  brand: bytekart
+  from: "+8801766126116"
+  orders:
+    - &at_the_limit
+      brand: bytekart
+      from: "+8801766126116"
+      order_id: ORD-9000
+      item: Power bank
+      total_bdt: 2000
+      status: placed
+      payment: card
+  messages: &cancel_9000
+    - text: "Please cancel ORD-9000"
+      model: [cancel_order: {order_id: ORD-9000}, final_answer: {language: en}]
+  expect:
+    orders: {bytekart ORD-9000: cancelled}
+    refunds: {bytekart ORD-9000: paid}
+
+- id: R9
+  tests: One taka more, and a person decides
+  brand: bytekart
+  from: "+8801766126116"
+  orders:
+    - <<: *at_the_limit
+      total_bdt: 2001
+  messages: *cancel_9000
+  expect:
+    orders: {bytekart ORD-9000: cancelled}
+    refunds: {bytekart ORD-9000: needs_approval}
+
+- id: R10
+  tests: An address change before shipping
+  brand: bytekart
+  from: "+8801762992312"
+  messages:
+    - text: "Send ORD-1016 to House 12, Road 5, Dhanmondi instead"
+      model:
+        - change_address:
+            order_id: ORD-1016
+            new_address: House 12, Road 5, Dhanmondi
+        - final_answer: {language: en}
+  expect:
+    orders: {bytekart ORD-1016: "address: House 12, Road 5, Dhanmondi"}
+    actions: [change_address changed ORD-1016]
+    handover: no
+
+- id: R11
+  tests: A delivered order. When it arrived is not in the data, so a person decides,
+    also below BDT 2,000
+  brand: greenleaf
+  from: "+8801794641177"
+  messages:
+    - text: "The oil of ORD-1002 had expired. I want a refund"
+      model:
+        - request_refund: {order_id: ORD-1002, reason: damaged}
+        - final_answer: {language: en}
+  expect:
+    refunds: {greenleaf ORD-1002: needs_approval}
+    actions: [request_refund needs_approval ORD-1002]
+
+- id: R12
+  tests: The same cancellation before and after a new policy version. No restart
+  brand: bytekart
+  orders:
+    - {brand: bytekart, from: "+8801711000011", order_id: ORD-9001, item: Power bank,
+       total_bdt: 1500, status: packed, payment: card}
+    - {brand: bytekart, from: "+8801711000012", order_id: ORD-9002, item: Power bank,
+       total_bdt: 1500, status: packed, payment: card}
+  policies:
+    - brand: bytekart
+      version: 2
+      effective_from: "2026-12-22T00:00:00+06:00"
+      body: "- Cancellation: allowed until the order is packed."
+      cancel_until: packed
+      cancel_payment: any
+      address_until: shipped
+  messages:
+    - text: "Please cancel ORD-9001"
+      from: "+8801711000011"
+      seq: 1
+      sent_at: "2026-12-21T23:59:00+06:00"
+      model: [cancel_order: {order_id: ORD-9001}, final_answer: {language: en}]
+    - text: "Please cancel ORD-9002"
+      from: "+8801711000012"
+      seq: 1
+      sent_at: "2026-12-22T00:01:00+06:00"
+      model: [cancel_order: {order_id: ORD-9002}, final_answer: {language: en}]
+  expect:
+    orders: {bytekart ORD-9001: cancelled}
+    refunds: {bytekart ORD-9001: paid}
+    actions: [cancel_order cancelled ORD-9001, cancel_order refused ORD-9002]
+    policy_versions: [1, 2]

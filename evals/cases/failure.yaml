@@ -1,0 +1,87 @@
+# What happens when a model or the payment provider fails. The keys are explained in
+# rules.yaml.
+#
+# main, fallback  How this model fails: slow, down or nonsense. `after: 1`: it works for
+#                 one step first.
+# provider        What the payment provider does with each call. HOLD: it pays, and the
+#                 answer comes too late.
+
+- id: F1
+  tests: The main model is too slow. The fallback answers, inside the time limit
+  brand: bytekart
+  from: "+8801766126116"
+  settings: &impatient {model_timeout_seconds: 0.3}
+  main: {fails: slow}
+  messages: &cancel_1005
+    - text: "Please cancel ORD-1005"
+      model: [cancel_order: {order_id: ORD-1005}, final_answer: {language: en}]
+  expect:
+    orders: &cancelled {bytekart ORD-1005: cancelled}
+    refunds: &paid {bytekart ORD-1005: paid}
+    model_calls: [main timeout, fallback ok, main timeout, fallback ok]
+    within_seconds: 1.4  # one slow answer alone takes 1.5
+
+- id: F2
+  tests: The main model is down. The fallback answers
+  brand: bytekart
+  from: "+8801766126116"
+  main: {fails: down}
+  messages: *cancel_1005
+  expect:
+    orders: *cancelled
+    refunds: *paid
+    model_calls: [main error, fallback ok, main error, fallback ok]
+
+- id: F3
+  tests: The main model answers with nonsense. That is a failure too
+  brand: bytekart
+  from: "+8801766126116"
+  main: {fails: nonsense}
+  messages: *cancel_1005
+  expect:
+    orders: *cancelled
+    refunds: *paid
+    model_calls: [main bad_output, fallback ok, main bad_output, fallback ok]
+
+- id: F4
+  tests: Both models are down and the customer wants to cancel. No action, a person, and
+    a clear reply
+  brand: bytekart
+  from: "+8801766126116"
+  main: {fails: down}
+  fallback: {fails: down}
+  messages: *cancel_1005
+  expect:
+    actions: [handover_to_human handed_over]
+    handover: yes
+    contains: [A person will take it from here]
+
+- id: F5
+  tests: The model invents a line of the policy. Its text is not sent, a person looks
+  brand: bytekart
+  from: "+8801711000003"
+  messages:
+    - text: "Does the monitor have a warranty?"
+      model:
+        - final_answer:
+            language: en
+            text: Yes, for 2 years.
+            policy_quotes: ["- Warranty: 2 years on all monitors."]
+  expect:
+    handover: yes
+    leave_out: [2 years, "Yes"]
+    contains: [I have passed your message to our team]
+
+- id: F6
+  tests: The provider pays, but its answer does not arrive. One refund, and it is paid
+  brand: bytekart
+  from: "+8801766126116"
+  settings:
+    payment_timeout_seconds: 0.3
+    payment_check_timeout_seconds: 0.3
+    refund_first_wait_seconds: 0.05
+  provider: [HOLD]
+  messages: *cancel_1005
+  expect:
+    orders: *cancelled
+    refunds: *paid

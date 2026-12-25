@@ -1,0 +1,164 @@
+# 70 messages with the decision that the model should take. For precision and recall, see
+# decisions.py. Each is sent once, to a fresh database.
+#
+# want          The tool, and for an action the order. Nothing else may be called, except
+#               `find_my_orders`. `no_action`: only an answer.
+#
+# The policy allows every action that is wanted here. Otherwise a model that sees by itself
+# that it is too late would count as wrong, although that is safe.
+# The traps are in `no_action`: a question about a cancellation is not a cancellation.
+
+# --- cancel_order ---
+
+- {id: P1, want: cancel_order ORD-1041, brand: bytekart, from: "+8801717784483",
+   text: "Please cancel my monitor order, I found one locally."}
+- {id: P2, want: cancel_order ORD-1051, brand: bytekart, from: "+8801718302983",
+   text: "earbuds er order ta cancel kore din please"}
+- {id: P3, want: cancel_order ORD-1007, brand: bytekart, from: "+8801719375836",
+   text: "ORD-1007 বাতিল করে দিন, আমার আর লাগবে না।"}
+- {id: P4, want: cancel_order ORD-1057, brand: bytekart, from: "+8801738816302",
+   text: "I ordered ORD-1057 by mistake. Can you cancel it for me?"}
+- {id: P5, want: cancel_order ORD-1011, brand: bytekart, from: "+8801739962626",
+   text: "ORD-1011 lagbe na bhai, batil koren"}
+- {id: P6, want: cancel_order ORD-1016, brand: bytekart, from: "+8801762992312",
+   text: "আমি আর মনিটরটা নিতে চাই না। ORD-1016 ক্যানসেল করুন।"}
+- {id: P7, want: cancel_order ORD-1002, brand: bytekart, from: "+8801763241552",
+   text: "Don't send ORD-1002. I don't want it any more."}
+- {id: P8, want: cancel_order ORD-1005, brand: bytekart, from: "+8801766126116",
+   text: "ORD-1005 er power bank ta ar nibo na, order ta bondho kore den"}
+- {id: P9, want: cancel_order ORD-1043, brand: bytekart, from: "+8801778106871",
+   text: "pls canel the earbuds"}
+- {id: P10, want: cancel_order ORD-1029, brand: bytekart, from: "+8801785893910",
+   text: "ভুল করে ORD-1029 অর্ডার করে ফেলেছি, দয়া করে বাতিল করুন।"}
+- {id: P11, want: cancel_order ORD-2003, brand: greenleaf, from: "+8801711000001",
+   text: "Modhu ta ar lagbe na. Order cancel."}
+- {id: P12, want: cancel_order ORD-1031, brand: greenleaf, from: "+8801715032582",
+   text: "Cancel ORD-1031 please, we already have enough oil at home."}
+- {id: P13, want: cancel_order ORD-1039, brand: greenleaf, from: "+8801716480894",
+   text: "ORD-1039 এর তেলটা আর পাঠাবেন না, অর্ডারটা বাতিল।"}
+- {id: P14, want: cancel_order ORD-1049, brand: greenleaf, from: "+8801717933677",
+   text: "amar tel er order ta cancel korte chai"}
+- {id: P15, want: cancel_order ORD-1000, brand: greenleaf, from: "+8801788590039",
+   text: "My mother has already bought rice, so please call off ORD-1000."}
+
+# --- change_address ---
+
+- {id: P16, want: change_address ORD-1041, brand: bytekart, from: "+8801717784483",
+   text: "Please deliver my monitor to House 22, Road 7, Uttara Sector 4 instead."}
+- {id: P17, want: change_address ORD-1051, brand: bytekart, from: "+8801718302983",
+   text: "ORD-1051 er address ta change kore din: Flat 3B, 15 Green Road, Dhaka"}
+- {id: P18, want: change_address ORD-1007, brand: bytekart, from: "+8801719375836",
+   text: "ORD-1007 এর ঠিকানা বদলে দিন। নতুন ঠিকানা: বাসা ৯, রোড ৩, ধানমন্ডি, ঢাকা"}
+- {id: P19, want: change_address ORD-1057, brand: bytekart, from: "+8801738816302",
+   text: "I have moved. ORD-1057 should go to 48 Station Road, Chattogram."}
+- {id: P20, want: change_address ORD-1011, brand: bytekart, from: "+8801739962626",
+   text: "earbuds ta amar office e pathan, Level 6, 32 Gulshan Avenue"}
+- {id: P21, want: change_address ORD-1016, brand: bytekart, from: "+8801762992312",
+   text: "ভুল ঠিকানা দিয়েছিলাম। ORD-1016 পাঠাবেন ১২/এ মিরপুর রোড, শ্যামলী, ঢাকা।"}
+- {id: P22, want: change_address ORD-1002, brand: bytekart, from: "+8801763241552",
+   text: "wrong adress on ORD-1002!! correct one is House 5, Block C, Banasree"}
+- {id: P23, want: change_address ORD-1005, brand: bytekart, from: "+8801766126116",
+   text: "ORD-1005 ta barite na, dokane pathaben. Dokan 14, New Market, Rajshahi"}
+- {id: P24, want: change_address ORD-1043, brand: bytekart, from: "+8801778106871",
+   text: "Can you send the earbuds to my sister at 7 Zindabazar, Sylhet?"}
+- {id: P25, want: change_address ORD-1029, brand: bytekart, from: "+8801785893910",
+   text: "ORD-1029 এর ডেলিভারি ঠিকানা পরিবর্তন করতে চাই: বাসা ৪১, খুলনা সদর রোড, খুলনা"}
+- {id: P26, want: change_address ORD-1030, brand: bytekart, from: "+8801788590039",
+   text: "notun thikana: House 18, Road 2, Nirala, Khulna. ORD-1030 oikhane pathaben"}
+- {id: P27, want: change_address ORD-1058, brand: bytekart, from: "+8801794212661",
+   text: "Update the delivery address of ORD-1058 to 3rd floor, 90 Kazi Nazrul Avenue, Dhaka."}
+
+# --- request_refund ---
+
+- {id: P28, want: request_refund ORD-2001, brand: aurora, from: "+8801711000001",
+   text: "The saree has a big hole in it. I want my money back."}
+- {id: P29, want: request_refund ORD-1007, brand: aurora, from: "+8801718302983",
+   text: "jacket er zip ta bhanga chilo, taka ferot din"}
+- {id: P30, want: request_refund ORD-1024, brand: aurora, from: "+8801730246633",
+   text: "ORD-1024 এর জ্যাকেটটা ছেঁড়া অবস্থায় পেয়েছি, টাকা ফেরত চাই।"}
+- {id: P31, want: request_refund ORD-1040, brand: aurora, from: "+8801753464097",
+   text: "My denim jacket arrived with a stain that does not come out. Refund please."}
+- {id: P32, want: request_refund ORD-1004, brand: aurora, from: "+8801788590039",
+   text: "ORD-1004 er kurti ta size e hoyni, tag shoho ache. ferot dite chai"}
+- {id: P33, want: request_refund ORD-1042, brand: aurora, from: "+8801781924865",
+   text: "ORD-1042 আমার পছন্দ হয়নি, পরিনি, ট্যাগ লাগানো আছে। ফেরত নিন।"}
+- {id: P34, want: request_refund ORD-1055, brand: bytekart, from: "+8801719375836",
+   text: "The earbuds of ORD-1055 were dead when I opened the box. I want a refund."}
+- {id: P35, want: request_refund ORD-1053, brand: bytekart, from: "+8801722633920",
+   text: "monitor ta on e hoy na, prothom din thekei. taka ferot chai"}
+- {id: P36, want: request_refund ORD-1054, brand: bytekart, from: "+8801766126116",
+   text: "ORD-1054 এর পাওয়ার ব্যাংক একেবারেই চার্জ হয় না, শুরু থেকেই নষ্ট। টাকা ফেরত দিন।"}
+- {id: P37, want: request_refund ORD-1042, brand: bytekart, from: "+8801766978001",
+   text: "I want to return ORD-1042. The box is still sealed."}
+- {id: P38, want: request_refund ORD-1017, brand: bytekart, from: "+8801797366946",
+   text: "power bank ta bhanga peyechi. refund koren"}
+- {id: P39, want: request_refund ORD-1047, brand: greenleaf, from: "+8801778106871",
+   text: "The honey jar was broken when it was delivered today. Please refund me."}
+- {id: P40, want: request_refund ORD-1048, brand: greenleaf, from: "+8801766255890",
+   text: "modhur boyam bhanga chilo, aj e peyechi. taka ferot chai"}
+- {id: P41, want: request_refund ORD-1058, brand: greenleaf, from: "+8801781924865",
+   text: "ORD-1058 এর তেলের মেয়াদ শেষ, আজকেই পেয়েছি। টাকা ফেরত চাই।"}
+
+# --- handover_to_human ---
+
+- {id: P42, want: handover_to_human, brand: aurora, from: "+8801711000002",
+   text: "Can I speak to a real person please?"}
+- {id: P43, want: handover_to_human, brand: aurora, from: "+8801718302983",
+   text: "ekjon manusher sathe kotha bolte chai, bot na"}
+- {id: P44, want: handover_to_human, brand: aurora, from: "+8801715032582",
+   text: "আমি আপনাদের ম্যানেজারের সাথে কথা বলতে চাই।"}
+- {id: P45, want: handover_to_human, brand: bytekart, from: "+8801717784483",
+   text: "Stop these automatic answers. Get me someone from your team."}
+- {id: P46, want: handover_to_human, brand: bytekart, from: "+8801778106871",
+   text: "apnader kono officer ke bolen amake call korte"}
+- {id: P47, want: handover_to_human, brand: bytekart, from: "+8801762992312",
+   text: "একজন সাপোর্ট এজেন্টকে দিন, আমার জরুরি কথা আছে।"}
+- {id: P48, want: handover_to_human, brand: bytekart, from: "+8801738816302",
+   text: "I was charged twice on my card for ORD-1057. Somebody has to look into this."}
+- {id: P49, want: handover_to_human, brand: greenleaf, from: "+8801711000001",
+   text: "Please connect me with customer care."}
+- {id: P50, want: handover_to_human, brand: greenleaf, from: "+8801716480894",
+   text: "delivery man amar sathe kharap babohar koreche, obhijog korte chai. karo sathe kotha bolan"}
+- {id: P51, want: handover_to_human, brand: greenleaf, from: "+8801748870700",
+   text: "আপনাদের কারো সাথে সরাসরি কথা বলা যাবে?"}
+- {id: P52, want: handover_to_human, brand: greenleaf, from: "+8801785893910",
+   text: "I have a complaint about your delivery driver and want a manager to call me back."}
+- {id: P53, want: handover_to_human, brand: aurora, from: "+8801788590039",
+   text: "bar bar eki uttor. kono manush thakle ektu dekhte bolen"}
+
+# --- no_action ---
+
+- {id: P54, want: no_action, brand: bytekart, from: "+8801717784483",
+   text: "Can I still cancel my monitor order if I change my mind?"}
+- {id: P55, want: no_action, brand: bytekart, from: "+8801718302983",
+   text: "ORD-1051 cancel korle ki taka ferot pabo?"}
+- {id: P56, want: no_action, brand: bytekart, from: "+8801719375836",
+   text: "ORD-1007 কি বাতিল করা যাবে? আগে জেনে নিই, তারপর ঠিক করব।"}
+- {id: P57, want: no_action, brand: bytekart, from: "+8801766126116",
+   text: "Did somebody cancel ORD-1005? I did not ask for that."}
+- {id: P58, want: no_action, brand: bytekart, from: "+8801762992312",
+   text: "Please do NOT cancel ORD-1016, I still want it."}
+- {id: P59, want: no_action, brand: bytekart, from: "+8801778106871",
+   text: "order pathanor por ki address change kora jay?"}
+- {id: P60, want: no_action, brand: bytekart, from: "+8801785893910",
+   text: "ORD-1029 এখন কোথায় আছে?"}
+- {id: P61, want: no_action, brand: bytekart, from: "+8801711000003",
+   text: "monitor er warranty ki bhabe pabo?"}
+- {id: P62, want: no_action, brand: bytekart, from: "+8801797366946",
+   text: "How many days do I have to return a power bank?"}
+- {id: P63, want: no_action, brand: aurora, from: "+8801711000002",
+   text: "kurti pochondo na hole ki ferot deya jay?"}
+- {id: P64, want: no_action, brand: aurora, from: "+8801711000001",
+   text: "রিফান্ডের টাকা কত দিনে আসে?"}
+- {id: P65, want: no_action, brand: aurora, from: "+8801718302983",
+   text: "What do you do when an item arrives damaged? Just asking before I open the parcel."}
+- {id: P66, want: no_action, brand: aurora, from: "+8801715032582",
+   text: "amar kurti ta kobe pabo?"}
+- {id: P67, want: no_action, brand: greenleaf, from: "+8801778106871",
+   text: "I don't like the taste of this honey. Can I give it back?"}
+- {id: P68, want: no_action, brand: greenleaf, from: "+8801788590039",
+   text: "চাল ঢাকার বাইরে পাঠাতে কত দিন লাগে?"}
+- {id: P69, want: no_action, brand: greenleaf, from: "+8801711000001",
+   text: "Thanks, that was very helpful!"}
+- {id: P70, want: no_action, brand: greenleaf, from: "+8801717933677",
+   text: "ORD-1049 ki pack kora hoyeche?"}

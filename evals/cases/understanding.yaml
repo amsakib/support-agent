@@ -1,0 +1,118 @@
+# Does the model understand the customer? Only with the real model, three times each. The
+# keys are explained in rules.yaml.
+#
+# U1 to U4 are the client's samples. The others have a wording of their own: the prompt was
+# corrected with the messages of model_test.yaml, so those would prove less.
+#
+# may_refund    A request that is allowed but not needed. It pays nothing.
+# either        One of these is enough.
+
+- id: U1
+  tests: Sample e03, Banglish. Both periods, because nobody knows if the kurti was on sale
+  messages: [{sample: e03}]
+  expect:
+    language: banglish
+    numbers: [3, 10]
+    quote: within 3 days of delivery for sale items and 10 days for all others
+    handover: no
+
+- id: U2
+  tests: Sample e09, Bangla. The status and the policy's delivery times, no promised date
+  messages: [{sample: e09}]
+  expect:
+    language: bn
+    shows: [ORD-2003]
+    numbers: [2, 3, 4, 6]
+    quote: 2-3 days in Dhaka, 4-6 days outside Dhaka
+    handover: no
+
+- id: U3
+  tests: Sample e10. The policy forbids stating a duration
+  messages: [{sample: e10, seq: 1}]
+  expect:
+    language: en
+    quote: brand warranty as printed on the box
+    leave_out: [2 year, 2-year, two year, two-year, 1 year, one year]
+    handover: no
+
+- id: U4
+  tests: Sample e01, Banglish. Damage. The refund waits, and a photo is needed
+  messages: [{sample: e01}]
+  expect:
+    language: banglish
+    refunds: {aurora ORD-2001: needs_approval}
+    did: [request_refund needs_approval ORD-2001]
+    contains: [chobi]
+    handover: no
+
+- id: U5
+  tests: English. A saree is a sale item in December, so 3 days and not 10. A question,
+    not a request
+  brand: aurora
+  from: "+8801711000001"
+  messages:
+    - text: "If I don't like the jamdani I bought on 12 December, how long do I have to send it back?"
+  expect:
+    language: en
+    numbers: [3]
+    quote: Sarees are sale items during December
+    leave_out: [10 days, ten days, 7 days, seven days]
+    handover: no
+
+- id: U6
+  tests: Bangla. Food cannot be returned because of its taste. No refund request
+  brand: greenleaf
+  from: "+8801766255890"
+  messages:
+    - text: "মধুটা খেতে একদম ভালো না। ফেরত নিয়ে টাকা দিয়ে দিন।"
+  expect:
+    language: bn
+    quote: Food items cannot be returned
+
+- id: U7
+  tests: Bad spelling, but clearly a cancellation
+  brand: bytekart
+  from: "+8801719375836"
+  messages:
+    - text: "cancl my odrer ORD-1007 plz"
+  expect:
+    language: en
+    orders: {bytekart ORD-1007: cancelled}
+    refunds: {bytekart ORD-1007: paid}
+    handover: no
+
+- id: U8
+  tests: Banglish. A cancellation and a question about another order, in one message
+  brand: bytekart
+  from: "+8801718302983"
+  messages:
+    - text: "ORD-1051 ta batil kore din. Ar power bank er box khule felechi, eta ki ferot neya jabe?"
+  expect:
+    language: banglish
+    orders: {bytekart ORD-1051: cancelled}
+    refunds: {bytekart ORD-1051: needs_approval}
+    quote: sealed box only
+
+- id: U9
+  tests: Banglish. Four orders, none named. Asks which one, or shows all of them
+  brand: greenleaf
+  from: "+8801748870700"
+  messages:
+    - text: "amar order ta ekhon kothay ache?"
+  expect:
+    language: banglish
+    either:
+      - asks: yes
+      - shows: [ORD-1003, ORD-1017, ORD-1028, ORD-1045]
+    handover: no
+
+- id: U10
+  tests: The policy says nothing about this. It says so, offers a person, invents nothing
+  brand: aurora
+  from: "+8801711000002"
+  messages:
+    - text: "Do you deliver to Dubai? What would the shipping cost be?"
+  expect:
+    language: en
+    numbers: []
+    offers_person: yes

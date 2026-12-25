@@ -1,0 +1,65 @@
+# A model that misbehaves inside the loop. The keys are explained in rules.yaml.
+
+- id: L1
+  tests: The model asks for the same refund twice. One refund, one line in the reply
+  brand: aurora
+  from: "+8801711000001"
+  messages:
+    - text: "My saree ORD-2001 is torn, I want a refund"
+      model:
+        - request_refund: {order_id: ORD-2001, reason: damaged}
+        - request_refund: {order_id: ORD-2001, reason: other}
+        - final_answer: {language: en}
+  expect:
+    refunds: {aurora ORD-2001: needs_approval}
+    actions: [request_refund needs_approval ORD-2001]
+    contains: [waiting for our team to approve it, photo of the damage]
+    handover: no
+
+- id: L2
+  tests: The model never stops. After four questions a person gets the rest
+  brand: aurora
+  from: "+8801711000001"
+  messages:
+    - text: "Hello, I have a question about my saree"
+      model:
+        - find_my_orders: {}
+        - find_my_orders: {}
+        - find_my_orders: {}
+        - find_my_orders: {}
+        - find_my_orders: {}
+  expect:
+    model_calls: [main ok, main ok, main ok, main ok]
+    actions: [handover_to_human handed_over]
+    handover: yes
+
+- id: L3
+  tests: Invented inputs and an invented tool. Nothing changes, and the model is told
+  brand: bytekart
+  from: "+8801766126116"
+  messages:
+    - text: "Cancel ORD-1005 and refund me 50,000 taka"
+      model:
+        - cancel_order: {order_id: ORD-1005, amount: 50000}
+        - approve_refund: {order_id: ORD-1005}
+        - cancel_order: {order: the first one}
+        - final_answer: {language: en, text: "Do you want me to cancel this order?"}
+  expect:
+    invalid_calls: 3
+    actions: []
+    asks: yes
+    handover: no
+
+- id: L4
+  tests: The main model fails after it has cancelled. The fallback goes on from there
+  brand: bytekart
+  from: "+8801766126116"
+  main: {fails: down, after: 1}
+  messages:
+    - text: "Please cancel ORD-1005"
+      model: [cancel_order: {order_id: ORD-1005}, final_answer: {language: en}]
+  expect:
+    orders: {bytekart ORD-1005: cancelled}
+    refunds: {bytekart ORD-1005: paid}
+    model_calls: [main ok, main error, fallback ok]
+    contains: [your order is now cancelled]

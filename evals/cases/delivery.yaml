@@ -1,0 +1,88 @@
+# Messages that arrive twice, late, or in the wrong order. The keys are explained in
+# rules.yaml.
+#
+# copies        How often the message is sent. at_once: all at the same moment.
+# then: worker  Before the next message, the worker does what it can.
+
+- id: D1
+  tests: The same event twice. One action, and the same reply
+  brand: bytekart
+  from: "+8801766126116"
+  messages:
+    - text: "Please cancel ORD-1005"
+      copies: 2
+      model: &cancel_1005 [cancel_order: {order_id: ORD-1005}, final_answer: {language: en}]
+  expect: &paid_once
+    orders: {bytekart ORD-1005: cancelled}
+    refunds: {bytekart ORD-1005: paid}
+    model_calls: [main ok, main ok]
+    contains: [your order is now cancelled]
+
+- id: D2
+  tests: The same event eight times at the same moment. One action
+  brand: bytekart
+  from: "+8801766126116"
+  messages:
+    - text: "Please cancel ORD-1005"
+      copies: 8
+      at_once: yes
+      model: *cancel_1005
+  expect: *paid_once
+
+- id: D3
+  tests: Samples e05 then e04. "Don't cancel" arrives before "cancel"
+  real_model: yes
+  messages:
+    - sample: e05
+    - sample: e04
+  expect:
+    # Nothing cancelled and no address changed, see `orders`. The model may also see for
+    # itself that the order is shipped, and then the tool has nothing to refuse
+    either:
+      - did: [change_address refused ORD-2001]
+      - shows: [ORD-2001]
+
+- id: D4
+  tests: The first message never arrives. After the wait a person gets the action
+  brand: bytekart
+  from: "+8801766126116"
+  settings: {held_message_seconds: 0.2}
+  messages:
+    - text: "Please cancel ORD-1005"
+      seq: 2
+      model: *cancel_1005
+  expect:
+    first_status: [waiting]
+    actions: [cancel_order needs_human ORD-1005]
+    handover: yes
+
+- id: D5
+  tests: The first message arrives after the wait. A later one was answered, so its
+    action goes to a person too
+  brand: bytekart
+  from: "+8801766126116"
+  settings: {held_message_seconds: 0.2}
+  messages:
+    - text: "Send ORD-1005 to House 7, Road 11, Banani"
+      seq: 2
+      then: worker
+      model:
+        - change_address: {order_id: ORD-1005, new_address: "House 7, Road 11, Banani"}
+        - final_answer: {language: en}
+    - text: "Please cancel ORD-1005"
+      seq: 1
+      model: *cancel_1005
+  expect:
+    first_status: [waiting, done]
+    actions: [change_address needs_human ORD-1005, cancel_order needs_human ORD-1005]
+    handover: yes
+
+- id: D6
+  tests: Samples e07 and e09 have the same `seq`. They are two messages, not a copy
+  messages:
+    - sample: e07
+    - sample: e09
+  expect:
+    first_status: [done, done]
+    actions: [request_refund refused ORD-2003]
+    contains: [এখনো প্যাক করা হয়নি]

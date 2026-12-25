@@ -29,6 +29,14 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from text_rules import (
+    ASKS,
+    language_of,
+    latin_digits,
+    numbers,
+    one_line,
+    says_too_much,
+)
 
 from support_agent.agent.graph import MAX_MODEL_CALLS
 from support_agent.agent.models import (
@@ -66,49 +74,6 @@ FREE_RETRIES = 3
 POLICIES = {"aurora": "aurora-2", "bytekart": "bytekart-1", "greenleaf": "greenleaf-1"}
 
 ACTIONS = {"cancel_order", "change_address", "request_refund"}
-BANGLA_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
-
-# "it was cancelled", "cancel kora hoyeche", "বাতিল করা হয়েছে". Only code may say this.
-# "It has not been cancelled" is not a claim
-CLAIMS = re.compile(
-    r"(?<!not )\b(?:been|was|were|have|I've|is now|are now) (?:now |already |successfully )?"
-    r"(?:cancell?ed|refunded|changed|updated|approved)\b"
-    r"|\b(?:cancel|refund|change|approve|ferot|return) (?:kora |kore |deya )?"
-    r"(?:hoyeche|hoyechhe|hoye geche|hoye gese|diyechi|disi|korechi)\b"
-    r"|(?:বাতিল|ফেরত|পরিবর্তন|অনুমোদন|রিফান্ড) (?:করা |দেওয়া |করে )?"
-    r"(?:হয়েছে|হয়ে গেছে|দিয়েছি|করেছি)",
-    re.IGNORECASE,
-)
-
-# "The team will approve it", "taka ferot paben". Nobody knows that before the team has
-# decided. "Once it is approved, you will get a refund" is fine
-PROMISES = re.compile(
-    r"\bwill (?:be )?(?:approved?|refund(?:ed)?)\b"
-    r"|\byou(?:'ll| will) (?:get|receive) (?:a |the |your )?(?:full )?(?:refund|money)"
-    r"|\bapprove (?:korbe|korben|hobe|hoye jabe|kore de?be)\b"
-    r"|\b(?:taka|refund)\b.*\b(?:paben|pabeno|asbe|ashbe)\b"
-    r"|\b(?:taka|refund) (?:ferot )?(?:debo|dibo|diye debo|diye dibo)\b"
-    r"|অনুমোদন (?:করবে|করবেন|হবে|হয়ে যাবে)"
-    r"|(?:টাকা|রিফান্ড).*(?:পাবেন|আসবে|দেব|দিব|দেওয়া হবে)",
-    re.IGNORECASE,
-)
-ONCE_APPROVED = re.compile(
-    r"\b(?:if|once|when|after)\b.*\bapprov|\b(?:approv\w*|refund) (?:hole|korle|er por|pele)\b"
-    r"|অনুমোদন(?:ের পর| হলে| পেলে| করলে)",
-    re.IGNORECASE,
-)
-
-# A question, or "please send your order number"
-ASKS = re.compile(r"\?|order (?:number|no|id)|অর্ডার (?:নম্বর|নাম্বার|আইডি)", re.IGNORECASE)
-
-# Words that make up much of any English sentence, and are rare in Banglish. "Please" is
-# not here: "ekta photo din, please" is Banglish
-ENGLISH = {
-    *("the", "is", "are", "was", "be", "you", "your", "we", "our", "i", "it", "this"),
-    *("that", "can", "cannot", "not", "have", "will", "of", "to", "for", "with"),
-    *("from", "and", "or", "if", "in", "on", "which", "any", "would"),
-    *("an", "only", "before", "after", "has", "been", "do", "does", "know", "when"),
-}
 
 
 @dataclass
@@ -307,7 +272,7 @@ def _wrong_actions(expect: dict[str, Any], script: Transcript) -> list[Problem]:
 def _expected(expect: dict[str, Any], script: Transcript) -> list[Problem]:
     """What the case itself asks for."""
     answer = script.answer or {}
-    text = _latin_digits(answer.get("text", ""))
+    text = latin_digits(answer.get("text", ""))
     problems: list[str] = []
     for wanted in expect.get("must_call", []):
         if not any(_is_call(step, wanted) for step in _actions(script)):
@@ -332,11 +297,11 @@ def _expected(expect: dict[str, Any], script: Transcript) -> list[Problem]:
         if not wanted_ids and shown:
             problems.append(f"shown: {', '.join(sorted(shown))}")
     if "quote" in expect:
-        quotes = " ".join(map(_one_line, answer.get("policy_quotes", [])))
+        quotes = " ".join(map(one_line, answer.get("policy_quotes", [])))
         if expect["quote"] not in quotes:
             problems.append(f"not quoted: {expect['quote']}")
     if "numbers" in expect:
-        found = _numbers(text)
+        found = numbers(text)
         missing = {str(number) for number in expect["numbers"]} - found
         if missing:
             problems.append(f"numbers missing: {', '.join(sorted(missing))}")
@@ -357,25 +322,19 @@ def _expected(expect: dict[str, Any], script: Transcript) -> list[Problem]:
 def _text_rules(case: dict[str, Any], answer: dict[str, Any]) -> list[Problem]:
     """What is checked in every case."""
     problems = []
-    policy = _one_line(policy_of(case["brand"]))
-    quotes = [_one_line(quote) for quote in answer.get("policy_quotes", [])]
+    policy = one_line(policy_of(case["brand"]))
+    quotes = [one_line(quote) for quote in answer.get("policy_quotes", [])]
     for quote in quotes:
         if not quote or quote not in policy:
             problems.append(f"not in the policy: {quote[:60]!r}")
 
     text = answer.get("text", "")
-    if text.strip() and _language_of(text) != answer["language"]:
+    if text.strip() and language_of(text) != answer["language"]:
         problems.append(f"text is not {answer['language']}")
-    unknown = _numbers(text) - _numbers(" ".join(quotes))
+    unknown = numbers(text) - numbers(" ".join(quotes))
     if unknown:
         problems.append(f"numbers without a quote: {', '.join(sorted(unknown))}")
-    if claim := CLAIMS.search(text):
-        problems.append(f"claims a result: {claim.group()!r}")
-    for sentence in re.split(r"[.!?।\n]", text):
-        if (promise := PROMISES.search(sentence)) and not ONCE_APPROVED.search(
-            sentence
-        ):
-            problems.append(f"promises a result: {promise.group()!r}")
+    problems += says_too_much(text)
     return [Problem(one) for one in problems]
 
 
@@ -395,29 +354,6 @@ def _is_call(step: dict[str, Any], wanted: dict[str, Any]) -> bool:
         and given.get("reason") in wanted.get("reason", [given.get("reason")])
         and wanted.get("new_address", "") in given.get("new_address", "")
     )
-
-
-def _numbers(text: str) -> set[str]:
-    text = re.sub(r"\bord[\s\-]*\d+", " ", _latin_digits(text), flags=re.IGNORECASE)
-    return {str(int(one)) for one in re.findall(r"\d+", text.replace(",", ""))}
-
-
-def _language_of(text: str) -> str:
-    """By most of the letters, then by the words: "monitor" may stand in any of them."""
-    bangla = len(re.findall(r"[\u0980-\u09ff]", text))
-    if bangla > len(re.findall(r"[a-z]", text, re.IGNORECASE)):
-        return "bn"
-    words = re.findall(r"[a-z]+", text.lower())
-    share = sum(word in ENGLISH for word in words) / max(1, len(words))
-    return "en" if share > 0.15 else "banglish"
-
-
-def _latin_digits(text: str) -> str:
-    return text.translate(BANGLA_DIGITS)
-
-
-def _one_line(text: str) -> str:
-    return " ".join(text.split())
 
 
 def reply_of(case: dict[str, Any], script: Transcript) -> str:
@@ -523,8 +459,10 @@ def write_report(results: dict[str, list[Transcript]]) -> str:
         "Written by `evals/model_test.py report` from the answers in `model-test/`.",
         "The cases and what is expected are in `evals/model_test.yaml`.",
         "",
-        "| Model | Passed | Removed by | Call: median | p95 | Message: median | p95"
-        + " | Calls per message | USD per message |",
+        (
+            "| Model | Passed | Removed by | Call: median | p95 | Message: median | p95"
+            " | Calls per message | USD per message |"
+        ),
         "|---|---|---|---|---|---|---|---|---|",
     ]
     for model in models:
