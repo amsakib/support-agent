@@ -1,0 +1,6 @@
+{% macro facts(order) -%}
+{{ order.item }}{% if order.qty > 1 %} × {{ order.qty }}{% endif %}
+· {{ order.payment or "payment unknown" }}
+· {{ order.status or "status unknown" }}
+· {% if order.order_date %}ordered {{ order.order_date.strftime("%d %b %Y") }}{% else %}order date unknown{% endif %}
+{%- endmacro %}

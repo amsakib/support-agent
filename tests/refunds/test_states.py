@@ -300,6 +300,12 @@ def test_settling_needs_a_note(conn: psycopg.Connection, waiting: Refund) -> Non
     assert len(audit_rows(conn)) == 1
 
 
+def test_rejecting_needs_a_reason(conn: psycopg.Connection, waiting: Refund) -> None:
+    refused = states.reject(conn, waiting.id, by="Karim", tenants=AURORA, reason=" ")
+    assert refused.result == Result.NOTE_REQUIRED
+    assert refused.refund == waiting
+
+
 def test_a_settled_refund_is_final(conn: psycopg.Connection, waiting: Refund) -> None:
     approve(conn, waiting, by="Karim")
     set_state(conn, waiting, State.UNRESOLVED)

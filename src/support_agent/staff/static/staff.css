@@ -99,3 +99,5 @@ button {
 button.main { background: var(--accent); border-color: var(--accent); color: #fff; }
 button.quiet { border-color: var(--line); font-weight: 400; }
 :focus-visible { outline: 3px solid #1d6fd1; outline-offset: 2px; }
+
+.reply { margin: 0.25rem 0 0.25rem 0.95rem; white-space: pre-wrap; overflow-wrap: anywhere; }

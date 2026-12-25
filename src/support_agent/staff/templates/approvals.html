@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% from "_order.html" import facts %}
+{% block title %}Approvals{% endblock %}
+
+{% macro card_top(card) %}
+<div class="top">
+  <h3>{{ card.refund.tenant | brand }} · {{ card.refund.order_id }}</h3>
+  <span class="amount">BDT {{ "{:,}".format(card.refund.amount_bdt) }}</span>
+</div>
+<p class="muted">{{ facts(card.order) }}</p>
+<p class="muted">Customer {{ card.order.phone }}</p>
+<h4>Customer says (not verified)</h4>
+{% for message in card.messages %}
+<p class="muted">{{ message.sent_at | time }}</p>
+<blockquote>{{ message.body }}</blockquote>
+{% endfor %}
+{% endmacro %}
+
+{% macro reasons(card) %}
+<ul>{% for reason in card.why %}<li>{{ reason }}</li>{% endfor %}</ul>
+<details open>
+  <summary>Policy version {{ card.refund.policy_version }}</summary>
+  <pre>{{ card.policy }}</pre>
+</details>
+{% endmacro %}
+
+{% block content %}
+<h1>Approvals</h1>
+
+<h2>Waiting for you ({{ waiting | length }})</h2>
+{% for card in waiting %}
+{% set url = "/refunds/%d" % card.refund.id %}
+<section class="card">
+  {{ card_top(card) }}
+  <h4>Why you are seeing this</h4>
+  {{ reasons(card) }}
+  <div class="actions">
+    <form method="post" action="{{ url }}/approve">
+      {% if card.refund.photo_required %}
+      <label><input type="checkbox" name="photo" value="true" required> I have seen the photo</label>
+      {% endif %}
+      <button class="main">Approve BDT {{ "{:,}".format(card.refund.amount_bdt) }}</button>
+    </form>
+    <form method="post" action="{{ url }}/reject">
+      <input type="text" name="note" required maxlength="1000" placeholder="Reason" aria-label="Reason for rejecting {{ card.refund.order_id }}">
+      <button>Reject</button>
+    </form>
+  </div>
+</section>
+{% else %}
+<p class="muted">Nothing is waiting.</p>
+{% endfor %}
+
+{% if unresolved %}
+<h2>Unresolved ({{ unresolved | length }})</h2>
+<p class="muted">Approved, but the payment did not finish. The provider may have paid or not.</p>
+{% for card in unresolved %}
+{% set url = "/refunds/%d" % card.refund.id %}
+<section class="card">
+  {{ card_top(card) }}
+  <h4>What went wrong</h4>
+  <p>{{ card.problem }}</p>
+  <div class="scroll">
+    <table>
+      <tr><th>Attempt</th><th>Started</th><th>Ended</th><th>Outcome</th></tr>
+      {% for attempt in card.attempts %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ attempt.started_at | time }}</td>
+        <td>{% if attempt.finished_at %}{{ attempt.finished_at | time }}{% endif %}</td>
+        <td>{{ attempt.outcome | replace("_", " ") }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="actions">
+    <form method="post" action="{{ url }}/recheck">
+      <button class="main">Check again</button>
+      <span class="muted">Asks the provider first. Sends only if it has no payment.</span>
+    </form>
+    <form method="post" action="{{ url }}/settle">
+      <input type="text" name="note" required maxlength="1000" placeholder="What you did" aria-label="What you did for {{ card.refund.order_id }}">
+      <button>Settled by hand</button>
+      <span class="muted">This sends no money and is final.</span>
+    </form>
+  </div>
+</section>
+{% endfor %}
+{% endif %}
+
+<h2>Recently decided</h2>
+{% if decided %}
+<div class="scroll">
+  <table>
+    <tr><th>Order</th><th>Amount</th><th>State</th><th>Decided by</th><th></th></tr>
+    {% for refund, note in decided %}
+    <tr>
+      <td>{{ refund.tenant | brand }} · {{ refund.order_id }}</td>
+      <td>BDT {{ "{:,}".format(refund.amount_bdt) }}</td>
+      <td>{{ state_texts[refund.state] }}{% if note %}<br><span class="muted">{{ note }}</span>{% endif %}</td>
+      <td>{% if refund.decided_by %}{{ refund.decided_by }}, {{ refund.decided_at | time }}{% else %}Automatic{% endif %}</td>
+      <td>
+        {% if refund.state == "rejected" %}
+        <form method="post" action="/refunds/{{ refund.id }}/reopen"><button class="quiet">Reopen</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<p class="muted">Nothing yet.</p>
+{% endif %}
+{% endblock %}

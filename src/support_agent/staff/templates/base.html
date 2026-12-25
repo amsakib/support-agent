@@ -14,7 +14,7 @@
         <a href="/handovers">Handovers</a>
       </nav>
       <form method="post" action="/logout">
-        <span>{{ staff.name }} · {{ staff.tenants | map("capitalize") | join(", ") }}</span>
+        <span>{{ staff.name }} · {{ staff.tenants | map("brand") | join(", ") }}</span>
         <button class="quiet">Log out</button>
       </form>
     </header>

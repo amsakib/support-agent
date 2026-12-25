@@ -41,3 +41,12 @@ def record(
             prompt_version,
         ],
     )
+
+
+def last_inputs(conn: psycopg.Connection, refund_id: int) -> dict[str, Any]:
+    """The facts behind the last change of a refund."""
+    row = conn.execute(
+        "select inputs from audit_log where refund_id = %s order by id desc limit 1",
+        [refund_id],
+    ).fetchone()
+    return row[0] if row else {}

@@ -133,7 +133,7 @@ src/support_agent/
     ordering.py           gaps in seq, held messages
     replies.py            building a reply from results
     reply_texts.toml      the fixed texts in three languages
-    handovers.py          giving a message to a person
+    handovers.py          giving a message to a person, and closing the ticket
   agent/
     graph.py              the LangGraph graph
     tools.py              the five tools. The only place where the agent can change data

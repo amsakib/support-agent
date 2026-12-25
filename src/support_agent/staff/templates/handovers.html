@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_order.html" import facts %}
+{% block title %}Handovers{% endblock %}
+{% block content %}
+<h1>Handovers</h1>
+
+<h2>Waiting for you ({{ tickets | length }})</h2>
+{% for ticket in tickets %}
+<section class="card">
+  <div class="top">
+    <h3>{{ ticket.handover.tenant | brand }} · {{ ticket.event.phone }}</h3>
+    <span class="muted">{{ ticket.event.sent_at | time }}</span>
+  </div>
+  <h4>Why a person must look</h4>
+  <p>{{ ticket.handover.reason }}</p>
+  {% if ticket.order %}
+  <h4>Order {{ ticket.order.order_id }}</h4>
+  <p>{{ facts(ticket.order) }}</p>
+  {% if ticket.order.holds %}
+  <ul>{% for hold in ticket.order.holds | sort %}<li>{{ holds[hold] }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% endif %}
+  <h4>Customer says (not verified), and what we did</h4>
+  {% for message in ticket.messages %}
+  <blockquote>{{ message.body }}</blockquote>
+  {% if message.reply %}<p class="reply"><strong>We replied:</strong> {{ message.reply }}</p>{% endif %}
+  {% for action in message.actions or [] %}
+  <p class="reply"><strong>Action:</strong> {{ action.type | replace("_", " ") }}{% if action.order_id %} {{ action.order_id }}{% endif %}: {{ action.result | replace("_", " ") }}</p>
+  {% endfor %}
+  {% endfor %}
+  <div class="actions">
+    <form method="post" action="/handovers/{{ ticket.handover.id }}/close">
+      <input type="text" name="note" required maxlength="1000" placeholder="What you did" aria-label="What you did for {{ ticket.event.phone }}">
+      <button class="main">Close</button>
+      <span class="muted">Answer the customer in your own channel first.</span>
+    </form>
+  </div>
+</section>
+{% else %}
+<p class="muted">Nothing is waiting.</p>
+{% endfor %}
+
+<h2>Recently closed</h2>
+{% if closed %}
+<div class="scroll">
+  <table>
+    <tr><th>Brand</th><th>Reason</th><th>Closed by</th><th>Note</th></tr>
+    {% for handover in closed %}
+    <tr>
+      <td>{{ handover.tenant | brand }}</td>
+      <td>{{ handover.reason }}</td>
+      <td>{{ handover.closed_by }}, {{ handover.closed_at | time }}</td>
+      <td>{{ handover.note }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<p class="muted">Nothing yet.</p>
+{% endif %}
+{% endblock %}

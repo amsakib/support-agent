@@ -152,6 +152,28 @@ def get_refund(conn: psycopg.Connection, order: Order) -> Refund | None:
     )
 
 
+def list_refunds(
+    conn: psycopg.Connection,
+    states: Collection[State],
+    *,
+    tenants: Collection[str],
+    latest: int | None = None,
+) -> list[Refund]:
+    """For the staff pages. The oldest first, or the `latest` ones with the newest
+    first. A refund without a decision counts from the message that asked for it."""
+    since = (
+        "coalesce(decided_at,"
+        " (select received_at from events where events.id = requested_by_event))"
+    )
+    with conn.cursor(row_factory=class_row(Refund)) as cursor:
+        return cursor.execute(
+            f"select {COLUMNS} from refunds"
+            " where state = any(%s) and tenant = any(%s)"
+            f" order by {since} {'desc' if latest else 'asc'}, id limit %s",
+            [list(states), list(tenants), latest],
+        ).fetchall()
+
+
 def approve(
     conn: psycopg.Connection,
     refund_id: int,
@@ -198,17 +220,23 @@ def reject(
     reason: str,
 ) -> Decision:
     """The reason goes to the audit log. `refunds.reason` stays the customer's."""
+    reason = reason.strip()
     with conn.transaction():
         refund = _one(
             conn,
             "update refunds set state = 'rejected', decided_by = %s,"
             " decided_at = now()"
             " where id = %s and tenant = any(%s) and state = 'needs_approval'"
+            " and %s <> ''"
             f" returning {COLUMNS}",
-            [by, refund_id, list(tenants)],
+            [by, refund_id, list(tenants), reason],
         )
         if refund is None:
-            return _refused(conn, refund_id, tenants)
+            refused = _refused(conn, refund_id, tenants)
+            if refused.refund and refused.refund.state == State.NEEDS_APPROVAL:
+                # Still waiting, so only the reason can have stopped it
+                return Decision(Result.NOTE_REQUIRED, refused.refund)
+            return refused
         return _done(conn, refund, by, "refund_rejected", {"reason": reason})
 
 

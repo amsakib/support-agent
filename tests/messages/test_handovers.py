@@ -8,7 +8,13 @@ import pytest
 from psycopg_pool import ConnectionPool
 from rows import add_event, load_export
 
-from support_agent.messages.handovers import hand_over_one_held
+from support_agent.messages.handovers import (
+    Closing,
+    close,
+    hand_over,
+    hand_over_one_held,
+    list_handovers,
+)
 from support_agent.messages.intake import read_event
 from support_agent.messages.ordering import is_late
 
@@ -83,3 +89,33 @@ def test_two_workers_do_it_once(pool: ConnectionPool, workers: int) -> None:
         assert not hand_over_one_held(other)  # skips the locked customer
     with pool.connection() as conn:
         assert conn.execute("select count(*) from audit_log").fetchone() == (1,)
+
+
+# Closing
+
+
+def test_a_person_closes_a_ticket_once(conn: psycopg.Connection) -> None:
+    event = add_event(conn, "aurora")
+    hand_over(conn, tenant="aurora", event=event, reason="wants a person")
+    [ticket] = list_handovers(conn, "open", tenants=["aurora"])
+
+    def close_it(by: str, tenants: list[str], note: str) -> Closing:
+        return close(conn, ticket.id, by=by, tenants=tenants, note=note)[0]
+
+    assert close_it("Karim", ["bytekart"], "called") == Closing.NOT_FOUND
+    assert close_it("Karim", ["aurora"], " \n") == Closing.NOTE_REQUIRED
+    assert list_handovers(conn, "open", tenants=["aurora"]) == [ticket]
+
+    assert close_it("Rahim", ["aurora"], " called ") == Closing.DONE
+    result, closed = close(conn, ticket.id, by="Karim", tenants=["aurora"], note="x")
+    assert result == Closing.ALREADY_CLOSED
+    assert closed is not None
+    assert (closed.closed_by, closed.note) == ("Rahim", "called")
+    assert list_handovers(conn, "closed", tenants=["aurora"], latest=5) == [closed]
+    assert list_handovers(conn, "closed", tenants=["bytekart"], latest=5) == []
+
+    rows = conn.execute(
+        "select actor, inputs ->> 'note' from audit_log"
+        " where decision = 'handover_closed'"
+    ).fetchall()
+    assert rows == [("Rahim", "called")]

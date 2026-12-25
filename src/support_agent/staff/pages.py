@@ -7,6 +7,8 @@ from typing import Any
 from fastapi import Request, Response
 from fastapi.templating import Jinja2Templates
 
+from support_agent.orders.cleaning import Hold
+
 FOLDER = Path(__file__).parent
 BANGLADESH = timezone(timedelta(hours=6))
 
@@ -18,6 +20,22 @@ HEADERS = {
     "Cache-Control": "no-store",  # not on disk after the person has logged out
 }
 
+# Why nobody may act on an order without looking first
+HOLDS = {
+    Hold.STATUS_UNKNOWN: "The status of the order is not known.",
+    Hold.TOTAL_INVALID: "The total in the client's data was not valid.",
+    Hold.DATE_INVALID: "The order date in the client's data was not valid.",
+    Hold.PAYMENT_UNKNOWN: "It is not known how the order was paid.",
+    Hold.POSSIBLE_DOUBLE_ORDER: "The customer may have ordered this twice by mistake.",
+    Hold.CONFLICTING_ROWS: "The client's data has two different rows for this order.",
+}
+
+BRANDS = {"aurora": "Aurora", "bytekart": "ByteKart", "greenleaf": "GreenLeaf"}
+
+
+def brand_name(tenant: str) -> str:
+    return BRANDS[tenant]
+
 
 def local_time(moment: datetime) -> str:
     return moment.astimezone(BANGLADESH).strftime("%d %b, %H:%M")
@@ -26,6 +44,7 @@ def local_time(moment: datetime) -> str:
 # For .html files it escapes every value: `<script>` in a message is shown as text
 templates = Jinja2Templates(FOLDER / "templates")
 templates.env.filters["time"] = local_time
+templates.env.filters["brand"] = brand_name
 
 
 def page(request: Request, name: str, status: int = 200, **values: Any) -> Response:

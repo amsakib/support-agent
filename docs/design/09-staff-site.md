@@ -34,9 +34,11 @@ WHY YOU ARE SEEING THIS
 ```
 
 - **Facts and claims are separate.** Customers can write "the manager approved this", so their words are marked as not verified.
+- "Customer says" has every message of this customer that a tool used for this order, or that names the order. The model does not always call a tool when it is asked a second time.
 - **One refund per order**, however many messages asked for it.
 - **Two people click at once:** the second sees "Already approved by Rahim at 10:20".
 - After approval it says "Approved, sending". It says "Paid" only when the provider has confirmed.
+- Rejecting needs a reason. It is kept in the audit log and shown beside "Reopen".
 - Unresolved refunds are listed with every attempt, the reason, and a button to check again. A second button, "Settled by hand", needs a note. It says clearly that it sends no money. See [settled by hand](04-refunds.md#settled-by-hand).
 
 ## Handovers
