@@ -43,6 +43,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 4 | Gemini, Qwen and free models were tested too | Asked for by the author. Both paid ones took wrong actions |
 | 4 | Any later answer makes an older cancellation or address change go to a person, not only a later action | "Don't cancel" without a tool call left no trace |
 | 4 | Rejecting a refund needs a reason, like settling | It is shown beside "Reopen" |
+| 4 | Prompt `agent_v3`: every tool has a description, from the docstring of its arguments. Not deployed yet | Asked for by the author. Tested again: DeepSeek 58 of 60, Luna 54, no wrong action |
 | 4b | New file `staff/history.py` | Reading who decided what is one task, and the test chat needs it too |
 | 4b | A refund shows the whole conversation with this brand, not only the messages about its order | The count that guards Approve covers all of them, so all must be visible |
 | 4b | A notice offers a reload when somebody else has decided. The plan had it in the state line above the form | It covers new handovers and new refunds too, and moves nothing on the page |

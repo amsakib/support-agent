@@ -141,6 +141,22 @@ def test_what_is_sent(openrouter: FakeOpenRouter) -> None:
     assert customer["role"] == "user"
 
 
+def test_every_tool_and_argument_is_described(openrouter: FakeOpenRouter) -> None:
+    openrouter.script = [calls(("find_my_orders", {}))]
+    model(openrouter).next_turn(ASK)
+    tools = {
+        tool["function"]["name"]: tool["function"]
+        for tool in openrouter.requests[0]["tools"]
+    }
+    assert all(tool["description"] for tool in tools.values())
+    assert "clearly asks to cancel" in tools["cancel_order"]["description"]
+    # The prompt describes the fields of the final answer
+    del tools["final_answer"]
+    for tool in tools.values():
+        for argument in tool["parameters"]["properties"].values():
+            assert argument["description"]
+
+
 def test_only_a_test_can_allow_data_collection(openrouter: FakeOpenRouter) -> None:
     openrouter.script = [calls(("find_my_orders", {}))] * 2
     for_a_test = OpenRouterModel(

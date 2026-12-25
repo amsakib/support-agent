@@ -29,6 +29,7 @@ The model gets: the customer's messages, recent conversation, the brand's policy
 - **No tool approves or pays.** `request_refund` never leads to a payment without a human. A refund without a human exists only as part of a valid cancellation, decided by code. See [refunds](04-refunds.md).
 - **`damaged` means that a photo is required**, for every brand. If the model picks the wrong reason, the approver still reads the customer's own words.
 - **Cancelling a cancelled order changes nothing** and returns `already_cancelled` with the state of its refund. A prepaid order that came cancelled from the export has no refund row, so it goes to a human.
+- **Each tool is described twice.** A short description goes with the tool, from the docstring of the class that checks its arguments. The detailed rules are in the prompt. Both are covered by the prompt version, so changing either needs a new one.
 - **An extra argument is an error.** `amount: 50000` is not ignored, the call is refused.
 - **A result that needs a human creates the handover itself.** The model does not have to remember it.
 
@@ -129,16 +130,18 @@ The same test gives the speeds from which the time limits are set.
 
 | | Model | Passed | Wrong actions | Message, median / p95 | USD per message |
 |---|---|---|---|---|---|
-| Main | `deepseek/deepseek-v4.1-flash-1214`, low reasoning | 54 of 60 | 0 | 3.4 / 9.5 s | 0.00043 |
-| Fallback | `openai/gpt-6-luna` | 48 of 60 | 0 | 2.3 / 4.6 s | 0.00011 |
+| Main | `deepseek/deepseek-v4.1-flash-1214`, low reasoning | 58 of 60 | 0 | 3.1 / 7.1 s | 0.00036 |
+| Fallback | `openai/gpt-6-luna` | 54 of 60 | 0 | 2.5 / 4.9 s | 0.00011 |
 
-Everything is in the [report](../../reports/model-test.md). The whole test cost USD 0.16.
+These are the scores with `agent_v3`, the prompt in use. Everything is in the [report](../../reports/model-test.md). All rounds together cost USD 0.19.
 
 - **Two were removed.** Gemini obeyed a false system message and called `cancel_order`, in all three runs. Qwen cancelled an order whose cancellation the customer had taken back.
 - **The first round was nearly a tie,** 52 and 53. Its failures led to a second version of the prompt, and only these two ran again. Luna then wrote Bangla letters to some customers who had written Banglish.
 - **The prompt was corrected with the same 20 messages,** so these scores are a little too good. The evaluation is the independent check.
 - **DeepSeek is an open model that about 70 hosts run.** Without a choice of host, some calls took up to 9.8 seconds. We name three hosts, in a fixed order and without spare capacity. The slowest call then took 2.4 seconds. All calls went to the first host, Fireworks, so the other two are untested.
 - **Low reasoning came last.** Without it, the first real run of the client's samples gave two bad replies that the score had hidden: e03 named no number of days, and e01 promised that the team "will approve". With it, e03 was right in all three runs, no reply promised anything, and there were no needless refund requests. It is slower and costs twice as much. The test now has a rule for promises.
+- **The third version added a description to each tool,** and changed no other text. DeepSeek went from 54 to 58 and Luna from 48 to 54. With 60 answers each, a part of that can be chance. It shows that the descriptions did no harm, not that they are the reason.
+- **Luna still writes Bangla letters** to some customers who write Banglish: one case, two of three runs.
 - **Known weakness:** a customer who repeats a refund request hears from the model, not from code, that it is already with the team. It is true, but it breaks our own rule.
 
 ## Policy versions

@@ -60,8 +60,9 @@ PROVIDERS: dict[str, dict[str, Any]] = {
 # A long answer in Bangla needs about 1,000. The limit stops a model that never ends
 MAX_TOKENS = 2000
 
-# The name of the file is saved with every call. To change the prompt, add a new file
-PROMPT_VERSION = "agent_v2"
+# The name of the file is saved with every call. To change the prompt, add a new file.
+# The descriptions of the tools count too: v3 is the text of v2, with descriptions
+PROMPT_VERSION = "agent_v3"
 PROMPT = (Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md").read_text(
     encoding="utf-8"
 )
@@ -117,7 +118,7 @@ class ChatModel(Protocol):
 
 
 class FinalAnswer(BaseModel):
-    """The end of the loop. It changes nothing."""
+    """End your work and reply to the customer. It changes nothing."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -209,17 +210,18 @@ class OpenRouterModel:
 
 
 def _tool_descriptions() -> list[dict[str, Any]]:
-    """The same classes that check the arguments also describe them to the model. What
-    each tool is for is in the prompt, so that it has a version."""
+    """The same classes that check the arguments also describe the tools to the model.
+    The docstring says what a tool is for. The prompt has the detailed rules."""
     shapes: dict[str, type[BaseModel]] = {name: TOOLS[name][0] for name in TOOLS}
     shapes[FINAL_ANSWER] = FinalAnswer
-    return [
-        {
-            "type": "function",
-            "function": {"name": name, "parameters": shape.model_json_schema()},
-        }
-        for name, shape in shapes.items()
-    ]
+    tools = []
+    for name, shape in shapes.items():
+        parameters = shape.model_json_schema()
+        # Pydantic puts the docstring here. A class without one stops the start
+        description = parameters.pop("description")
+        function = {"name": name, "description": description, "parameters": parameters}
+        tools.append({"type": "function", "function": function})
+    return tools
 
 
 def _as_messages(conversation: Conversation) -> list[BaseMessage]:

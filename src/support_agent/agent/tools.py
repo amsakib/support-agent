@@ -61,6 +61,8 @@ class Outcome:
 
 
 # What the model may send. Anything else is an error, also an extra `amount`.
+# The model reads the docstrings and descriptions here. They are part of the prompt, so
+# a change needs a new PROMPT_VERSION in models.py
 
 
 class Arguments(BaseModel):
@@ -75,29 +77,45 @@ OrderId = Annotated[
     str,
     BeforeValidator(_upper),
     StringConstraints(pattern=r"^ORD-[0-9]{1,10}$"),
+    Field(description="ORD- and a number, from the customer or from find_my_orders"),
 ]
 Text = StringConstraints(strip_whitespace=True, min_length=1, max_length=300)
 
 
-class NoArguments(Arguments):
-    pass
+class FindMyOrders(Arguments):
+    """Get the orders of this customer, with their status and refund."""
 
 
 class CancelOrder(Arguments):
+    """Cancel one order. Only when the customer clearly asks to cancel."""
+
     order_id: OrderId
 
 
 class ChangeAddress(Arguments):
+    """Change the delivery address of one order. Only with a new address from the
+    customer."""
+
     order_id: OrderId
-    new_address: Annotated[str, Text]
+    new_address: Annotated[
+        str, Text, Field(description="Copied as the customer wrote it")
+    ]
 
 
 class RequestRefund(Arguments):
+    """Ask our team for a refund or a return of one order. It pays nothing."""
+
     order_id: OrderId
-    reason: Literal["damaged", "changed_mind", "not_received", "other"]
+    reason: Annotated[
+        Literal["damaged", "changed_mind", "not_received", "other"],
+        Field(description="damaged: the item arrived broken, torn or spoiled"),
+    ]
 
 
 class HandoverToHuman(Arguments):
+    """Pass the conversation to a person of our team. When the customer asks for one, or
+    when the tools and the policy cannot help."""
+
     reason: Annotated[str, Text, Field(description="For our team, in English")]
 
 
@@ -170,7 +188,7 @@ def check_call(name: str, arguments: Any) -> Arguments | Outcome:
 
 
 def find_my_orders(
-    conn: psycopg.Connection, ctx: RunContext, _: NoArguments
+    conn: psycopg.Connection, ctx: RunContext, _: FindMyOrders
 ) -> Outcome:
     orders = find_orders(conn, ctx.customer)
     return Outcome(
@@ -269,7 +287,7 @@ def handover_to_human(
 
 
 TOOLS: dict[str, tuple[type[Arguments], Callable[..., Outcome]]] = {
-    "find_my_orders": (NoArguments, find_my_orders),
+    "find_my_orders": (FindMyOrders, find_my_orders),
     "cancel_order": (CancelOrder, cancel_order),
     "change_address": (ChangeAddress, change_address),
     "request_refund": (RequestRefund, request_refund),
