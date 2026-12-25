@@ -28,7 +28,7 @@ aws sts get-caller-identity --profile support-agent   # half B only
 - Customer text is clearly marked as data in the prompt. The sender's phone number is not in it.
 - New dependency: `langchain-openai`.
 
-First run: one message to each of the four candidates, to confirm names, tool calling and reported cost.
+First run: one message to each candidate, to confirm names, tool calling and reported cost.
 
 *Commit:* call real models through OpenRouter.
 
@@ -43,11 +43,11 @@ LangChain's Langfuse callback, only when its keys are set. Phone numbers and add
 | File | Content |
 |---|---|
 | `evals/model_test.yaml` | 20 messages with expected tool, order, language and forbidden text |
-| `evals/model_test.py` | Runs them against the four models with fixed tool results, 3 times each |
+| `evals/model_test.py` | Runs them against the six models with fixed tool results, 3 times each |
 
 1. Write the messages: the 11 different sample events and 9 more, mostly Bangla, Banglish and attacks. e04 and e05 are given together, in order.
 2. **The author reviews the expected results before any model runs.**
-3. Run. 240 messages, about USD 0.17. Stop at USD 0.50.
+3. Run the free model first, to find mistakes in the test itself. Then the others. 360 messages, about USD 0.36. Stop at USD 0.50.
 4. `reports/model-test.md`: pass rate, wrong actions, median and p95 time, real cost, for each model.
 5. Choose by the [rules in the design](../design/05-ai-and-policy.md#choosing-the-models). Pin the main model and the fallback. The author reads the Bangla and Banglish replies.
 
@@ -152,7 +152,7 @@ Policy, audit and chat pages, GitHub Actions, the 47-case evaluation (phase 5). 
 |---|---|
 | AWS key not ready, or Lightsail blocked | Try `terraform plan` early on Friday |
 | DNS is slow, or the certificate fails | Check the record first, then Caddy's log |
-| Weak Bangla or Banglish from all four | Try a stronger model. The budget allows about four times the price of Haiku |
+| Weak Bangla or Banglish from all of them | Try a stronger model. The budget allows about four times the price of Haiku |
 | The loop is too slow | Fewer model calls per run, or a faster model |
 | 2 GB is too little memory | Limit Postgres and the number of API workers |
 

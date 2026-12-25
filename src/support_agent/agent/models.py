@@ -119,8 +119,16 @@ class OpenRouterModel:
     prompt_version = PROMPT_VERSION
 
     def __init__(
-        self, name: str, api_key: str, *, timeout: float, url: str = OPENROUTER_URL
+        self,
+        name: str,
+        api_key: str,
+        *,
+        timeout: float,
+        url: str = OPENROUTER_URL,
+        data_collection: Literal["deny", "allow"] = "deny",
     ) -> None:
+        """`allow` lets companies keep and train on what we send. Most free models ask
+        for that. Only for tests with invented messages, never for customers."""
         self.name = name
         self._client = ChatOpenAI(
             model=name,
@@ -132,8 +140,7 @@ class OpenRouterModel:
             use_responses_api=False,  # otherwise the library chooses by model name
             extra_body={
                 "reasoning": {"effort": "none"},  # faster and cheaper
-                # Only companies that promise not to collect what we send
-                "provider": {"data_collection": "deny"},
+                "provider": {"data_collection": data_collection},
             },
         ).bind_tools(_tool_descriptions(), tool_choice="required")
 

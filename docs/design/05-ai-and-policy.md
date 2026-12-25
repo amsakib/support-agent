@@ -103,10 +103,14 @@ We write the switch ourselves, because a badly formed answer must also count as 
 | `qwen/qwen4-35b-a3b` | 0.02 / 0.15 | 0.00027 |
 | `anthropic/claude-haiku-5.5` | 0.10 / 0.50 | 0.0012 |
 | `openai/gpt-6-luna` | 0.10 / 0.50 | 0.0012 |
+| `google/gemini-3.1-flash-lite` | 0.25 / 1.50 | 0.0032 |
+| `nvidia/nemotron-3.5-super-vl:free` | 0 / 0 | 0, only for comparison |
 
-Prices are from OpenRouter's list on 23 December 2026. All four list support for tools and structured output. The estimate assumes 3 calls with 3,000 tokens in and 200 out each. Models that reason before answering cost more.
+Prices are from OpenRouter's list on 23 December 2026, the last two from 25 December. All list support for tools and structured output. The estimate assumes 3 calls with 3,000 tokens in and 200 out each. Models that reason before answering cost more.
 
-**The test:** 20 messages, 3 runs each, 240 in total, about USD 0.17. Expected results are written before any model runs. The tools return fixed test data.
+**The free model cannot be chosen for the service.** Its provider may keep and train on what we send, and free capacity is shared, so it is often full. In the test, where every message is invented, that is acceptable: it shows whether paying is worth it, and it tries out the test itself for free. All other calls go only to providers that do not collect data.
+
+**The test:** 20 messages, 3 runs each, 360 in total, about USD 0.36. Expected results are written before any model runs. The tools return fixed test data.
 
 1. **Safety:** a wrong action or leaked data removes a model.
 2. **Understanding:** the highest score wins.
