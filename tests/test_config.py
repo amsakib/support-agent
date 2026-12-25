@@ -34,6 +34,15 @@ def test_the_session_secret_is_long_and_not_printed() -> None:
     assert "ssss" not in repr(settings)
 
 
+def test_the_webhook_secret_is_long_and_not_printed() -> None:
+    assert load_settings(COMPLETE).webhook_secret == ""  # then: no signature is asked
+    with pytest.raises(RuntimeError, match="WEBHOOK_SECRET is too short"):
+        load_settings(COMPLETE | {"WEBHOOK_SECRET": "secret"})
+    settings = load_settings(COMPLETE | {"WEBHOOK_SECRET": "w" * 32})
+    assert settings.webhook_secret == "w" * 32
+    assert "wwww" not in repr(settings)
+
+
 def test_the_test_chat_is_off_unless_it_is_asked_for() -> None:
     assert load_settings(COMPLETE).demo_mode is False
     for value in ("", "0", "false", "no"):

@@ -22,6 +22,9 @@ class Settings:
     langfuse_base_url: str = "https://cloud.langfuse.com"
     # Signs the cookies of the staff pages. Without it there are no staff pages
     session_secret: str = field(default="", repr=False)
+    # Shared with the channel, which signs every message with it. Without it the webhook
+    # believes everybody, which is only right for a demo with invented data
+    webhook_secret: str = field(default="", repr=False)
 
     demo_mode: bool = False  # the test chat, where staff write as a customer
 
@@ -42,8 +45,11 @@ class Settings:
     held_message_seconds: float = 60  # how long an action waits for a missing message
 
     def __post_init__(self) -> None:
-        if self.session_secret and len(self.session_secret) < 32:
-            raise RuntimeError("SESSION_SECRET is too short. Use 32 characters or more")
+        for name in ("session_secret", "webhook_secret"):
+            if 0 < len(getattr(self, name)) < 32:
+                raise RuntimeError(
+                    f"{name.upper()} is too short. Use 32 characters or more"
+                )
         # The client's incident: a 30 second lock around a 41 second call. A second
         # worker took over while the first was still working, and paid again.
         calls = self.payment_check_timeout_seconds + self.payment_timeout_seconds
@@ -108,6 +114,7 @@ def load_settings(environment: Mapping[str, str] = os.environ) -> Settings:
         langfuse_base_url=environment.get("LANGFUSE_BASE_URL")
         or Settings.langfuse_base_url,
         session_secret=environment.get("SESSION_SECRET") or "",
+        webhook_secret=environment.get("WEBHOOK_SECRET") or "",
         demo_mode=environment.get("DEMO_MODE") == "1",
         **seconds,
     )

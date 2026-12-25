@@ -29,8 +29,9 @@ The phone alone is not enough. 35 of the 43 phone numbers in the export have ord
 
 The webhook believes the `from` field. Anyone who can call it can claim any phone number.
 
-- **In production** the channel must sign each request, and we must check the signature.
-- **In this demo** the check is built in but switched off by configuration. Reviewers need to post plain lines from `events.jsonl`, and all the data is invented.
+- **In production** the channel must sign each request, and we check the signature: `X-Signature-256: sha256=...`, an HMAC-SHA256 of the exact body with a secret that only the channel and we know. It is on as soon as `WEBHOOK_SECRET` is set. A request without a right signature gets a `401`, and nothing is saved.
+- **An old signed request can be sent again**, because the signature has no time in it. That does nothing: the event is known, and only its saved reply comes back.
+- **In this demo** no secret is set, so the check is off. Reviewers need to post plain lines from `events.jsonl`, and all the data is invented.
 
 The README must say this clearly. It is the most important thing to fix before real use.
 

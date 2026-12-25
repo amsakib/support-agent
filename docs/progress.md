@@ -11,12 +11,12 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 3. Messages and agent loop | Done, 25 December |
 | 4. Real model, approvals, first deploy | Done, 25 December. Live at https://support-agent.amsakib.com |
 | 4b. Staff site | Built, 25 December. Tried locally by the author, and live. The test chat is off there until `DEMO_MODE=1` is set. See the [plan](plan/phase-4b-staff-site.md) |
-| 5. Proof and pipeline | Not started |
+| 5. Proof and pipeline | In progress since 25 December |
 | 6. Part B and postmortem | Not started. The incident figures are known, see [phase 6](plan/phase-6-documents.md#5-postmortem) |
 | Bonuses | Not started |
 | 7. Submission | Not started |
 
-**Next step:** phase 5: first decide where the webhook signature is built, see "Open".
+**Next step:** phase 5, step 1: the 47 cases. The webhook signature is built, as step 0.
 
 **What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 935 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
@@ -54,7 +54,6 @@ The handover note between sessions. Read it first, update it last. Keep it short
 
 | What | Who | Needed by |
 |---|---|---|
-| **Webhook signature.** Decision 18 says it is built, but no phase builds it. The live webhook believes any phone number | Author decides where | Phase 5 |
 | Turn on the test chat on the live site: `DEMO_MODE=1` in the server's `.env`, then `infra/deploy.sh` again | Author | Phase 5 |
 | Go through the live site once on a phone | Author | Phase 5 |
 | Delete the server and the DNS record: `terraform -chdir=infra destroy`. Until then USD 12 a month | Author | 3 January 2027 |

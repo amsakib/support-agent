@@ -130,6 +130,7 @@ src/support_agent/
     sending.py            claiming and sending one refund
     payments.py           client for the payment provider
   messages/
+    signature.py          pure check: did the channel send this?
     intake.py             checking and saving an event, duplicates
     ordering.py           gaps in seq, held messages
     replies.py            building a reply from results
@@ -185,5 +186,5 @@ There are no `services/`, `repositories/` or `interfaces/` folders and no depend
 
 - **One server is one point of failure**, and its database is lost with it unless snapshots are on. Acceptable for a demo. The scaling document covers what replaces it.
 - **Both models are reached through OpenRouter.** If it is down, only order status and handover work.
-- **The webhook trusts the `from` number.** See [safety](06-safety.md).
+- **The webhook trusts the `from` number** as long as no `WEBHOOK_SECRET` is set. See [safety](06-safety.md).
 - **Only Bangladeshi mobile numbers are accepted**, in the order export and in messages. A message from a foreign number gets a `422` and no reply. The client's data has none. All of this is in one function, `parse_phone`, so accepting numbers with a country code is a small change.

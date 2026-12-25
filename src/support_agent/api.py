@@ -1,7 +1,8 @@
 """The web application.
 
 The endpoints are plain functions, not `async`. FastAPI runs each request in a
-thread of its own, so one that waits does not stop the others.
+thread of its own, so one that waits does not stop the others. The one exception is
+`check_signature`: the body of a request can only be read with `await`.
 
 Run: uv run --env-file .env python -m support_agent.api
 """
@@ -14,7 +15,7 @@ from typing import Any, Literal
 import anyio.to_thread
 import psycopg
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -32,6 +33,7 @@ from support_agent.messages.intake import (
     StoredEvent,
     accept,
 )
+from support_agent.messages.signature import HEADER, is_valid
 from support_agent.policies.store import policy_at
 from support_agent.staff import approvals, auth, chat, conversation, handovers, queue
 from support_agent.staff.pages import FOLDER as STAFF_FOLDER
@@ -106,7 +108,15 @@ def create_app(settings: Settings, model: FallbackModel) -> FastAPI:
     # For the test chat. `staff/` is below this file and may not import it
     app.state.receive = receive
 
-    @app.post("/webhook")
+    async def check_signature(request: Request) -> None:
+        """Without a secret everybody may call the webhook, as in the demo."""
+        secret = settings.webhook_secret
+        if secret and not is_valid(
+            secret, await request.body(), request.headers.get(HEADER)
+        ):
+            raise HTTPException(401, f"{HEADER} is missing or wrong")
+
+    @app.post("/webhook", dependencies=[Depends(check_signature)])
     def webhook(event: IncomingEvent) -> WebhookReply:
         return _reply(receive(event))
 
