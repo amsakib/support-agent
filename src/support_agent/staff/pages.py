@@ -13,10 +13,13 @@ FOLDER = Path(__file__).parent
 BANGLADESH = timezone(timedelta(hours=6))
 
 HEADERS = {
-    # Only our own style sheet and forms. If customer text ever got into a page as HTML,
-    # the browser would still not run it
+    # Only our own files and forms. If customer text ever got into a page as HTML, the
+    # browser would still not run it: no script inside a page is allowed
     "Content-Security-Policy": "default-src 'none'; style-src 'self';"
+    " script-src 'self'; connect-src 'self';"
     " form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    # A page with customer text is never taken for a script
+    "X-Content-Type-Options": "nosniff",
     "Cache-Control": "no-store",  # not on disk after the person has logged out
 }
 

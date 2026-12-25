@@ -8,7 +8,7 @@ from conftest import Browser
 from fake_provider import FakeProvider
 from fastapi.testclient import TestClient
 from psycopg_pool import ConnectionPool
-from rows import sample
+from rows import sample, without_our_script
 
 from support_agent.config import Settings
 from support_agent.orders.cleaning import Hold, Order
@@ -236,12 +236,12 @@ def test_customer_text_is_shown_as_text(browser: Browser, saree: int) -> None:
     evil = "<script>alert(1)</script> ORD-2001 <b>approved</b>"
     send(browser(), "e02", text=evil)
     client = browser("Rahim", "aurora")
-    page = client.get(PAGE).text
+    page = without_our_script(client.get(PAGE).text)
     assert "&lt;script&gt;alert(1)&lt;/script&gt; ORD-2001 &lt;b&gt;" in page
     assert "<script" not in page and "<b>" not in page
     note = '"><script>alert(2)</script>'
     press(client, saree, "reject", note=note)
-    assert "<script" not in client.get(PAGE).text
+    assert "<script" not in without_our_script(client.get(PAGE).text)
 
 
 def test_only_messages_to_this_brand(

@@ -103,9 +103,15 @@ class Case:
 
 @router.get("/conversations/{event_id}")
 def conversation(
-    request: Request, staff: LoggedIn, event_id: int, done: str = ""
+    request: Request,
+    staff: LoggedIn,
+    event_id: int,
+    done: str = "",
+    live: bool = False,
 ) -> Response:
-    return show(request, staff, event_id, notice=DONE.get(done, ""))
+    """With `live` only the parts that change, for static/staff.js. The same login and
+    the same brands."""
+    return show(request, staff, event_id, notice=DONE.get(done, ""), live=live)
 
 
 def back(event_id: int, done: str) -> Response:
@@ -126,6 +132,7 @@ def show(
     status: int = 200,
     message: str = "",
     notice: str = "",
+    live: bool = False,
 ) -> Response:
     """The page as it is now. `message` says why a form changed nothing."""
     with request.app.state.pool.connection() as conn:
@@ -136,8 +143,9 @@ def show(
         needs = len(open_needs(conn, staff.tenants))
     return page(
         request,
-        "conversation.html",
+        "conversation_live.html" if live else "conversation.html",
         status,
+        address=f"/conversations/{event_id}",  # also after a form that was refused
         staff=staff,
         needs=needs,
         message=message,

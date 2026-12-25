@@ -127,8 +127,12 @@ def test_without_a_secret_there_are_no_staff_pages(serve: Serve) -> None:
         assert client.get("/health").status_code in (200, 503)
 
 
-def test_the_page_allows_no_scripts_and_no_frames(browser: Browser) -> None:
+def test_only_our_own_script_and_no_frames(browser: Browser) -> None:
     answer = browser().get("/login")
-    rules = answer.headers["content-security-policy"]
-    assert "default-src 'none'" in rules and "frame-ancestors 'none'" in rules
-    assert browser().get("/static/staff.css").status_code == 200
+    rules = answer.headers["content-security-policy"].split("; ")
+    for rule in ("default-src 'none'", "script-src 'self'", "frame-ancestors 'none'"):
+        assert rule in rules
+    assert "unsafe" not in answer.headers["content-security-policy"]
+    assert answer.headers["x-content-type-options"] == "nosniff"
+    for file in ("staff.css", "staff.js"):
+        assert browser().get(f"/static/{file}").status_code == 200

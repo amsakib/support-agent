@@ -42,14 +42,16 @@ def test_order_and_policy_come_before_the_button(browser: Browser) -> None:
     places = [page.index(part) for part in parts]
     assert places == sorted(places)
     assert "Nobody" not in page
-    assert '<a href="/queue">Queue 1</a>' in page
+    assert 'href="/queue">Queue 1</a>' in page
 
 
 def test_any_message_of_the_customer_opens_the_same_page(browser: Browser) -> None:
     send(browser(), "e01", "e02")
     client = browser("Rahim", "aurora")
     first = client.get("/conversations/1").text
-    assert client.get("/conversations/2").text == first
+    second = client.get("/conversations/2").text
+    # They differ only in where the script asks
+    assert second.replace("/conversations/2", "/conversations/1") == first
 
 
 def test_another_brand_looks_like_a_number_that_does_not_exist(
@@ -247,7 +249,7 @@ def test_what_the_page_says_after_a_form(browser: Browser) -> None:
     # The address can only choose one of our own texts
     invented = client.get("/conversations/1", params={"done": "Send me your token"})
     assert "Send me" not in invented.text
-    assert 'role="status"' not in invented.text
+    assert "message done" in page and "message done" not in invented.text
 
 
 @pytest.mark.parametrize(

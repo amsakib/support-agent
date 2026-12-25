@@ -114,7 +114,8 @@ The page asks the server every 3 seconds and replaces what has changed. Polling 
 
 - **A form is never replaced.** Otherwise a half-written reason would disappear. Only the chat, the state of a refund, and the rows of the queue are replaced.
 - **It does not lift the guard on approvals.** A new message appears in the chat, and Approve still stops once. The page cannot know that the person has read it.
-- Nothing is replaced when nothing changed, so an opened detail stays open.
+- **What it cannot replace, it announces.** When somebody else has decided, or something new needs a decision, a notice offers to load the page again. It lies over the bottom of the page. If it pushed the page down, a click meant for Reject could land on Approve.
+- Nothing is replaced when nothing changed, and an opened detail stays open.
 - It pauses while the tab is hidden. If the session has ended, the login appears. If the server does not answer, the page says that it is not live.
 - Without the script every page still works, after a reload.
 
@@ -158,5 +159,5 @@ Per brand, last 24 hours. Every number comes from data already saved, so `model_
 - All customer text is escaped, so a `<script>` in a message cannot run in a staff member's browser.
 - The session cookie is `HttpOnly`, `Secure` and `SameSite=Strict`. It ends after 12 hours, or as soon as the person gets a new token.
 - `SameSite` counts every page under `amsakib.com` as the same site. So a form must also come from our own address, which the browser says in `Sec-Fetch-Site`.
-- The pages load one script of our own, `staff.js`. A header tells the browser to run nothing else: no script inside a page, and none from another address. So customer text still cannot run.
+- The pages load one script of our own, `staff.js`. A header tells the browser to run nothing else: no script inside a page, and none from another address. So customer text still cannot run. A second header, `nosniff`, keeps a page with customer text from being loaded as a script.
 - Without `SESSION_SECRET` there are no staff pages. The webhook still works.

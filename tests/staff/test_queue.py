@@ -7,7 +7,7 @@ import pytest
 from conftest import Browser
 from fastapi.testclient import TestClient
 from psycopg_pool import ConnectionPool
-from rows import add_event, sample
+from rows import add_event, sample, without_our_script
 
 from support_agent.messages.handovers import hand_over
 from support_agent.staff.pages import waited
@@ -50,7 +50,7 @@ def test_one_customer_is_one_row(browser: Browser) -> None:
         assert fact in row, fact
     page = client.get("/queue").text
     assert "1 customer needs a person" in page
-    assert '<a href="/queue" aria-current="page">Queue 1</a>' in page
+    assert 'href="/queue" aria-current="page">Queue 1</a>' in page
     assert "01711000001" not in page  # only the last four digits
 
 
@@ -185,7 +185,7 @@ def test_text_from_outside_is_shown_as_text(
         hand_over(conn, tenant="aurora", event=event, reason=evil)
     page = browser("Rahim", "aurora").get("/queue").text
     assert page.count("&lt;script&gt;alert(1)") == 2
-    assert "<script>alert" not in page
+    assert "<script" not in without_our_script(page)
 
 
 @pytest.mark.parametrize(

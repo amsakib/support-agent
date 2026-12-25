@@ -1,0 +1,2 @@
+{# What the script cannot replace. When this differs from the open page, it offers a reload #}
+<div id="forms" data-live hidden data-forms="{% for case in cases %}{{ case.order.order_id }}{% if case.refund and case.refund.state in ("needs_approval", "unresolved", "rejected") %} {{ case.refund.state }}{% endif %}, {% endfor %}{% for one in waiting %}handover {{ one.id }}, {% endfor %}"></div>

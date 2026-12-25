@@ -1,0 +1,10 @@
+<div id="tags" class="tags" data-live>
+  {% for case in cases %}
+  {% if case.refund and case.refund.state == "needs_approval" %}
+  <a class="tag decide" href="#refund-{{ case.refund.id }}">Refund to decide</a>
+  {% elif case.refund and case.refund.state == "unresolved" %}
+  <a class="tag alarm" href="#refund-{{ case.refund.id }}">Payment not confirmed</a>
+  {% endif %}
+  {% endfor %}
+  {% if waiting %}<a class="tag check" href="#answer">Waiting for a person</a>{% endif %}
+</div>

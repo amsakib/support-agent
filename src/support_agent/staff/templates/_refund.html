@@ -1,0 +1,24 @@
+{# The parts of a refund that can change while the page is open. No form may be in here #}
+{% macro refund_state(case, state_texts) %}
+{% set refund = case.refund %}
+<div id="state-{{ refund.id }}" data-live>
+  <p><strong>{{ state_texts[refund.state] }}.</strong>
+    {% if refund.decided_by %}{{ refund.decided_by }}, {{ refund.decided_at | time }}.{% elif refund.state != "needs_approval" %}Decided by code.{% endif %}
+    {% if refund.provider_refund_id %}Provider's ID: {{ refund.provider_refund_id }}{% endif %}</p>
+  {% if case.note %}<p>{{ case.note }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro refund_history(case) %}
+{% set refund = case.refund %}
+<div id="past-{{ refund.id }}" data-live>
+  <details id="history-{{ refund.id }}"{% if refund.state == "unresolved" %} open{% endif %}>
+    <summary>History of this refund</summary>
+    <ol class="history">
+      {% for entry in case.history %}
+      <li><strong>{{ entry.what }}</strong>, {{ entry.who }}, {{ entry.at | exact }}<small>{{ entry.facts }}</small></li>
+      {% endfor %}
+    </ol>
+  </details>
+</div>
+{% endmacro %}

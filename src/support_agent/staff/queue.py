@@ -94,8 +94,14 @@ def start() -> Response:
 
 @router.get("/queue")
 def queue(
-    request: Request, staff: LoggedIn, tab: Tab = "needs", brand: str = ""
+    request: Request,
+    staff: LoggedIn,
+    tab: Tab = "needs",
+    brand: str = "",
+    live: bool = False,
 ) -> Response:
+    """With `live` only the parts that change, for static/staff.js. The same login and
+    the same brands."""
     # A filter and not a permission: it only ever makes the person's own list shorter
     if brand and brand not in staff.tenants:
         return page(
@@ -119,7 +125,8 @@ def queue(
                 rows = _all(conn, tenants, waiting, running)
     return page(
         request,
-        "queue.html",
+        "queue_live.html" if live else "queue.html",
+        address=f"/queue?tab={tab}&brand={brand}",
         staff=staff,
         needs=len(everything),
         here="queue",

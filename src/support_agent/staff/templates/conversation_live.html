@@ -1,0 +1,10 @@
+{# Only what can change on this page. No form may be in here #}
+{% from "_refund.html" import refund_state, refund_history %}
+{% include "_menu.html" %}
+{% include "_tags.html" %}
+{% include "_forms.html" %}
+{% include "_chat.html" %}
+{% for case in cases if case.refund %}
+{{ refund_state(case, state_texts) }}
+{{ refund_history(case) }}
+{% endfor %}

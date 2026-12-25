@@ -3,7 +3,7 @@
 import pytest
 from conftest import Browser
 from psycopg_pool import ConnectionPool
-from rows import sample
+from rows import sample, without_our_script
 
 from support_agent.messages.handovers import hand_over
 
@@ -78,4 +78,4 @@ def test_text_from_outside_is_shown_as_text(
         hand_over(conn, tenant="bytekart", event=1, reason=evil)
     page = browser("Rahim", "bytekart").get(PAGE).text
     assert page.count("&lt;script&gt;alert(1)") == 2
-    assert "<script" not in page
+    assert "<script" not in without_our_script(page)

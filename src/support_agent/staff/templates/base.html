@@ -5,21 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}{% endblock %} · Support agent</title>
     <link rel="stylesheet" href="/static/staff.css">
+    {% if address %}<script src="/static/staff.js" defer></script>{% endif %}
   </head>
   <body>
     {% if staff %}
     <header class="site">
       <strong>Support agent</strong>
       <nav aria-label="Pages">
-        <a href="/queue"{% if here == "queue" %} aria-current="page"{% endif %}>Queue{% if needs %} {{ needs }}{% endif %}</a>
+        {% include "_menu.html" %}
       </nav>
+      <span id="live" role="status"></span>
       <form method="post" action="/logout">
         <span>{{ staff.name }}</span>
         <button>Log out</button>
       </form>
     </header>
     {% endif %}
-    <main{% block main %}{% endblock %}>
+    <main{% block main %}{% endblock %}{% if address %} data-address="{{ address }}"{% endif %}>
       {% if message %}<p class="message" role="alert">{{ message }}</p>{% endif %}
       {% block content %}{% endblock %}
     </main>

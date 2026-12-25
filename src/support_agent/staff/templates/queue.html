@@ -1,22 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Queue{% endblock %}
-{% macro address(to_tab, to_brand) %}/queue?tab={{ to_tab }}{% if to_brand %}&amp;brand={{ to_brand }}{% endif %}{% endmacro %}
-{% macro current(yes) %}{% if yes %} aria-current="page"{% endif %}{% endmacro %}
 {% block content %}
-<div class="bar">
-  <h1>{% if waiting == 0 %}Nobody is waiting{% elif waiting == 1 %}1 customer needs a person{% else %}{{ waiting }} customers need a person{% endif %}</h1>
-  {% if staff.tenants | length > 1 %}
-  <nav class="brands" aria-label="Brand">
-    <a href="{{ address(tab, "") }}"{{ current(not brand) }}>All my brands</a>
-    {% for one in staff.tenants %}<a href="{{ address(tab, one) }}"{{ current(brand == one) }}>{{ one | brand }}</a>
-    {% endfor %}
-  </nav>
-  {% endif %}
-</div>
-<nav class="tabs" aria-label="What to show">
-  <a href="{{ address("needs", brand) }}"{{ current(tab == "needs") }}>Needs you {{ waiting }}</a>
-  <a href="{{ address("progress", brand) }}"{{ current(tab == "progress") }}>In progress {{ running }}</a>
-  <a href="{{ address("all", brand) }}"{{ current(tab == "all") }}>All conversations</a>
+{% if staff.tenants | length > 1 %}
+<nav class="brands" aria-label="Brand">
+  <a href="/queue?tab={{ tab }}"{% if not brand %} aria-current="page"{% endif %}>All my brands</a>
+  {% for one in staff.tenants %}<a href="/queue?tab={{ tab }}&amp;brand={{ one }}"{% if brand == one %} aria-current="page"{% endif %}>{{ one | brand }}</a>
+  {% endfor %}
 </nav>
+{% endif %}
 {% include "_rows.html" %}
 {% endblock %}

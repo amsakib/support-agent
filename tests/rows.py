@@ -36,6 +36,13 @@ def sample(event_id: str) -> dict[str, Any]:
     return next(one for one in map(json.loads, lines) if one["event_id"] == event_id)
 
 
+def without_our_script(page: str) -> str:
+    """A staff page without its one script. What is left must not contain any."""
+    ours = '<script src="/static/staff.js" defer></script>'
+    assert page.count(ours) <= 1
+    return page.replace(ours, "")
+
+
 def add_order(
     conn: psycopg.Connection,
     total_bdt: int | None = 1500,

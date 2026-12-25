@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_refund.html" import refund_state, refund_history %}
 {% block title %}{{ customer.tenant | brand }} …{{ customer.phone[-4:] }}{% endblock %}
 {% block main %} class="wide"{% endblock %}
 
@@ -32,10 +33,7 @@
     <h2>{% if refund.state == "needs_approval" %}Refund to decide{% else %}Refund{% endif %}</h2>
     <span class="amount">{{ money(refund.amount_bdt) }}</span>
   </div>
-  <p><strong>{{ state_texts[refund.state] }}.</strong>
-    {% if refund.decided_by %}{{ refund.decided_by }}, {{ refund.decided_at | time }}.{% elif refund.state != "needs_approval" %}Decided by code.{% endif %}
-    {% if refund.provider_refund_id %}Provider's ID: {{ refund.provider_refund_id }}{% endif %}</p>
-  {% if case.note %}<p>{{ case.note }}</p>{% endif %}
+  {{ refund_state(case, state_texts) }}
 
   {% if refund.state == "needs_approval" %}
   <ul>{% for reason in case.why %}<li>{{ reason }}</li>{% endfor %}</ul>
@@ -67,14 +65,7 @@
   <form method="post" action="{{ url }}/reopen"><button>Reopen</button></form>
   {% endif %}
 
-  <details id="history-{{ refund.id }}"{% if refund.state == "unresolved" %} open{% endif %}>
-    <summary>History of this refund</summary>
-    <ol class="history">
-      {% for entry in case.history %}
-      <li><strong>{{ entry.what }}</strong>, {{ entry.who }}, {{ entry.at | exact }}<small>{{ entry.facts }}</small></li>
-      {% endfor %}
-    </ol>
-  </details>
+  {{ refund_history(case) }}
 </section>
 {% endmacro %}
 
@@ -82,16 +73,12 @@
 <div class="who">
   <a href="/queue">Back to the queue</a>
   <h1>{{ customer.tenant | brand }} customer {{ customer.phone | phone }}</h1>
-  {% for case in cases %}
-  {% if case.refund and case.refund.state == "needs_approval" %}
-  <a class="tag decide" href="#refund-{{ case.refund.id }}">Refund to decide</a>
-  {% elif case.refund and case.refund.state == "unresolved" %}
-  <a class="tag alarm" href="#refund-{{ case.refund.id }}">Payment not confirmed</a>
-  {% endif %}
-  {% endfor %}
-  {% if waiting %}<a class="tag check" href="#answer">Waiting for a person</a>{% endif %}
+  {% include "_tags.html" %}
 </div>
 {% if notice %}<p class="message done" role="status">{{ notice }}</p>{% endif %}
+
+<p id="changed" class="message" role="alert" hidden>There is something new to decide, or somebody else has decided. <a href="{{ address }}">Load the page again</a></p>
+{% include "_forms.html" %}
 
 <div class="sides">
   <section class="chat" aria-label="Conversation">

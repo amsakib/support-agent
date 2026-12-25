@@ -1,4 +1,5 @@
 {% from "_decision.html" import decided %}
+<div id="chat" class="lines" data-live>
 {% for line in lines %}
 <div class="meta">Customer, {{ line.event.sent_at | time }}{% if line.out_of_order %}. <strong>Arrived out of order</strong>{% endif %}</div>
 <div class="says">{{ line.event.body }}</div>
@@ -16,3 +17,4 @@
 <div class="closed"><strong>{{ line.handover.closed_by }}, {{ line.handover.closed_at | time }}:</strong> {{ line.handover.note }}</div>
 {% endif %}
 {% endfor %}
+</div>
