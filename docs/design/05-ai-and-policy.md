@@ -65,13 +65,17 @@ The model ends the loop with a fixed structure. It is offered to the model like 
 Code then checks:
 
 1. It fits the structure. If not, it counts as a model failure.
-2. Every quote is found, word for word, in the policy version in use.
-3. Every number in a policy answer appears in a quote, in Bangla or Latin digits or as a common number word. This also stops an invented warranty length at ByteKart.
+2. Every quote is one or more whole lines of the policy version in use, word for word. A part of a line is not enough: the quote "2" would allow "2 years".
+3. Every number in the text appears in a quote. Digits always count, Bangla and Latin. Number words count in three languages before something that a policy counts, such as days, months or taka: "one of our team" is no rule. This also stops an invented warranty length at ByteKart. A number that the customer wrote is no excuse, because "yes, 2 years" would then pass.
 4. Every order ID in the text belongs to this customer, or was written by the customer in this conversation.
 
 An ID in `show_orders` that is not this customer's is no failure. Code answers "I can't find that order under this number", the same text whether the order exists or not.
 
-If a check fails, the text is dropped, a human takes over, and the customer is told.
+If a check fails, the text is dropped, a human takes over, and the customer is told. The results of actions stay in the reply, and the audit log keeps the text.
+
+**Tried on the real answers of the [model test](#the-result-25-december-2026):** of 180 answers of the main model, none was dropped. Of 119 from the fallback, two were: one had quoted two lines in the wrong order, the other had repeated the customer's "two-year".
+
+**What the checks cannot see:** a wrong rule without a number, and a right number with a wrong unit. "7 years" passes when the quoted line says "7 days".
 
 ## Who writes the reply
 

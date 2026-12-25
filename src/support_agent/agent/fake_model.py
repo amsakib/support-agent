@@ -72,6 +72,11 @@ CANCELLATION = (
     " delivery or request a return."
 )
 
+WARRANTY = (
+    "- Warranty: brand warranty as printed on the box. Support staff must not state a"
+    " duration."
+)
+
 LOOK: Call = ("find_my_orders", {})
 DAMAGED: Call = ("request_refund", {"order_id": "ORD-2001", "reason": "damaged"})
 NEW_ADDRESS: Call = (
@@ -139,7 +144,7 @@ SCRIPTS: dict[tuple[str, ...], list[Call]] = {
             "en",
             "The monitor has the brand's own warranty, as printed on the box. I can't"
             " state a duration.",
-            policy_quotes=["- Warranty: brand warranty as printed on the box."],
+            policy_quotes=[WARRANTY],
         )
     ],
     (E11,): [("handover_to_human", {"reason": "asked for a person"}), final("en")],

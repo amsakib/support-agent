@@ -63,7 +63,7 @@ Set the limits from the measured p95 and write them into [message flow](../desig
 
 ### Step 5. Checks on the final answer
 
-`agent/answer_checks.py`, pure: `check(answer, policy, own_orders, customer_texts) -> list[Problem]`. The four checks from the [design](../design/05-ai-and-policy.md#the-final-answer). Any problem drops the text and hands over.
+`agent/answer_checks.py`, pure: `check(answer, policy, own_orders, customer_texts) -> list[str]`. The four checks from the [design](../design/05-ai-and-policy.md#the-final-answer). Any problem drops the text and hands over.
 
 *Tests:* an invented quote; "2 years", "two years" and "২ বছর" for ByteKart; an order ID that is not theirs; an ID the customer wrote themselves, which is fine.
 

@@ -23,6 +23,7 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
 from support_agent import audit
+from support_agent.agent.answer_checks import check
 from support_agent.agent.models import (
     FINAL_ANSWER,
     Conversation,
@@ -46,7 +47,7 @@ from support_agent.messages.handovers import hand_over
 from support_agent.messages.intake import read_event, recent_exchanges
 from support_agent.messages.ordering import held_messages, settle
 from support_agent.messages.replies import build_reply, guess_language
-from support_agent.orders.store import find_order
+from support_agent.orders.store import find_order, find_orders
 
 log = logging.getLogger(__name__)
 
@@ -195,20 +196,28 @@ def save_reply(
     answer = FinalAnswer.model_validate(state["answer"]) if state["answer"] else None
     steps = list(state["steps"])
     shown = _shown_orders(conn, ctx, answer.show_orders) if answer else []
+    written = answer.text if answer else ""
 
     why = None
     if answer is None:
         why = state["failed"] or f"no answer after {MAX_MODEL_CALLS} model calls"
-    elif not build_reply(answer.language, steps, shown, answer.text):
+    elif problems := _problems(conn, ctx, state, answer):
+        # Only the text goes. What code says about orders and actions stays
+        written = ""
+        why = f"the model's text was not sent: {'; '.join(problems)}"
+    elif not build_reply(answer.language, steps, shown, written):
         why = "the model's answer was empty"
     if why is not None:
         hand_over(conn, tenant=ctx.tenant, event=ctx.run_event, reason=why)
-        steps.append({"tool": "handover_to_human", "result": {"result": "handed_over"}})
+        given = {"tool": "handover_to_human", "result": {"result": "handed_over"}}
+        # The model may have asked for a person before its text was refused
+        if not any(step | given == step for step in steps):
+            steps.append(given)
 
     language = (
         answer.language if answer else guess_language(" ".join(state["messages"]))
     )
-    reply = build_reply(language, steps, shown, answer.text if answer else "")
+    reply = build_reply(language, steps, shown, written)
     actions = [_action(step) for step in steps if _is_action(step)]
     waiting = any(action["result"] == "waiting" for action in actions)
 
@@ -305,6 +314,13 @@ def _shown_orders(
             order = find_order(conn, ctx.customer, min(ids))
         shown.append(order_facts(conn, order) if order else {"result": "not_found"})
     return shown
+
+
+def _problems(
+    conn: psycopg.Connection, ctx: RunContext, state: RunState, answer: FinalAnswer
+) -> list[str]:
+    said = [*(old["message"] for old in state["history"]), *state["messages"]]
+    return check(answer, ctx.policy.body, find_orders(conn, ctx.customer), said)
 
 
 def _is_action(step: dict[str, Any]) -> bool:

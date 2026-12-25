@@ -147,6 +147,45 @@ def test_an_empty_answer_goes_to_a_person(serve: Serve, pool: ConnectionPool) ->
     assert rows(pool, "select count(*) from handovers") == [(1,)]
 
 
+def test_f5_an_invented_rule_is_not_sent(serve: Serve, pool: ConnectionPool) -> None:
+    invented = final("en", "You also get 500 back.", policy_quotes=["- Bonus: 500."])
+    body = send(serve, [CANCEL, invented])
+    assert "now cancelled" in body["reply"] and "to our team" in body["reply"]
+    assert "500 back" not in body["reply"]
+    assert actions(body) == [
+        ("cancel_order", "cancelled"),
+        ("handover_to_human", "handed_over"),
+    ]
+    [[reason]] = rows(pool, "select reason from handovers")
+    assert reason.startswith(
+        "the model's text was not sent: quote is not in the policy"
+    )
+    # What it wrote is kept for us
+    kept = (
+        "select inputs -> 'answer' ->> 'text' from audit_log where actor = 'scripted'"
+    )
+    assert rows(pool, kept) == [("You also get 500 back.",)]
+
+
+def test_a_refused_text_after_a_handover_is_one_handover(
+    serve: Serve, pool: ConnectionPool
+) -> None:
+    ask_a_person = ("handover_to_human", {"reason": "asked for a person"})
+    body = send(serve, [ask_a_person, final("en", "They call in 5 minutes.")])
+    assert actions(body) == [("handover_to_human", "handed_over")]
+    assert "5 minutes" not in body["reply"]
+    assert rows(pool, "select reason from handovers") == [("asked for a person",)]
+
+
+def test_an_id_from_an_earlier_message_may_be_repeated(
+    serve: Serve, pool: ConnectionPool
+) -> None:
+    with serve(ScriptedModel([final("en", "I can't find ORD-9999.")])) as client:
+        client.post("/webhook", json=MESSAGE | {"text": "where is ORD-9999?"})
+        second = MESSAGE | {"event_id": "m2", "seq": 2, "text": "are you sure?"}
+        assert client.post("/webhook", json=second).json()["reply"].endswith("9999.")
+
+
 def test_characters_that_postgres_cannot_store(
     serve: Serve, pool: ConnectionPool
 ) -> None:
