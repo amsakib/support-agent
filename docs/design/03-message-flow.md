@@ -62,7 +62,10 @@ This is the lesson of the incident: there, a 41-second model call outlived a 30-
 2. **Actions wait.** The check is inside the action tools: with a gap they change nothing and return `waiting`. The customer is told: "Got it. I'm checking an earlier message first."
 3. **When the gap closes**, the agent runs once with all held messages together, in `seq` order.
 4. **After 60 seconds** the worker gives the held action to a human and stops waiting for the missing message. The limit is a setting, so tests can use one second.
-5. **A message that arrives after a later action was handled** can still be answered, but its own action goes to a human. A refused action counts as handled, because the customer had changed their mind. A handover alone does not.
+5. **A message that arrives after a later one was answered** can still be answered, but a cancellation or an address change goes to a human. Every later answer counts, also one without an action: "don't cancel" asks for nothing, so it leaves no action behind.
+   - What the policy refuses is refused as always. That changes nothing, so it needs no human.
+   - A refund request goes to the approvals page as always. There the approver sees a warning, and the messages that overtook the request.
+   - The price is a few more handovers when messages arrive out of order. That includes a held action, if a question between it and the missing message was answered.
 
 A lower or equal `seq` is not a gap.
 
@@ -77,6 +80,8 @@ A lower or equal `seq` is not a gap.
 | Address change | The order is `shipped`, and ByteKart allows changes only before shipping. The tool refuses, with the alternatives the policy gives |
 | Reply to e04 | Covers both messages |
 | e05 sent again | Returns its final reply |
+
+The model may also answer e05 without calling a tool, because it sees that the order is `shipped`. Then nothing is held. e04 comes after a later answer, so its cancellation is refused as `shipped`, and would go to a human if it were still possible. This happened in the first run on the live server.
 
 If e04 arrives first, there is no gap, and a cancellation the policy allows happens at once. "Don't cancel" 30 seconds later is too late. The agent says so and hands over to a human.
 

@@ -91,27 +91,28 @@ def test_held_messages(
 
 
 @pytest.mark.parametrize(
-    ("action", "expected"),
+    "actions",
     [
-        ("cancel_order", True),
-        ("change_address", True),
-        ("request_refund", True),
-        ("handover_to_human", False),
+        [],  # "don't cancel" needs no tool
+        [{"type": "change_address", "result": "refused"}],
+        [{"type": "handover_to_human", "result": "handed_over"}],
     ],
 )
-def test_is_late_after_a_later_action(
-    conn: psycopg.Connection, action: str, expected: bool
+def test_is_late_after_a_later_answer(
+    conn: psycopg.Connection, actions: list[dict[str, str]]
 ) -> None:
-    add(conn, 2, "done", actions=[{"type": action, "result": "refused"}])
-    assert is_late(conn, add(conn, 1)) is expected
+    add(conn, 2, "done", actions=actions)
+    assert is_late(conn, add(conn, 1))
     assert not is_late(conn, add(conn, 2, event_id="same seq"))
     assert not is_late(conn, add(conn, 3))
 
 
-def test_an_action_that_still_waits_makes_nothing_late(
-    conn: psycopg.Connection,
+@pytest.mark.parametrize("state", ["waiting", "received"])
+def test_a_later_message_without_its_final_answer_makes_nothing_late(
+    conn: psycopg.Connection, state: str
 ) -> None:
-    add(conn, 2, "waiting", actions=[{"type": "cancel_order", "result": "waiting"}])
+    waits = [{"type": "cancel_order", "result": "waiting"}]
+    add(conn, 2, state, actions=waits if state == "waiting" else [])
     assert not is_late(conn, add(conn, 1))
 
 

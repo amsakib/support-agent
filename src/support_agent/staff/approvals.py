@@ -48,6 +48,10 @@ REASONS = {
     "other": "The customer asks for a refund. The agent found no clear reason.",
 }
 
+OUT_OF_ORDER = (
+    "Messages arrived in the wrong order. Check that the customer still wants this."
+)
+
 type Note = Annotated[str, Form(max_length=1000)]
 
 router = APIRouter()
@@ -190,18 +194,22 @@ def _show(
 def _card(conn: psycopg.Connection, refund: Refund) -> Card:
     """The brand was checked when the refund was found. The phone comes from the
     message that asked for it."""
-    phone = read_event(conn, refund.requested_by_event).phone
+    asked = read_event(conn, refund.requested_by_event)
     limit_to_brand(conn, refund.tenant)
-    order = find_order(conn, Customer(refund.tenant, phone), refund.order_id)
+    order = find_order(conn, Customer(refund.tenant, asked.phone), refund.order_id)
     assert order is not None  # orders are never deleted
     problem = None
     if refund.state == State.UNRESOLVED:
         problem = audit.last_inputs(conn, refund.id).get("why", "unknown")
+    messages = _messages_about(conn, order, asked)
+    why = why_a_person(refund, order)
+    if any(_overtook(message, asked) for message in messages):
+        why.append(OUT_OF_ORDER)
     return Card(
         refund,
         order,
-        _messages_about(conn, order),
-        why_a_person(refund, order),
+        messages,
+        why,
         get_policy(conn, refund.tenant, refund.policy_version).body,
         _attempts(conn, refund),
         problem,
@@ -221,9 +229,17 @@ def why_a_person(refund: Refund, order: Order) -> list[str]:
     return why + [HOLDS[hold] for hold in sorted(order.holds)]
 
 
-def _messages_about(conn: psycopg.Connection, order: Order) -> list[StoredEvent]:
+def _overtook(message: StoredEvent, asked: StoredEvent) -> bool:
+    """Written after the request, but here before it. IDs count in order of arrival."""
+    return message.seq > asked.seq and message.id < asked.id
+
+
+def _messages_about(
+    conn: psycopg.Connection, order: Order, asked: StoredEvent
+) -> list[StoredEvent]:
     """This customer's messages about this order. A tool worked on it, or the customer
-    names it: the agent does not always call a tool when it is asked again."""
+    names it: the agent does not always call a tool when it is asked again. And those
+    that overtook the request: one of them may take it back."""
     columns = ", ".join(StoredEvent.__dataclass_fields__)
     with conn.cursor(row_factory=class_row(StoredEvent)) as cursor:
         events = cursor.execute(
@@ -240,7 +256,9 @@ def _messages_about(conn: psycopg.Connection, order: Order) -> list[StoredEvent]
     return [
         event
         for event in events
-        if event.id in touched or order.order_id in mentioned_order_ids(event.body)
+        if event.id in touched
+        or order.order_id in mentioned_order_ids(event.body)
+        or _overtook(event, asked)
     ]
 
 

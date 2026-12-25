@@ -34,7 +34,7 @@ WHY YOU ARE SEEING THIS
 ```
 
 - **Facts and claims are separate.** Customers can write "the manager approved this", so their words are marked as not verified.
-- "Customer says" has every message of this customer that a tool used for this order, or that names the order. The model does not always call a tool when it is asked a second time.
+- "Customer says" has every message of this customer that a tool used for this order, or that names the order. The model does not always call a tool when it is asked a second time. It also has every message that overtook the request, with a warning: one of them may take the request back.
 - **One refund per order**, however many messages asked for it.
 - **Two people click at once:** the second sees "Already approved by Rahim at 10:20".
 - After approval it says "Approved, sending". It says "Paid" only when the provider has confirmed.

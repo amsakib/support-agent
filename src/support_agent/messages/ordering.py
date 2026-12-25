@@ -12,24 +12,22 @@ import psycopg
 
 from support_agent.messages.intake import StoredEvent, events_after
 
-ACTIONS = ["cancel_order", "change_address", "request_refund"]
-
 
 def has_gap(conn: psycopg.Connection, event: StoredEvent) -> bool:
     return event.seq > _last_seq(conn, event) + 1
 
 
 def is_late(conn: psycopg.Connection, event: StoredEvent) -> bool:
-    """Was an action in a later message already handled? Then this message is old
-    news: "cancel it" may arrive after "don't cancel, change the address".
+    """Was a later message already answered? Then this one may be old news: "cancel it"
+    can arrive after "don't cancel".
 
-    A refused action counts too, because the customer had changed their mind. A
-    handover alone does not: asking for a person takes nothing back."""
+    Any answer counts, not only one with an action. "Don't cancel" asks for nothing, so
+    it leaves no action behind. A later message that still waits does not count: its
+    run comes after this one, or is the same one."""
     row = conn.execute(
-        "select 1 from events, jsonb_array_elements(actions) as action"
-        " where tenant = %s and phone = %s and seq > %s and state = 'done'"
-        " and action ->> 'type' = any(%s) limit 1",
-        [event.tenant, event.phone, event.seq, ACTIONS],
+        "select 1 from events"
+        " where tenant = %s and phone = %s and seq > %s and state = 'done' limit 1",
+        [event.tenant, event.phone, event.seq],
     ).fetchone()
     return row is not None
 

@@ -321,6 +321,26 @@ def test_a_gap_and_then_the_missing_message(serve: Serve, pool: ConnectionPool) 
     assert rows(pool, "select status from orders where delivery_address <> ''") == []
 
 
+def test_do_not_cancel_wins_although_it_arrives_first(
+    serve: Serve, pool: ConnectionPool
+) -> None:
+    """Only a text and no tool call, so nothing was held. The order could still be
+    cancelled, and its 1,600 refunded without a person."""
+    later = {"event_id": "m2", "seq": 2, "text": "please don't cancel ORD-1005"}
+    assert send(serve, [final("en", "All right.")], **later)["status"] == "done"
+
+    body = send(serve, [CANCEL, final("en")])
+    assert actions(body) == [("cancel_order", "needs_human")]
+    assert rows(
+        pool,
+        "select status from orders where tenant = 'bytekart' and order_id = 'ORD-1005'",
+    ) == [("placed",)]
+    assert rows(pool, "select count(*) from refunds") == [(0,)]
+    assert rows(pool, "select reason from handovers") == [
+        ("a later message was already answered",)
+    ]
+
+
 def test_the_fake_model_knows_every_sample_and_quotes_real_policy_lines(
     pool: ConnectionPool, serve: Serve
 ) -> None:

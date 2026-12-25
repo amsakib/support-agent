@@ -49,6 +49,10 @@ from support_agent.policies.rules import (
 )
 from support_agent.refunds.states import Refund, State, create_refund, get_refund
 
+# "Cancel it" can arrive after "don't cancel". Checked last, just before a change: a
+# refusal changes nothing, so it needs no person
+LATE = "a later message was already answered"
+
 
 @dataclass(frozen=True)
 class Outcome:
@@ -180,8 +184,6 @@ def cancel_order(
     order = _chosen_order(conn, ctx, arguments.order_id)
     if isinstance(order, Outcome):
         return order
-    if ctx.is_late:
-        return _needs_human(order, "a later message was already handled")
     if order.status == "cancelled" and not order.holds:
         return _already_cancelled(conn, order)
 
@@ -190,6 +192,8 @@ def cancel_order(
             return _needs_human(order, _why_no_rule(order))
         case Verdict.REFUSED:
             return _refused(order, "too_late")
+    if ctx.is_late:
+        return _needs_human(order, LATE)
 
     mark_cancelled(conn, ctx.customer, order.order_id)
     result = _about(order, "cancelled")
@@ -217,14 +221,14 @@ def change_address(
     order = _chosen_order(conn, ctx, arguments.order_id)
     if isinstance(order, Outcome):
         return order
-    if ctx.is_late:
-        return _needs_human(order, "a later message was already handled")
 
     match may_change_address(order, ctx.policy):
         case Verdict.NEEDS_HUMAN:
             return _needs_human(order, _why_no_rule(order))
         case Verdict.REFUSED:
             return _refused(order, "too_late")
+    if ctx.is_late:
+        return _needs_human(order, LATE)
 
     set_address(conn, ctx.customer, order.order_id, arguments.new_address)
     return Outcome(_about(order, "changed") | {"new_address": arguments.new_address})
@@ -233,14 +237,13 @@ def change_address(
 def request_refund(
     conn: psycopg.Connection, ctx: RunContext, arguments: RequestRefund
 ) -> Outcome:
-    """Never leads to a payment without a person: `automatic` is always False."""
+    """Never leads to a payment without a person: `automatic` is always False. So a late
+    message may ask for it too: the approvals page shows what the customer wrote since."""
     order = _chosen_order(conn, ctx, arguments.order_id)
     if isinstance(order, Outcome):
         return order
     refund = get_refund(conn, order)
     if refund is None:
-        if ctx.is_late:
-            return _needs_human(order, "a later message was already handled")
         if order.payment == "COD" and order.status in {
             *("placed", "packed", "shipped", "cancelled"),
         }:

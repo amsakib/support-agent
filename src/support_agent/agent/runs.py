@@ -38,7 +38,7 @@ class RunContext:
     phone: str = field(repr=False)
     policy: Policy = field(repr=False)  # fixed when the run starts
     has_gap: bool  # an earlier message is missing: actions wait
-    is_late: bool  # a later action was handled: actions go to a human
+    is_late: bool  # a later message was answered: changes go to a human
     owner: UUID  # this attempt. Another one that takes over has its own
     attempt: int  # 1 for the first
     # This attempt's own clock, for its time limit. Another process cannot read it

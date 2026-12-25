@@ -54,6 +54,7 @@ def test_everything_needed_for_a_decision_is_there(
 ) -> None:
     send(browser(), "e02")  # the same refund once more
     page = browser("Rahim", "aurora").get("/approvals").text
+    assert "wrong order" not in page
     assert page.count("Approve BDT 6,800") == 1  # two messages, one refund
     for fact in (
         *("Aurora · ORD-2001", "Jamdani saree", "bKash", "delivered"),
@@ -213,6 +214,20 @@ def test_only_messages_about_this_order(browser: Browser, saree: int) -> None:
     assert sample("e01")["text"] in page
     assert "ORD-20011" not in page
     assert sample("e06")["text"] not in page
+
+
+def test_a_message_that_overtook_the_request_is_shown(browser: Browser) -> None:
+    client = browser()
+    rahim = browser("Rahim", "aurora")
+    warning = "arrived in the wrong order"
+    taken_back = "never mind, I will keep it"
+    send(client, "e02", text=taken_back)  # `seq` 2, before e01
+    send(client, "e01")
+    page = rahim.get("/approvals").text
+    assert taken_back in page and warning in page
+
+    send(client, "e11", text="what are your opening hours?")  # `seq` 3, in order
+    assert "opening hours" not in rahim.get("/approvals").text
 
 
 def test_why_a_person_must_look() -> None:

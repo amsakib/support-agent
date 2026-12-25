@@ -414,22 +414,45 @@ def test_actions_wait_for_a_missing_message(
     assert (refunds(pool), handovers(pool)) == ([], [])
 
 
-def test_a_late_message_goes_to_a_person(pool: ConnectionPool) -> None:
+def start_late(pool: ConnectionPool, order_id: str) -> RunContext:
+    """A run for message 1, after message 2 of the same customer was answered."""
     [[phone]] = rows(
-        pool, "select phone from orders where tenant || order_id = 'bytekartORD-1005'"
+        pool,
+        "select phone from orders where tenant = 'bytekart'"
+        f" and order_id = '{order_id}'",
     )
     with pool.connection() as conn:
-        add_event(
-            *(conn, "bytekart", "later"),
-            phone=phone,
-            seq=2,
-            state="done",
-            actions=[{"type": "change_address", "result": "refused"}],
-        )
-    ctx = start(pool, "bytekart", "ORD-1005", event_id="late")
-    answer = execute(pool, ctx, 0, CANCEL, {"order_id": "ORD-1005"})
+        add_event(conn, "bytekart", "later", phone=phone, seq=2, state="done")
+    return start(pool, "bytekart", order_id, event_id="late")
+
+
+@pytest.mark.parametrize(("name", "more"), [(CANCEL, {}), ("change_address", ADDRESS)])
+def test_a_change_from_a_late_message_goes_to_a_person(
+    pool: ConnectionPool, name: str, more: dict[str, str]
+) -> None:
+    ctx = start_late(pool, "ORD-1005")
+    before = everything_about_orders(pool)
+    answer = execute(pool, ctx, 0, name, {"order_id": "ORD-1005"} | more)
     assert answer["result"] == "needs_human"
-    assert status(pool, ctx, "ORD-1005") == "placed"
+    assert everything_about_orders(pool) == before
+    assert refunds(pool) == []
+    assert len(handovers(pool)) == 1
+
+
+@pytest.mark.parametrize(("name", "more"), [(CANCEL, {}), ("change_address", ADDRESS)])
+def test_a_refusal_to_a_late_message_needs_no_person(
+    pool: ConnectionPool, name: str, more: dict[str, str]
+) -> None:
+    ctx = start_late(pool, "ORD-2001")  # shipped
+    answer = execute(pool, ctx, 0, name, {"order_id": "ORD-2001"} | more)
+    assert answer["result"] == "refused"
+    assert handovers(pool) == []
+
+
+def test_a_late_refund_request_waits_for_approval(pool: ConnectionPool) -> None:
+    ctx = start_late(pool, "ORD-1005")  # 1,600: small enough to be automatic
+    asked = {"order_id": "ORD-1005", "reason": "changed_mind"}
+    assert execute(pool, ctx, 0, "request_refund", asked)["result"] == "needs_approval"
 
 
 def test_a_handover_works_with_a_gap_and_opens_one_ticket(
