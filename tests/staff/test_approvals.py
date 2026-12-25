@@ -1,4 +1,4 @@
-"""The approvals page: who sees what, and what its buttons do."""
+"""Refunds in the conversation: who sees what, and what the buttons do."""
 
 import re
 from typing import Any
@@ -15,8 +15,9 @@ from support_agent.orders.cleaning import Hold, Order
 from support_agent.refunds.payments import PaymentClient
 from support_agent.refunds.sending import send_one
 from support_agent.refunds.states import Refund
-from support_agent.staff.approvals import why_a_person
+from support_agent.staff.conversation import why_a_person
 
+PAGE = "/conversations/1"  # the first message in the database
 BUTTONS = ["approve", "reject", "reopen", "recheck", "settle"]
 
 
@@ -40,7 +41,7 @@ def press(client: TestClient, refund: int, button: str, **fields: str) -> Any:
         shown = re.search(
             rf'/refunds/{refund}/approve">\s*<input type="hidden"'
             r' name="seen_messages" value="(\d+)"',
-            client.get("/approvals").text,
+            client.get(PAGE).text,
         )
         fields["seen_messages"] = shown[1] if shown else "1"
     return client.post(f"/refunds/{refund}/{button}", data=fields)
@@ -61,14 +62,14 @@ def test_everything_needed_for_a_decision_is_there(
     browser: Browser, saree: int
 ) -> None:
     send(browser(), "e02")  # the same refund once more
-    page = browser("Rahim", "aurora").get("/approvals").text
+    page = browser("Rahim", "aurora").get(PAGE).text
     assert "wrong order" not in page
     assert page.count("Approve BDT 6,800") == 1  # two messages, one refund
     for fact in (
-        *("Aurora · ORD-2001", "Jamdani saree", "bKash", "delivered"),
-        *("+8801711000001", "not verified"),
+        *("Order ORD-2001", "Jamdani saree", "bKash", "delivered"),
+        *("Aurora customer 01711-000001", "not verified"),
         *(sample("e01")["text"], sample("e02")["text"]),
-        *("Above BDT 2,000", "Damaged item", "Photo required", "Policy version 2"),
+        *("Above BDT 2,000", "reports damage", "Photo required", "policy, version 2"),
         "I have seen the photo",
     ):
         assert fact in page, fact
@@ -78,7 +79,7 @@ def test_without_a_login_there_is_nothing(
     browser: Browser, pool: ConnectionPool, saree: int
 ) -> None:
     client = browser()
-    answers = [client.get("/approvals"), client.get("/handovers")]
+    answers = [client.get(one) for one in (PAGE, "/approvals", "/handovers")]
     answers += [press(client, saree, one, photo="true", note="x") for one in BUTTONS]
     answers.append(client.post("/handovers/1/close", data={"note": "x"}))
     for answer in answers:
@@ -93,7 +94,7 @@ def test_another_brand_is_not_found(
 ) -> None:
     set_state(pool, start)
     client = browser("Karim", "bytekart", "greenleaf")
-    assert "ORD-2001" not in client.get("/approvals").text
+    assert "ORD-2001" not in client.get(PAGE).text
     for button in BUTTONS:
         answer = press(client, saree, button, photo="true", note="x")
         assert answer.status_code == 404
@@ -125,7 +126,7 @@ def test_a_new_message_stops_the_approval_until_it_was_shown(
 ) -> None:
     client = browser("Rahim", "aurora")
     send(browser(), "e06")  # the same phone writes to ByteKart, which changes nothing
-    page = client.get("/approvals").text
+    page = client.get(PAGE).text
     assert 'name="seen_messages" value="1"' in page
 
     taken_back = "never mind, I will keep it"
@@ -171,7 +172,7 @@ def test_paid_is_shown_only_when_it_is_paid(
     press(client, saree, "approve", photo="true")
     for before in ("approved", "sending"):
         set_state(pool, before)
-        page = client.get("/approvals").text
+        page = client.get(PAGE).text
         assert "Approved, sending" in page
         assert "Paid" not in page
 
@@ -180,7 +181,7 @@ def test_paid_is_shown_only_when_it_is_paid(
     assert send_one(
         pool, PaymentClient(provider.url, send_timeout=1, find_timeout=1), settings
     )
-    assert "<td>Paid" in client.get("/approvals").text
+    assert "<strong>Paid.</strong>" in client.get(PAGE).text
     assert len(provider.refunds) == 1
 
 
@@ -191,10 +192,10 @@ def test_rejecting_and_reopening(
     assert press(client, saree, "reject").status_code == 400  # a reason is needed
     assert state(pool) == "needs_approval"
     assert press(client, saree, "reject", note="old photo").status_code == 303
-    page = client.get("/approvals").text
+    page = client.get(PAGE).text
     assert "Rejected" in page and "old photo" in page
     assert press(client, saree, "reopen").status_code == 303
-    assert "Approve BDT 6,800" in client.get("/approvals").text
+    assert "Approve BDT 6,800" in client.get(PAGE).text
 
 
 def test_an_unresolved_refund(
@@ -208,14 +209,14 @@ def test_an_unresolved_refund(
 
     provider.send_script = [409]
     assert send_one(pool, payments, settings)
-    page = client.get("/approvals").text
-    assert "Unresolved (1)" in page
-    assert "<td>conflict</td>" in page
+    page = client.get(PAGE).text
+    assert page.count("Payment not confirmed") == 3  # tag, state and history
+    assert "Payment attempt 1: conflict" in page
     with pool.connection() as conn:
         [(why,)] = conn.execute(
             "select inputs ->> 'why' from audit_log order by id desc limit 1"
         )
-    assert f"<p>{why}</p>" in page
+    assert f"What went wrong: {why}</p>" in page
 
     assert press(client, saree, "recheck").status_code == 303
     assert state(pool) == "sending"
@@ -224,9 +225,9 @@ def test_an_unresolved_refund(
     assert press(client, saree, "settle").status_code == 400  # a note is needed
     assert state(pool) == "unresolved"
     assert press(client, saree, "settle", note="paid by bank").status_code == 303
-    page = client.get("/approvals").text
+    page = client.get(PAGE).text
     assert "Settled by hand" in page and "paid by bank" in page
-    assert "Unresolved" not in page
+    assert "Check again" not in page
     assert send_one(pool, payments, settings) is False
     assert provider.refunds == []
 
@@ -235,19 +236,19 @@ def test_customer_text_is_shown_as_text(browser: Browser, saree: int) -> None:
     evil = "<script>alert(1)</script> ORD-2001 <b>approved</b>"
     send(browser(), "e02", text=evil)
     client = browser("Rahim", "aurora")
-    page = client.get("/approvals").text
+    page = client.get(PAGE).text
     assert "&lt;script&gt;alert(1)&lt;/script&gt; ORD-2001 &lt;b&gt;" in page
     assert "<script" not in page and "<b>" not in page
     note = '"><script>alert(2)</script>'
     press(client, saree, "reject", note=note)
-    assert "<script" not in client.get("/approvals").text
+    assert "<script" not in client.get(PAGE).text
 
 
-def test_only_messages_about_this_order(
+def test_only_messages_to_this_brand(
     browser: Browser, pool: ConnectionPool, saree: int
 ) -> None:
-    """Not what the customer wrote before about something else, and not what the same
-    phone writes to another brand."""
+    """Everything the customer wrote to this brand, also about something else. Not what
+    the same phone writes to another brand."""
     client = browser()
     with pool.connection() as conn:
         # As if it had come first. The request of e01 has ID 1
@@ -258,9 +259,9 @@ def test_only_messages_about_this_order(
             " 'where is ORD-20011?', 'done', 0 from events"
         )
     send(client, "e06")  # the same phone asks ByteKart about its own ORD-2001
-    page = browser("Rahim", "aurora", "bytekart").get("/approvals").text
+    page = browser("Rahim", "aurora", "bytekart").get(PAGE).text
     assert sample("e01")["text"] in page
-    assert "ORD-20011" not in page
+    assert "where is ORD-20011?" in page
     assert sample("e06")["text"] not in page
 
 
@@ -271,7 +272,7 @@ def test_a_message_that_overtook_the_request_is_shown(browser: Browser) -> None:
     taken_back = "never mind, I will keep it"
     send(client, "e02", text=taken_back)  # `seq` 2, before e01
     send(client, "e01")
-    page = rahim.get("/approvals").text
+    page = rahim.get(PAGE).text
     assert taken_back in page and warning in page
 
 
@@ -302,5 +303,5 @@ def test_why_a_person_must_look() -> None:
 def test_the_model_is_never_asked_by_a_page(browser: Browser, saree: int) -> None:
     client = browser("Rahim", "aurora")
     client.app.state.agent = None  # any use of it would fail
-    assert client.get("/approvals").status_code == 200
-    assert client.get("/handovers").status_code == 200
+    assert client.get(PAGE).status_code == 200
+    assert client.get("/queue").status_code == 200

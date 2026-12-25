@@ -151,6 +151,7 @@ src/support_agent/
     auth.py  policy_pages.py  chat.py
     queue.py              who needs a person
     conversation.py       one customer: chat, order, policy, history. Also the audit page
+    history.py            who decided what, read from the audit log
     approvals.py  handovers.py   the forms in the conversation
     pages.py              templates and headers, the same for every page
     dashboard.py          dashboard bonus only

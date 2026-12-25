@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}{{ customer.tenant | brand }} …{{ customer.phone[-4:] }}{% endblock %}
+{% block main %} class="wide"{% endblock %}
+
+{% macro money(amount) %}{% if amount is none %}not known{% else %}BDT {{ "{:,}".format(amount) }}{% endif %}{% endmacro %}
+
+{% macro facts(order) %}
+<dl>
+  <dt>Item</dt><dd>{{ order.qty }} × {{ order.item }}</dd>
+  <dt>Total</dt><dd>{{ money(order.total_bdt) }}, {% if order.payment %}paid by {{ order.payment }}{% else %}payment not known{% endif %}</dd>
+  <dt>Status</dt><dd>{{ order.status or "not known" }}</dd>
+  <dt>Ordered</dt><dd>{% if order.order_date %}{{ order.order_date.strftime("%d %b %Y") }}{% else %}not known{% endif %}</dd>
+</dl>
+{% endmacro %}
+
+{% macro policy_part(policy, quotes) %}
+<section class="part">
+  <h2>{{ policy.tenant | brand }} policy, version {{ policy.version }}</h2>
+  {% for quote in quotes %}<p><mark>{{ quote }}</mark></p>{% endfor %}
+  <details{% if not quotes %} open{% endif %}>
+    <summary>Whole policy</summary>
+    <pre>{{ policy.body }}</pre>
+  </details>
+</section>
+{% endmacro %}
+
+{% macro refund_part(case) %}
+{% set refund = case.refund %}
+{% set url = "/refunds/%d" % refund.id %}
+<section class="part" id="refund-{{ refund.id }}">
+  <div class="top">
+    <h2>{% if refund.state == "needs_approval" %}Refund to decide{% else %}Refund{% endif %}</h2>
+    <span class="amount">{{ money(refund.amount_bdt) }}</span>
+  </div>
+  <p><strong>{{ state_texts[refund.state] }}.</strong>
+    {% if refund.decided_by %}{{ refund.decided_by }}, {{ refund.decided_at | time }}.{% elif refund.state != "needs_approval" %}Decided by code.{% endif %}
+    {% if refund.provider_refund_id %}Provider's ID: {{ refund.provider_refund_id }}{% endif %}</p>
+  {% if case.note %}<p>{{ case.note }}</p>{% endif %}
+
+  {% if refund.state == "needs_approval" %}
+  <ul>{% for reason in case.why %}<li>{{ reason }}</li>{% endfor %}</ul>
+  <form method="post" action="{{ url }}/approve">
+    <input type="hidden" name="seen_messages" value="{{ seen_messages }}">
+    {% if refund.photo_required %}
+    <label class="tick"><input type="checkbox" name="photo" value="true" required> I have seen the photo of the damage</label>
+    {% endif %}
+    <button class="main">Approve {{ money(refund.amount_bdt) }}</button>
+  </form>
+  <form class="with-note" method="post" action="{{ url }}/reject">
+    <label for="reject-{{ refund.id }}">Reason to reject</label>
+    <input id="reject-{{ refund.id }}" type="text" name="note" required maxlength="1000" autocomplete="off">
+    <button>Reject</button>
+  </form>
+  {% elif refund.state == "unresolved" %}
+  <p>The provider may have paid or not. What went wrong: {{ case.problem }}</p>
+  <form method="post" action="{{ url }}/recheck">
+    <button class="main">Check again</button>
+    <small>Asks the provider first. Sends only if it has no payment.</small>
+  </form>
+  <form class="with-note" method="post" action="{{ url }}/settle">
+    <label for="settle-{{ refund.id }}">What you did</label>
+    <input id="settle-{{ refund.id }}" type="text" name="note" required maxlength="1000" autocomplete="off">
+    <button>Settled by hand</button>
+    <small>This sends no money and is final.</small>
+  </form>
+  {% elif refund.state == "rejected" %}
+  <form method="post" action="{{ url }}/reopen"><button>Reopen</button></form>
+  {% endif %}
+
+  <details id="history-{{ refund.id }}"{% if refund.state == "unresolved" %} open{% endif %}>
+    <summary>History of this refund</summary>
+    <ol class="history">
+      {% for entry in case.history %}
+      <li><strong>{{ entry.what }}</strong>, {{ entry.who }}, {{ entry.at | exact }}<small>{{ entry.facts }}</small></li>
+      {% endfor %}
+    </ol>
+  </details>
+</section>
+{% endmacro %}
+
+{% block content %}
+<div class="who">
+  <a href="/queue">Back to the queue</a>
+  <h1>{{ customer.tenant | brand }} customer {{ customer.phone | phone }}</h1>
+  {% for case in cases %}
+  {% if case.refund and case.refund.state == "needs_approval" %}
+  <a class="tag decide" href="#refund-{{ case.refund.id }}">Refund to decide</a>
+  {% elif case.refund and case.refund.state == "unresolved" %}
+  <a class="tag alarm" href="#refund-{{ case.refund.id }}">Payment not confirmed</a>
+  {% endif %}
+  {% endfor %}
+  {% if waiting %}<a class="tag check" href="#answer">Waiting for a person</a>{% endif %}
+</div>
+{% if notice %}<p class="message done" role="status">{{ notice }}</p>{% endif %}
+
+<div class="sides">
+  <section class="chat" aria-label="Conversation">
+    <p class="meta">What the customer says is not verified.</p>
+    {% include "_chat.html" %}
+    {% if waiting %}
+    <div class="answer" id="answer">
+      <p><strong>This customer is waiting for a person.</strong> Answer in your own channel, then write what you did.</p>
+      {% for handover in waiting %}
+      <form class="with-note" method="post" action="/handovers/{{ handover.id }}/close">
+        <label for="close-{{ handover.id }}">{% if handover.order_id %}{{ handover.order_id }}: {% endif %}{{ handover.reason }}</label>
+        <input id="close-{{ handover.id }}" type="text" name="note" required maxlength="1000" autocomplete="off" placeholder="What you did">
+        <button>Mark as answered</button>
+      </form>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
+  <aside aria-label="Orders, policy and decisions">
+    {% for case in cases %}
+    <section class="part">
+      <div class="top">
+        <h2>Order {{ case.order.order_id }}</h2>
+        {% if not case.refund or case.refund.state == "needs_approval" %}<small>No earlier refund in our records</small>{% endif %}
+      </div>
+      {{ facts(case.order) }}
+      {% if case.holds and not (case.refund and case.refund.state == "needs_approval") %}<ul class="holds">{% for hold in case.holds %}<li>{{ hold }}</li>{% endfor %}</ul>{% endif %}
+    </section>
+    {% if case.policy %}{{ policy_part(case.policy, case.quotes) }}{% endif %}
+    {% if case.refund %}{{ refund_part(case) }}{% endif %}
+    {% endfor %}
+    {% if other_orders or not cases %}
+    <section class="part">
+      <h2>{% if cases %}Other orders of this customer{% else %}Orders of this customer{% endif %}</h2>
+      {% for order in other_orders %}
+      <details id="order-{{ order.order_id }}">
+        <summary>{{ order.order_id }}, {{ order.item }}, {{ order.status or "status not known" }}</summary>
+        {{ facts(order) }}
+      </details>
+      {% else %}
+      <p>No order with this phone number.</p>
+      {% endfor %}
+    </section>
+    {% endif %}
+    {% if policy %}{{ policy_part(policy, quotes) }}{% endif %}
+  </aside>
+</div>
+{% endblock %}

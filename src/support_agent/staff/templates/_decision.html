@@ -1,0 +1,25 @@
+{# What was decided about one message, and from what. `answers` is a list of history.Answer #}
+{% macro decided(event, did, answers) %}
+<details class="did" id="did-{{ event.id }}">
+  <summary>{{ did }}</summary>
+  {% for answer in answers %}
+  <dl>
+    {% for step in answer.steps %}
+    <dt>Model asked</dt><dd>{{ step.tool }}{% if step.asked %}. {{ step.asked }}{% endif %}</dd>
+    <dt>Code decided</dt><dd><strong>{{ step.result }}</strong>{% if step.facts %}. {{ step.facts }}{% endif %}</dd>
+    {% endfor %}
+    {% if answer.why %}<dt>Why a person</dt><dd>{{ answer.why }}</dd>{% endif %}
+    {% for quote in answer.quotes %}<dt>Quoted</dt><dd>{{ quote }}</dd>{% endfor %}
+    {% if answer.policy_version %}<dt>Policy</dt><dd>{{ event.tenant | brand }}, version {{ answer.policy_version }}</dd>{% endif %}
+    {% if answer.model %}
+    <dt>Model</dt>
+    <dd>{{ answer.model }}, prompt {{ answer.prompt_version }}{% if answer.calls %}, {{ answer.calls.count }} call{% if answer.calls.count != 1 %}s{% endif %}{% if answer.calls.fallback %}, the fallback was used{% endif %}, {% if answer.calls.cost_usd is none %}cost unknown{% else %}USD {{ "%.5f" | format(answer.calls.cost_usd) }}{% endif %}{% endif %}</dd>
+    {% endif %}
+    {% if answer.events | length > 1 %}<dt>Together</dt><dd>One decision for {{ answer.events | length }} messages</dd>{% endif %}
+    <dt>Time</dt><dd>{{ answer.at | exact }}</dd>
+  </dl>
+  {% else %}
+  <p>Nothing was saved about this reply.</p>
+  {% endfor %}
+</details>
+{% endmacro %}

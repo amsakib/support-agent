@@ -1,5 +1,6 @@
 """Checking an incoming message and saving it, once."""
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
@@ -121,6 +122,18 @@ def read_event(conn: psycopg.Connection, event_id: int) -> StoredEvent:
     event = _one(conn, f"select {COLUMNS} from events where id = %s", [event_id])
     assert event is not None  # events are never deleted
     return event
+
+
+def find_event(
+    conn: psycopg.Connection, event_id: int, *, tenants: Collection[str]
+) -> StoredEvent | None:
+    """For the staff pages. None when it does not exist, and also when it belongs to a
+    brand this person may not see."""
+    return _one(
+        conn,
+        f"select {COLUMNS} from events where id = %s and tenant = any(%s)",
+        [event_id, list(tenants)],
+    )
 
 
 def recent_texts(conn: psycopg.Connection, event_id: int) -> list[str]:

@@ -125,6 +125,15 @@ def list_handovers(
         ).fetchall()
 
 
+def handovers_of(conn: psycopg.Connection, events: Collection[int]) -> list[Handover]:
+    """The tickets of these messages, open and closed, the oldest message first."""
+    with conn.cursor(row_factory=class_row(Handover)) as cursor:
+        return cursor.execute(
+            f"select {COLUMNS} from handovers where event = any(%s) order by event",
+            [list(events)],
+        ).fetchall()
+
+
 def close(
     conn: psycopg.Connection,
     handover_id: int,

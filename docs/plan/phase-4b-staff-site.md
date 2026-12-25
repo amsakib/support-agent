@@ -50,13 +50,14 @@ First, because it is about money and does not depend on the new pages.
 | File | Content |
 |---|---|
 | `staff/conversation.py` | `GET /conversations/{id}`: chat, orders, policy, decisions, history |
+| `staff/history.py` | Who decided what: reads the audit log for a reply and for a refund. The test chat uses it too |
 | `staff/approvals.py`, `staff/handovers.py` | Keep their forms, and return to the conversation. Their pages go away. `/approvals` and `/handovers` lead to the queue |
 | `templates/_decision.html` | What was decided and from what. The test chat uses it too |
 
 - After a change the page says what happened: "Approved, sending", "Marked as answered".
 - Messages that were handled together have one audit row. Find it through `events` in its inputs, not only through its `event`.
 
-*Tests:* the checks in `tests/staff/` for the two old pages move here, **none is dropped**: photo, second person, brand, `<script>`, overtaken message, unresolved refund, no model call. New: every fact the assignment asks for under "Audit", for a reply and for a refund; an ID of another brand is not found; no phone number in any address.
+*Tests:* the checks in `tests/staff/` for the two old pages now open this page, **none is dropped**: photo, second person, brand, `<script>`, overtaken message, unresolved refund, no model call. New: every fact the assignment asks for under "Audit", for a reply and for a refund; an ID of another brand is not found; no phone number in any address.
 
 *Commit:* show one customer on one page, with the audit.
 

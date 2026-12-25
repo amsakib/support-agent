@@ -78,7 +78,8 @@ person.                             |   Above BDT 2,000.
 - **Check first, then decide.** The order and the policy come before the button, and all three fit on one laptop screen.
 - The address has the internal ID of a message, not the phone number: `/conversations/{id}`. Addresses end up in logs. A message of another brand is "not found".
 - **The policy** is the version that the refund or the message used. The lines that the model quoted come first. They are in the audit log. Without a quote the whole text is shown.
-- Messages are shown in the order the customer wrote them. One that arrived out of order says so.
+- Messages are shown in the order the customer wrote them. One that arrived out of order says so. The page shows everything this customer wrote to this brand, also about another order: the count that guards Approve covers the same messages.
+- A quoted line is shown as policy only if it is really in that version. The model could have written anything.
 - If several orders are open, each has its own order, policy and decision, the longest wait first. If no order is known, the right side lists this customer's orders in this brand.
 
 ### Approvals

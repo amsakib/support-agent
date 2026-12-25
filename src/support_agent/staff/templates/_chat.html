@@ -1,0 +1,18 @@
+{% from "_decision.html" import decided %}
+{% for line in lines %}
+<div class="meta">Customer, {{ line.event.sent_at | time }}{% if line.out_of_order %}. <strong>Arrived out of order</strong>{% endif %}</div>
+<div class="says">{{ line.event.body }}</div>
+{% if line.event.reply %}
+{% if line.with_next %}
+<div class="meta ours">Answered together with the next message</div>
+{% else %}
+<div class="reply">{{ line.event.reply }}</div>
+{% endif %}
+{{ decided(line.event, line.did, line.answers) }}
+{% else %}
+<div class="meta ours">The agent is answering</div>
+{% endif %}
+{% if line.handover and line.handover.state == "closed" %}
+<div class="closed"><strong>{{ line.handover.closed_by }}, {{ line.handover.closed_at | time }}:</strong> {{ line.handover.note }}</div>
+{% endif %}
+{% endfor %}

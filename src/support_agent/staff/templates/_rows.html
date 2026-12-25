@@ -16,7 +16,7 @@
       <td><strong>{{ row.since | waited }}</strong></td>
       <td>{{ row.customer.tenant | brand }}</td>
       <th scope="row">
-        <a href="{% if row.needs and row.needs[0].look in ("decide", "alarm") %}/approvals{% else %}/handovers{% endif %}">…{{ row.customer.phone[-4:] }}</a>
+        <a href="/conversations/{{ row.event }}">…{{ row.customer.phone[-4:] }}</a>
         <small>{{ row.latest.messages }} message{% if row.latest.messages != 1 %}s{% endif %}</small>
       </th>
       <td>

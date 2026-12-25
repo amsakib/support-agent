@@ -138,14 +138,60 @@ td small, th small { display: block; margin-top: 2px; }
   .queue td:nth-child(n + 4) { grid-column: 1 / -1; }
 }
 
-/* The two pages that the conversation replaces */
+/* The conversation */
 
-.card { border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
-.top { display: flex; justify-content: space-between; gap: 1rem; }
-.amount { font-weight: 700; white-space: nowrap; }
-.muted { color: var(--muted); }
-blockquote { margin: 0.35rem 0; padding: 0.35rem 0.75rem; border-left: 3px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
-.scroll { overflow-x: auto; }
-.actions, .actions form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 1rem; }
-.reply { white-space: pre-wrap; overflow-wrap: anywhere; }
+main.wide { padding: 0; }
+.wide > .message { margin: 1rem 2rem; }
+.message.done { background: var(--accent-ground); color: var(--accent-ink); }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding: 0.9rem 2rem; border-bottom: 1px solid var(--line); }
+.who h1 { font-size: 1.5rem; }
+.sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.chat { background: var(--ground); padding: 1.25rem 2rem 2rem; min-height: 75vh; display: flex; flex-direction: column; gap: 0.4rem; }
+aside { border-left: 1px solid var(--line); }
+.sides summary { cursor: pointer; color: var(--accent); padding: 0.35rem 0; }
+
+.meta { font-size: 0.875rem; color: var(--muted); }
+.meta:not(:first-child):not(.ours) { margin-top: 0.75rem; }
+.says, .reply { max-width: 80%; padding: 0.65rem 0.95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.says { align-self: flex-start; background: var(--paper); border-radius: 4px 14px 14px 14px; }
+.reply { align-self: flex-end; background: var(--accent-ground); border-radius: 14px 4px 14px 14px; }
+.ours, .did, .closed { align-self: flex-end; max-width: 80%; font-size: 0.875rem; }
+.did { overflow-wrap: anywhere; }
+.did summary { text-align: right; }
+.did dl { background: var(--paper); border-radius: 8px; padding: 0.75rem 1rem; }
+.did dl + dl { margin-top: 0.5rem; }
+.closed { background: var(--paper); border-radius: 8px; padding: 0.5rem 0.9rem; }
+.answer { margin-top: 1.25rem; background: var(--warn-ground); border-radius: 8px; padding: 0.9rem 1.1rem; }
+
+.part { padding: 1.1rem 1.5rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; }
+.top h2 { margin: 0 0 0.4rem; }
+.amount { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+.part ul { margin: 0.4rem 0; padding-left: 1.2rem; }
+.holds { color: var(--warn); font-weight: 600; }
+dl { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.25rem 0.75rem; margin: 0; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+mark { background: #fff0a8; color: inherit; padding: 2px 0; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0.25rem 0; }
+.history { margin: 0.25rem 0; padding-left: 1.2rem; }
+.history small { display: block; margin-bottom: 0.4rem; }
+
+.tick { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; }
+.part button.main { width: 100%; }
+.with-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.9rem; }
+.with-note label { font-size: 0.875rem; }
+.with-note input { flex: 1 1 11rem; }
+.with-note small { flex-basis: 100%; }
+.answer .with-note label { flex-basis: 100%; }
+
+/* On a wide screen the decision stays in view while the chat is read */
+@media (min-width: 901px) {
+  aside { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; }
+}
+@media (max-width: 900px) {
+  .sides { grid-template-columns: minmax(0, 1fr); }
+  aside { border-left: 0; border-top: 1px solid var(--line); }
+  .chat { min-height: 0; padding: 1rem; }
+  .who, .part { padding-left: 1rem; padding-right: 1rem; }
+}
