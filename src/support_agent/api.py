@@ -21,7 +21,7 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel
 
 from support_agent.agent.graph import build_graph, open_checkpointer, run
-from support_agent.agent.models import ChatModel, create_model
+from support_agent.agent.models import FallbackModel, create_model
 from support_agent.agent.runs import answer
 from support_agent.config import Settings, load_settings
 from support_agent.db.pool import create_pool
@@ -37,9 +37,6 @@ from support_agent.policies.store import policy_at
 # still get a thread while all of them wait.
 THREADS = 60
 
-# The worker says "still alive" between two refunds, and a slow one takes 30 seconds
-WORKER_SILENT_SECONDS = 45
-
 
 class WebhookReply(BaseModel):
     event_id: str
@@ -49,7 +46,7 @@ class WebhookReply(BaseModel):
     policy_version: int | None
 
 
-def create_app(settings: Settings, model: ChatModel) -> FastAPI:
+def create_app(settings: Settings, model: FallbackModel) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         anyio.to_thread.current_default_thread_limiter().total_tokens = THREADS
@@ -95,7 +92,7 @@ def create_app(settings: Settings, model: ChatModel) -> FastAPI:
 
     @app.get("/health")
     def health(request: Request) -> JSONResponse:
-        database, worker = _look(request.app.state.pool)
+        database, worker = _look(request.app.state.pool, settings.worker_silent_seconds)
         healthy = database and worker
         return JSONResponse(
             {
@@ -120,14 +117,14 @@ def _reply(event: StoredEvent) -> WebhookReply:
     )
 
 
-def _look(pool: ConnectionPool) -> tuple[bool, bool]:
+def _look(pool: ConnectionPool, silent_seconds: float) -> tuple[bool, bool]:
     """Is the database reachable, and has the worker been seen lately?"""
     try:
         with pool.connection(timeout=3) as conn:
             alive = conn.execute(
                 "select 1 from worker_status"
                 " where seen_at > now() - make_interval(secs => %s)",
-                [WORKER_SILENT_SECONDS],
+                [silent_seconds],
             ).fetchone()
     except (psycopg.Error, PoolTimeout):
         return False, False

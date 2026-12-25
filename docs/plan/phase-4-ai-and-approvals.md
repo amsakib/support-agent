@@ -55,7 +55,7 @@ LangChain's Langfuse callback, only when its keys are set. Phone numbers and add
 
 ### Step 4. Time limits and fallback
 
-Set the limits from the measured p95 and write them into [message flow](../design/03-message-flow.md#time-limits). Then `FallbackModel(main, fallback, limits)`: an error, a timeout or a badly formed answer all count as a failure. It continues from the saved steps.
+Set the limits from the measured p95 and write them into [message flow](../design/03-message-flow.md#time-limits). Then `FallbackModel(main, fallback, timeout)`: an error, a timeout or a badly formed answer all count as a failure. It continues from the saved steps.
 
 *Tests:* F1 to F3 and L4 from the [evaluation](../design/07-evaluation.md#failure-6), with fake models.
 

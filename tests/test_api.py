@@ -10,6 +10,7 @@ from psycopg_pool import ConnectionPool
 from rows import sample
 
 from support_agent.agent.fake_model import FakeModel
+from support_agent.agent.models import FallbackModel
 from support_agent.api import create_app
 from support_agent.config import Settings
 
@@ -143,6 +144,17 @@ def test_health_looks_at_the_worker(
     }
 
 
+def test_health_waits_as_long_as_a_message_may_take(
+    serve: Serve, pool: ConnectionPool
+) -> None:
+    with serve(FakeModel(), run_limit_seconds=100) as client:
+        with pool.connection() as conn:
+            conn.execute(
+                "insert into worker_status values ('worker', now() - interval '1 min')"
+            )
+        assert client.get("/health").json()["worker"] is True
+
+
 def test_a_bad_event_names_the_field_and_does_not_repeat_the_text(
     client: TestClient,
 ) -> None:
@@ -159,7 +171,7 @@ def test_health_without_a_database() -> None:
     nowhere = Settings(
         "postgresql://127.0.0.1:1/nothing", payment_url="http://never-called"
     )
-    with TestClient(create_app(nowhere, FakeModel())) as client:
+    with TestClient(create_app(nowhere, FallbackModel(FakeModel()))) as client:
         response = client.get("/health")
     assert response.status_code == 503
     assert response.json()["database"] is False

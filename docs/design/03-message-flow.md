@@ -98,11 +98,19 @@ The agent also gets this customer's recent messages and replies with this brand,
 
 ## Time limits
 
-Set in phase 4, from measured model speeds. The rules they must follow:
+Set from the [model test](05-ai-and-policy.md#the-result-25-december-2026): 95% of the calls to the main model took less than 1.9 seconds, and to the fallback less than 2.1.
 
-- One limit for a single model call, and one for the whole webhook.
-- The run lease is longer than one model call.
+| Limit | Seconds | Setting |
+|---|---|---|
+| One call to a model. Then the fallback is asked | 8 | `MODEL_TIMEOUT_SECONDS` |
+| One attempt at a run. A call gets at most the time that is left | 20 | `RUN_LIMIT_SECONDS` |
+| Waiting for another process that has the run. Then the answer is `processing` | 25 | `WEBHOOK_LIMIT_SECONDS` |
+| Run lease, renewed before every step | 30 | `RUN_LEASE_SECONDS` |
+
+- **The lease must be longer than a call to the main model and one to the fallback,** because both happen in one step. The service refuses to start otherwise. A lease that is shorter than the work was the client's incident.
+- **The limit of a call counts all of it.** An HTTP timeout only counts the wait between two pieces of data. So the call runs in its own thread, and we stop waiting for it. A late answer is ignored, which is safe because a model only answers and never acts. We may still pay for it, and then the cost in `model_calls` is empty.
 - When time runs out, the reply reports what was done, and the rest goes to a human.
+- `/health` calls the worker dead after its longest job plus 15 seconds, so 45 with these settings.
 
 ## If the service dies in the middle
 

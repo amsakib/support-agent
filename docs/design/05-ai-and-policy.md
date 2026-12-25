@@ -93,7 +93,7 @@ main model -> fallback model -> rules without a model -> human
 - **The rules do very little on purpose:** order status when the message has an order ID, and requests for a human. Everything else, including every cancellation and refund, goes to a human with a clear reply.
 - If a tool already acted before the models failed, the reply reports that action.
 
-We write the switch ourselves, because a badly formed answer must also count as a failure, not only an exception.
+We write the switch ourselves, because a badly formed answer must also count as a failure, not only an exception. Every try is a row in `model_calls`, so failed ones count in the cost too. The time limits are in [message flow](03-message-flow.md#time-limits).
 
 ## Choosing the models
 

@@ -3,10 +3,19 @@
 `ChatModel` is the one interface in this project, because the real model and the fake
 one must be interchangeable. The model only answers "what next?". It never calls a
 tool itself.
+
+The loop does not ask a model directly. It asks `FallbackModel`, which has a second one
+for when the first fails, and which keeps the time.
 """
 
+import contextvars
 import json
-from dataclasses import dataclass
+import logging
+import threading
+import time
+from collections.abc import Callable
+from concurrent.futures import Future
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
@@ -24,6 +33,10 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from support_agent.agent.tools import TOOLS
 from support_agent.config import Settings
 
+log = logging.getLogger(__name__)
+
+type Outcome = Literal["ok", "timeout", "error", "bad_output"]
+
 FINAL_ANSWER = "final_answer"
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
@@ -32,7 +45,6 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1"
 # stop both. They are not settings: going back to an old image also brings back its model
 MAIN_MODEL = "deepseek/deepseek-v4.1-flash-1214"
 FALLBACK_MODEL = "openai/gpt-6-luna"
-MODEL_TIMEOUT_SECONDS = 20  # provisional
 
 # About 70 hosts run this open model, with different precision, speed and price. We name
 # three, in this order. The test ran on the first one only, the others are for its outages.
@@ -74,7 +86,6 @@ class ModelTurn:
     arguments: Any
     model: str
     prompt_version: str
-    is_fallback: bool = False
     tokens_in: int | None = None
     tokens_out: int | None = None
     cost_usd: float | None = None
@@ -184,8 +195,6 @@ class OpenRouterModel:
         # Not every model can be told to send one call at a time. We take the first. The
         # model sees its result and can then ask for the next one
         call = answer.tool_calls[0]
-        if call["name"] == FINAL_ANSWER and (problem := _wrong_shape(call["args"])):
-            raise ModelFailed("bad_output", problem, cost_usd=cost)
         return ModelTurn(
             tool=call["name"],
             arguments=call["args"],
@@ -231,7 +240,8 @@ def _as_messages(conversation: Conversation) -> list[BaseMessage]:
     return messages
 
 
-def _wrong_shape(arguments: Any) -> str | None:
+def wrong_shape(arguments: Any) -> str | None:
+    """What is wrong with the arguments of `final_answer`, if anything."""
     try:
         FinalAnswer.model_validate(arguments)
     except ValidationError as error:
@@ -247,18 +257,124 @@ def _what_went_wrong(error: Exception) -> str:
     return f"{type(error).__name__} {status or ''}".strip()
 
 
-def create_model(settings: Settings) -> ChatModel:
+@dataclass(frozen=True)
+class ModelCall:
+    """One question to one model, for the table `model_calls`."""
+
+    model: str
+    prompt_version: str
+    is_fallback: bool
+    outcome: Outcome
+    latency_ms: int
+    tokens_in: int | None = None
+    tokens_out: int | None = None
+    cost_usd: float | None = None  # unknown after a timeout, although we may pay for it
+
+
+@dataclass(frozen=True)
+class Asked:
+    turn: ModelTurn | None  # None: no model could answer
+    calls: list[ModelCall]  # every try. The last one gave the turn
+    failed: str | None = None  # why there is no turn
+
+
+class FallbackModel:
+    """Asks the first model. If it fails, is too slow, or answers with something that we
+    cannot use, asks the next one the same question. The conversation holds the finished
+    steps, so the next one continues and does not begin again."""
+
+    def __init__(self, *models: ChatModel, timeout: float = 8) -> None:
+        self.models = models
+        self._timeout = timeout  # for each call
+
+    def ask(self, conversation: Conversation, ends_at: float) -> Asked:
+        """`ends_at` is when the whole run must stop, on the clock of time.monotonic().
+        Never raises: whatever goes wrong in there, the customer still gets a reply."""
+        calls: list[ModelCall] = []
+        for model in self.models:
+            started = time.monotonic()
+            seconds = min(self._timeout, ends_at - started)
+            if seconds <= 0:
+                return Asked(None, calls, "out of time")
+            turn, outcome, cost = _try(model, conversation, seconds)
+            calls.append(
+                ModelCall(
+                    model=model.name,
+                    prompt_version=model.prompt_version,
+                    is_fallback=model is not self.models[0],
+                    outcome=outcome,
+                    latency_ms=round((time.monotonic() - started) * 1000),
+                    tokens_in=turn.tokens_in if turn else None,
+                    tokens_out=turn.tokens_out if turn else None,
+                    cost_usd=cost,
+                )
+            )
+            if outcome == "ok":
+                return Asked(turn, calls)
+        return Asked(None, calls, calls[-1].outcome)
+
+
+def _try(
+    model: ChatModel, conversation: Conversation, seconds: float
+) -> tuple[ModelTurn | None, Outcome, float | None]:
+    """The turn, how it went, and the cost."""
+    try:
+        turn = _in_time(seconds, lambda: model.next_turn(conversation))
+    except TimeoutError:
+        log.warning("%s: no answer after %.1f seconds", model.name, seconds)
+        return None, "timeout", None
+    except ModelFailed as error:
+        log.warning("%s failed: %s", model.name, error)
+        return None, error.outcome, error.cost_usd
+    except Exception:
+        log.exception("%s failed", model.name)
+        return None, "error", None
+
+    turn = replace(turn, tool=clean(turn.tool), arguments=clean(turn.arguments))
+    if turn.tool == FINAL_ANSWER and (problem := wrong_shape(turn.arguments)):
+        log.warning("%s: %s", model.name, problem)
+        return turn, "bad_output", turn.cost_usd
+    return turn, "ok", turn.cost_usd
+
+
+def _in_time[T](seconds: float, work: Callable[[], T]) -> T:
+    """Do this in a thread of its own and wait at most so long. Then: TimeoutError.
+
+    The timeout of an HTTP client is not enough. It counts the wait between two pieces
+    of data, so an answer that drips in slowly never reaches it.
+
+    Python cannot stop a thread, so a late call goes on and nobody reads its answer.
+    That is safe only because a model answers and never acts. Do not use this for a
+    payment. A daemon thread does not keep a stopping process alive."""
+    result: Future[T] = Future()
+    # LangChain finds the current trace in a context variable. A new thread has none
+    context = contextvars.copy_context()
+
+    def run() -> None:
+        try:
+            result.set_result(context.run(work))
+        except Exception as error:  # noqa: BLE001 - raised again by result()
+            result.set_exception(error)
+
+    threading.Thread(target=run, daemon=True).start()
+    return result.result(timeout=seconds)
+
+
+def create_model(settings: Settings) -> FallbackModel:
     """The fake model only runs when it is asked for: a server without a key must stop,
     not pretend to be an agent."""
     if settings.fake_model:
         from support_agent.agent.fake_model import FakeModel
 
-        return FakeModel()
+        return FallbackModel(FakeModel(), timeout=settings.model_timeout_seconds)
     if not settings.openrouter_api_key:
         raise RuntimeError(
             "No model. Set OPENROUTER_API_KEY, or FAKE_MODEL=1 to run with scripted"
             " answers. See .env.example"
         )
-    return OpenRouterModel(
-        MAIN_MODEL, settings.openrouter_api_key, timeout=MODEL_TIMEOUT_SECONDS
+    seconds = settings.model_timeout_seconds
+    main, fallback = (
+        OpenRouterModel(name, settings.openrouter_api_key, timeout=seconds)
+        for name in (MAIN_MODEL, FALLBACK_MODEL)
     )
+    return FallbackModel(main, fallback, timeout=seconds)

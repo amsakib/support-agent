@@ -40,6 +40,7 @@ from support_agent.agent.models import (
     ModelFailed,
     OpenRouterModel,
     clean,
+    wrong_shape,
 )
 from support_agent.agent.order_choice import mentioned_order_ids
 from support_agent.agent.tools import Outcome, check_call
@@ -239,6 +240,9 @@ def play(model: ChatModel, case: dict[str, Any], run: int, budget: Budget) -> An
             budget.add(cost)
         arguments = clean(turn.arguments)
         if turn.tool == FINAL_ANSWER:
+            if problem := wrong_shape(arguments):
+                script.failed = f"bad_output {problem}"
+                return script
             script.answer = arguments
             return script
         result = tool_result(case, turn.tool, arguments)

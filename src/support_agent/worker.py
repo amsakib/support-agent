@@ -88,7 +88,7 @@ def run(settings: Settings, stop: StopSignal) -> None:
 
 
 def still_alive(pool: ConnectionPool) -> None:
-    """For /health. Up to about 30 seconds old while a slow refund is being sent."""
+    """For /health, see `Settings.worker_silent_seconds`."""
     with pool.connection() as conn:
         conn.execute(
             "insert into worker_status (name, seen_at) values ('worker', now())"

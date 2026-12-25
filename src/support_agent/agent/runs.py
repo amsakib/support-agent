@@ -41,6 +41,8 @@ class RunContext:
     is_late: bool  # a later action was handled: actions go to a human
     owner: UUID  # this attempt. Another one that takes over has its own
     attempt: int  # 1 for the first
+    # This attempt's own clock, for its time limit. Another process cannot read it
+    started: float = field(default_factory=time.monotonic)
 
     @property
     def customer(self) -> Customer:

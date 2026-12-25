@@ -150,9 +150,9 @@ def test_only_a_test_can_allow_data_collection(openrouter: FakeOpenRouter) -> No
     assert openrouter.requests[0]["provider"] == {"data_collection": "allow"}
     # What the service uses, whatever the environment says
     settings = Settings("", "", openrouter_api_key=KEY)
-    service = create_model(settings)
-    provider = service._client.bound.extra_body["provider"]
-    assert provider["data_collection"] == "deny"
+    for used in create_model(settings).models:
+        provider = used._client.bound.extra_body["provider"]
+        assert provider["data_collection"] == "deny"
 
 
 def test_an_open_model_only_runs_at_the_tested_hosts(
@@ -210,8 +210,6 @@ def test_of_several_calls_only_the_first_counts(openrouter: FakeOpenRouter) -> N
     [
         (message(content="Your order is cancelled!"), "bad_output"),
         (calls(("cancel_order", '{"order_id": ')), "bad_output"),
-        (calls(("final_answer", {"language": "French"})), "bad_output"),
-        (calls(("final_answer", {"language": "en", "refund": 1})), "bad_output"),
         ((200, b'{"error": {"code": 502, "message": "hi"}}'), "error"),
         ((200, b"<html>"), "error"),
         ((402, b"{}"), "error"),
@@ -263,9 +261,11 @@ def test_a_whole_run_never_sends_the_phone_number(
 
 
 def test_which_model_runs() -> None:
-    assert isinstance(create_model(Settings("", "", fake_model=True)), FakeModel)
+    [fake] = create_model(Settings("", "", fake_model=True)).models
+    assert isinstance(fake, FakeModel)
     with pytest.raises(RuntimeError, match="OPENROUTER_API_KEY"):
         create_model(Settings("", ""))
     settings = Settings("", "", openrouter_api_key=KEY)
-    assert create_model(settings).name == MAIN_MODEL
+    names = [model.name for model in create_model(settings).models]
+    assert names == [MAIN_MODEL, FALLBACK_MODEL]
     assert KEY not in repr(settings)

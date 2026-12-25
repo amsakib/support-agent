@@ -34,7 +34,8 @@ def test_seconds_are_optional() -> None:
 
 def test_every_optional_name_is_a_setting() -> None:
     for name in OPTIONAL_SECONDS:
-        load_settings(COMPLETE | {"REFUND_LEASE_SECONDS": "90", name: "50"})
+        long_leases = {"REFUND_LEASE_SECONDS": "90", "RUN_LEASE_SECONDS": "101"}
+        load_settings(COMPLETE | {name: "50"} | long_leases)
 
 
 def test_a_lease_shorter_than_the_calls_is_refused() -> None:
@@ -42,3 +43,18 @@ def test_a_lease_shorter_than_the_calls_is_refused() -> None:
         load_settings(COMPLETE | {"REFUND_LEASE_SECONDS": "20"})
     with pytest.raises(RuntimeError, match="must be more than 65"):
         load_settings(COMPLETE | {"PAYMENT_TIMEOUT_SECONDS": "60"})
+
+
+def test_a_run_lease_must_outlive_both_models() -> None:
+    """The client's incident, now for messages: the lease is renewed before a step, and
+    that step may ask two models."""
+    with pytest.raises(RuntimeError, match="RUN_LEASE_SECONDS must be more than 16"):
+        load_settings(COMPLETE | {"RUN_LEASE_SECONDS": "16"})
+    with pytest.raises(RuntimeError, match="must be more than 30"):
+        load_settings(COMPLETE | {"MODEL_TIMEOUT_SECONDS": "15"})
+
+
+def test_the_worker_may_be_silent_for_its_longest_job() -> None:
+    assert load_settings(COMPLETE).worker_silent_seconds == 45  # a slow refund: 30
+    long_run = load_settings(COMPLETE | {"RUN_LIMIT_SECONDS": "100"})
+    assert long_run.worker_silent_seconds == 115

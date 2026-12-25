@@ -8,7 +8,6 @@ result, and `finish` does all of its work in one transaction.
 """
 
 import logging
-import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any, TypedDict
@@ -22,17 +21,14 @@ from langgraph.runtime import Runtime
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
-from pydantic import ValidationError
 
 from support_agent import audit
 from support_agent.agent.models import (
     FINAL_ANSWER,
-    ChatModel,
     Conversation,
+    FallbackModel,
     FinalAnswer,
-    ModelFailed,
-    ModelTurn,
-    clean,
+    ModelCall,
 )
 from support_agent.agent.order_choice import mentioned_order_ids
 from support_agent.agent.runs import (
@@ -65,7 +61,7 @@ class RunState(TypedDict):
     events: list[int]  # this run's event, then the messages that waited for it
     messages: list[str]
     history: list[dict[str, str]]
-    model_calls: int
+    model_calls: int  # questions, however many models each one needed
     steps: list[dict[str, Any]]  # finished tool calls: tool, arguments, result
     call: dict[str, Any] | None  # the tool call to run next
     answer: dict[str, Any] | None  # the model's final answer
@@ -78,7 +74,7 @@ type Agent = CompiledStateGraph[RunState, RunContext, RunState, RunState]
 
 
 def build_graph(
-    model: ChatModel,
+    model: FallbackModel,
     checkpointer: PostgresSaver,
     pool: ConnectionPool,
     settings: Settings,
@@ -92,21 +88,25 @@ def build_graph(
             messages=state["messages"],
             steps=state["steps"],
         )
-        started = time.monotonic()
         # No connection is held here, and no transaction is open
-        turn, answer, failed = _ask(model, conversation)
-        _save_model_call(pool, ctx, model, turn, failed, started)
-        call = None
-        if turn is not None and answer is None and failed is None:
-            call = {"tool": turn.tool, "arguments": turn.arguments}
-        return {
+        asked = model.ask(conversation, ctx.started + settings.run_limit_seconds)
+        _save_model_calls(pool, ctx, asked.calls)
+        call = answer = None
+        if turn := asked.turn:
+            if turn.tool == FINAL_ANSWER:
+                answer = FinalAnswer.model_validate(turn.arguments).model_dump()
+            else:
+                call = {"tool": turn.tool, "arguments": turn.arguments}
+        changes = {
             "model_calls": state["model_calls"] + 1,
             "call": call,
-            "answer": answer.model_dump() if answer else None,
-            "failed": failed,
-            "model": turn.model if turn else model.name,
-            "prompt_version": turn.prompt_version if turn else model.prompt_version,
+            "answer": answer,
+            "failed": asked.failed,
         }
+        if asked.calls:
+            last = asked.calls[-1]
+            changes |= {"model": last.model, "prompt_version": last.prompt_version}
+        return changes
 
     def run_tool(state: RunState, runtime: Runtime[RunContext]) -> dict[str, Any]:
         _renew(pool, runtime.context, settings)
@@ -271,62 +271,20 @@ def open_checkpointer(url: str) -> Iterator[PostgresSaver]:
         )
 
 
-def _ask(
-    model: ChatModel, conversation: Conversation
-) -> tuple[ModelTurn | None, FinalAnswer | None, str | None]:
-    """The model's turn, its final answer if this was the last one, or why it failed.
-    Whatever goes wrong in there, the customer still gets a reply."""
-    try:
-        turn = model.next_turn(conversation)
-    except ModelFailed as error:
-        log.warning("model failed: %s", error)
-        return None, None, error.outcome
-    except Exception:
-        log.exception("model failed")
-        return None, None, "error"
-
-    turn = _cleaned(turn)
-    if turn.tool != FINAL_ANSWER:
-        return turn, None, None
-    try:
-        return turn, FinalAnswer.model_validate(turn.arguments), None
-    except ValidationError as error:
-        log.warning("bad final answer: %s problems", error.error_count())
-        return turn, None, "bad_output"
-
-
-def _cleaned(turn: ModelTurn) -> ModelTurn:
-    return ModelTurn(
-        **vars(turn) | {"tool": clean(turn.tool), "arguments": clean(turn.arguments)}
-    )
-
-
-def _save_model_call(
-    pool: ConnectionPool,
-    ctx: RunContext,
-    model: ChatModel,
-    turn: ModelTurn | None,
-    failed: str | None,
-    started: float,
+def _save_model_calls(
+    pool: ConnectionPool, ctx: RunContext, calls: list[ModelCall]
 ) -> None:
+    """Failed ones too. We pay for some of them, and they show how healthy a model is."""
     with pool.connection() as conn:
-        conn.execute(
-            "insert into model_calls (tenant, run_event, model, prompt_version,"
-            " is_fallback, outcome, tokens_in, tokens_out, cost_usd, latency_ms)"
-            " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
-            [
-                ctx.tenant,
-                ctx.run_event,
-                turn.model if turn else model.name,
-                turn.prompt_version if turn else model.prompt_version,
-                turn.is_fallback if turn else False,
-                failed or "ok",
-                turn.tokens_in if turn else None,
-                turn.tokens_out if turn else None,
-                turn.cost_usd if turn else None,
-                round((time.monotonic() - started) * 1000),
-            ],
-        )
+        for call in calls:
+            conn.execute(
+                "insert into model_calls (tenant, run_event, model, prompt_version,"
+                " is_fallback, outcome, tokens_in, tokens_out, cost_usd, latency_ms)"
+                " values (%(tenant)s, %(run_event)s, %(model)s, %(prompt_version)s,"
+                " %(is_fallback)s, %(outcome)s, %(tokens_in)s, %(tokens_out)s,"
+                " %(cost_usd)s, %(latency_ms)s)",
+                vars(call) | {"tenant": ctx.tenant, "run_event": ctx.run_event},
+            )
 
 
 def _renew(pool: ConnectionPool, ctx: RunContext, settings: Settings) -> None:

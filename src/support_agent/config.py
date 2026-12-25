@@ -29,9 +29,11 @@ class Settings:
     refund_first_wait_seconds: float = 1  # doubles after each attempt, up to:
     refund_longest_wait_seconds: float = 30
 
-    # Provisional: phase 4 sets these from measured model speeds
-    run_lease_seconds: float = 30  # renewed before every step of a run
+    # From measured speeds: 95% of the calls to a model take less than 2.1 seconds
+    model_timeout_seconds: float = 8  # one call. Then the fallback is asked
+    run_limit_seconds: float = 20  # no call to a model goes on after this
     webhook_limit_seconds: float = 25  # then the answer is `processing`
+    run_lease_seconds: float = 30  # renewed before every step of a run
     held_message_seconds: float = 60  # how long an action waits for a missing message
 
     def __post_init__(self) -> None:
@@ -43,6 +45,23 @@ class Settings:
                 f"REFUND_LEASE_SECONDS must be more than {calls:g}: one check and one"
                 " payment call have to fit in it"
             )
+        # The same for messages. One step asks the main model and then the fallback,
+        # and the lease is renewed only before it
+        calls = 2 * self.model_timeout_seconds
+        if self.run_lease_seconds <= calls:
+            raise RuntimeError(
+                f"RUN_LEASE_SECONDS must be more than {calls:g}: a call to the main"
+                " model and one to the fallback have to fit in it"
+            )
+
+    @property
+    def worker_silent_seconds(self) -> float:
+        """After this, /health calls the worker dead. It does one job at a time and
+        says "still alive" between two of them, so this is its longest job and a
+        margin."""
+        connecting = 2 * 5
+        refund = self.payment_check_timeout_seconds + self.payment_timeout_seconds
+        return max(refund + connecting, self.run_limit_seconds) + 15
 
 
 OPTIONAL_SECONDS = (
@@ -51,8 +70,10 @@ OPTIONAL_SECONDS = (
     "REFUND_LEASE_SECONDS",
     "REFUND_FIRST_WAIT_SECONDS",
     "REFUND_LONGEST_WAIT_SECONDS",
-    "RUN_LEASE_SECONDS",
+    "MODEL_TIMEOUT_SECONDS",
+    "RUN_LIMIT_SECONDS",
     "WEBHOOK_LIMIT_SECONDS",
+    "RUN_LEASE_SECONDS",
     "HELD_MESSAGE_SECONDS",
 )
 

@@ -299,4 +299,5 @@ def test_a_service_without_a_model_does_not_start() -> None:
 
     with pytest.raises(RuntimeError, match="FAKE_MODEL"):
         create_model(Settings("", ""))
-    assert create_model(Settings("", "", fake_model=True)).name == "fake"
+    [model] = create_model(Settings("", "", fake_model=True)).models
+    assert model.name == "fake"

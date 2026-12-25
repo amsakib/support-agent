@@ -21,7 +21,7 @@ from psycopg_pool import ConnectionPool
 from rows import load_export
 
 from support_agent.agent.graph import open_checkpointer
-from support_agent.agent.models import ChatModel
+from support_agent.agent.models import ChatModel, FallbackModel
 from support_agent.api import create_app
 from support_agent.config import Settings
 from support_agent.db.migrate import migrate
@@ -106,14 +106,15 @@ type Serve = Callable[..., AbstractContextManager[TestClient]]
 
 @pytest.fixture
 def serve(pool: ConnectionPool) -> Serve:
-    """`with serve(model) as client:` is the whole service with this model. The orders
-    and the policies are loaded."""
+    """`with serve(main, fallback) as client:` is the whole service with these models.
+    The orders and the policies are loaded."""
     with pool.connection() as conn:
         load_export(conn)
 
-    def start(model: ChatModel, **settings: float) -> TestClient:
+    def start(*models: ChatModel, **settings: float) -> TestClient:
         chosen = Settings(TEST_URL, "http://never-called", version="abc123", **settings)
-        return TestClient(create_app(chosen, model))
+        chain = FallbackModel(*models, timeout=chosen.model_timeout_seconds)
+        return TestClient(create_app(chosen, chain))
 
     return start
 
@@ -157,7 +158,8 @@ def start_api(serve: Serve) -> Iterator[Callable[..., subprocess.Popen]]:
                 "DATABASE_URL": TEST_URL,
                 "PAYMENT_URL": "http://never-called",
                 "FAKE_MODEL": "1",
-                "RUN_LEASE_SECONDS": "2",
+                "MODEL_TIMEOUT_SECONDS": "1.4",
+                "RUN_LEASE_SECONDS": "3",
             },
         )
         started.append(api)

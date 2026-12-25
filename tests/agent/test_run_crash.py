@@ -20,7 +20,7 @@ from waiting import wait_until
 
 from support_agent.agent.fake_model import ScriptedModel, final
 from support_agent.agent.graph import Agent, build_graph, open_checkpointer, run
-from support_agent.agent.models import Conversation, ModelTurn
+from support_agent.agent.models import Conversation, FallbackModel, ModelTurn
 from support_agent.agent.runs import RunContext, continue_one, take_lease
 from support_agent.agent.tools import execute
 from support_agent.config import Settings
@@ -51,7 +51,9 @@ def build(pool: ConnectionPool) -> Iterator[Build]:
     with pool.connection() as conn:
         load_export(conn)
     with open_checkpointer(TEST_URL) as checkpointer:
-        yield lambda model: build_graph(model, checkpointer, pool, SETTINGS)
+        yield lambda model: build_graph(
+            FallbackModel(model), checkpointer, pool, SETTINGS
+        )
 
 
 def rows(pool: ConnectionPool, query: str) -> list[tuple[Any, ...]]:
@@ -222,7 +224,7 @@ def test_killed_while_the_model_is_thinking(
         api.wait()
     assert rows(pool, "select count(*) from model_calls") == [(0,)]
 
-    start_worker(run_lease_seconds=2)
+    start_worker(model_timeout_seconds=1.4, run_lease_seconds=3)
     assert_e01_is_finished_once(pool)
 
 
@@ -256,7 +258,7 @@ def test_killed_in_the_middle_of_a_tool(
     assert rows(pool, "select tool from tool_results") == [("find_my_orders",)]
     assert rows(pool, "select count(*) from refunds") == [(0,)]
 
-    start_worker(run_lease_seconds=2)
+    start_worker(model_timeout_seconds=1.4, run_lease_seconds=3)
     assert_e01_is_finished_once(pool)
 
     # The customer's side sends the message again and gets the reply
