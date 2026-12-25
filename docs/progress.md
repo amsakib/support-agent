@@ -8,16 +8,16 @@ The handover note between sessions. Read it first, update it last. Keep it short
 |---|---|
 | 1. Foundation | Done, 25 December |
 | 2. Refund engine | Done, 25 December |
-| 3. Messages and agent loop | Done, 25 December. The author still has to read the Bangla and Banglish texts |
-| 4. Real model, approvals, first deploy | Not started |
+| 3. Messages and agent loop | Done, 25 December |
+| 4. Real model, approvals, first deploy | Done, 25 December. Live at https://support-agent.amsakib.com |
 | 5. Proof and pipeline | Not started |
 | 6. Part B and postmortem | Not started. The incident figures are known, see [phase 6](plan/phase-6-documents.md#5-postmortem) |
 | Bonuses | Not started |
 | 7. Submission | Not started |
 
-**Next step:** phase 4, step 1. First the two open points marked "before phase 4" below.
+**Next step:** phase 5. First decide where the webhook signature is built, see "Open".
 
-**What exists:** the whole way from a message to a queued refund, with a fake model that knows only the client's sample messages. API, worker, Postgres and the payment provider in two Compose stacks, four policy versions, 184 cleaned orders with 31 on hold, 594 passing tests. No real model and no staff pages yet, so nobody can approve a refund or close a handover. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
+**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, decide about refunds and close handovers. 858 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
 ## Differs from the plan
 
@@ -37,17 +37,19 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 3 | `next_turn(conversation)` instead of `next_turn(messages)` | One typed object with policy, history, messages and steps |
 | 3 | New files: `agent/order_choice.py`, `messages/handovers.py`, `messages/reply_texts.toml` | Pure check, one place for tickets, and texts that are easy to review |
 | 3 | The app switches to a limited role, with the same login | Decided by the author on 25 December |
+| 4 | The run lease must be longer than two model calls, not one. A run has its own time limit | One step can ask the main model and the fallback |
+| 4 | The main model thinks a little before it answers (reasoning "low") | Without it, the first real run promised an approval |
+| 4 | Gemini, Qwen and free models were tested too | Asked for by the author. Both paid ones took wrong actions |
+| 4 | Any later answer makes an older cancellation or address change go to a person, not only a later action | "Don't cancel" without a tool call left no trace |
+| 4 | Rejecting a refund needs a reason, like settling | It is shown beside "Reopen" |
+| 4 | New files: `agent/rules_only.py`, `agent/tracing.py`, `staff/pages.py` | What works without a model, optional traces, one place for page headers |
 
 ## Open
 
 | What | Who | Needed by |
 |---|---|---|
-| Read every text in `src/support_agent/messages/reply_texts.toml` and the product words in `agent/order_choice.py` | Author | Before phase 4 |
-| Add `FAKE_MODEL=1` to the existing `.env`. Without it the API and the worker refuse to start | Author | Before phase 4 |
-| OpenRouter credit and a capped key in `.env` | Author | Phase 4 |
-| Langfuse account and keys in `.env`, optional | Author | Phase 4 |
-| `support-agent-deploy` AWS user, Terraform, DNS access | Author | Phase 4, step 10 |
-| Time limits for the model and the webhook | Measured in phase 4 | Phase 4 |
+| **Webhook signature.** Decision 18 says it is built, but no phase builds it. The live webhook believes any phone number | Author decides where | Phase 5 |
+| Delete the server and the DNS record: `terraform -chdir=infra destroy`. Until then USD 12 a month | Author | 3 January 2027 |
 | Mermaid diagrams checked in a real viewer | Anyone | Phase 6 |
 
 ## Handover from each phase
@@ -166,3 +168,43 @@ Checked separately, in scratch copies: without the row lock, the owner check, th
 - The staff pages of phase 4 read `orders`, so they must call `limit_to_brand` too. Creating an approver needs the owner's rights: `create_pool(url, role=None)`.
 - The demo reset must also empty LangGraph's tables, with the owner's rights.
 - The fake model matches whole messages. Any other text goes to a person.
+
+### Phase 4: real model, approvals, first deploy (25 December 2026)
+
+**Built**
+
+| Where | What |
+|---|---|
+| `agent/models.py` | `OpenRouterModel`, `FallbackModel(main, fallback, rules)`. Model names, providers and prompt version are constants, so an older image also has the older model |
+| `agent/rules_only.py`, `answer_checks.py`, `tracing.py` | Status without a model. Checks on the model's text. Optional Langfuse traces, masked |
+| `evals/model_test.*`, `reports/model-test.md` | 20 messages, 3 runs each, and why DeepSeek and Luna were chosen |
+| `staff/auth.py`, `add_approver.py` | `LoggedIn` for every page. `add_approver NAME BRAND...` prints a token once |
+| `staff/approvals.py`, `handovers.py`, `pages.py` | The two pages. `page(request, name, ...)` for the next ones |
+| `refunds/states.py`, `messages/handovers.py` | `settle`, `list_refunds`. `close`, `list_handovers` |
+| `infra/` | `main.tf`, `Caddyfile`, `deploy.sh COMMIT`. An older commit is the way back |
+| `tests/conftest.py` | `browser("Rahim", "aurora")`: a person's browser, logged in |
+
+**Checked** against "Done when"
+
+| Check | Result |
+|---|---|
+| Samples with the real model, on the live server | No wrong action. e05 was answered without a tool, which showed the gap above |
+| OpenRouter blocked on the live server, both models in timeout | Status answered, "cancel ORD-1005" changed nothing and went to a person, so did "talk to a human". 16 seconds each, the webhook limit is 25 |
+| `https://support-agent.amsakib.com/health` | OK, valid certificate |
+| The 6,800 refund of e01 | Approved on the live site. First call `500`, then `paid`. One refund at the provider |
+| An unresolved refund, settled with a note | By tests, and by hand in a browser with a local database. Not on the live server, where nothing was unresolved |
+| Average cost in `model_calls` | USD 0.00036 per message, limit 0.005 |
+| `ruff check`, `ruff format --check`, `pytest` | 858 passed, clean, no paid call |
+
+From outside, ports 22, 80 and 443 answer, and 5432, 8000 and 9000 do not. A second deploy did not restart the payment provider. In scratch copies the tests failed for every check that was removed.
+
+**Different:** see the table above. The design files 01, 03, 05, 08 and 09 are updated.
+
+**Open**
+
+- The low reasoning setting was chosen with the 20 messages of the model test. That is a small number.
+- The answer checks compare numbers and not their units: "7 years" passes when the quoted line says "7 days".
+- The live database has the samples, four check messages (`check-...`) and three open handovers.
+- The payment provider on the server keeps its records in memory. A restart of the server empties them.
+- FastAPI's own `/docs` page is public on the live site.
+- Settings on the server are in `support-agent/.env` there. After a change, run `infra/deploy.sh` again.
