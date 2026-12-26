@@ -20,6 +20,7 @@ The second command prints a token. Open http://localhost:8000 in Chrome or Firef
 1. **Test chat**: choose a customer, pick one of the suggested messages, and see what the system did beside the reply.
 2. **Queue**: the refund of the torn saree waits there. Open it, tick the photo, approve.
 3. **Policies**: add a version. The next message already uses it, without a restart.
+4. **Dashboard**: cost, speed, failures and waiting refunds of each brand, with alerts.
 
 Or without the pages, as a channel does it:
 

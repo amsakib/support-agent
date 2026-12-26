@@ -13,7 +13,7 @@ Phase 4 built a page for approvals and a page for handovers. [Phase 4b](../plan/
 | Conversation | One customer of one brand: chat, order, policy, decision, and who decided what | Must | 4b |
 | Test chat | Send messages as an invented customer | Demo. Also needed for photo and voice | 4b |
 | Policies | Add a version, confirm its settings | Should | 5 |
-| Dashboard | Cost, latency, failures, alerts | Bonus | |
+| Dashboard | Cost, latency, failures, alerts | Bonus | Bonus |
 | Orders | Read-only list | Only if time is left | |
 
 `/` leads to the queue, or to the login. The menu shows the current page and how many customers wait.
@@ -152,20 +152,25 @@ A read-only list with the brand filter, a search by order ID, and the orders on 
 
 ## Dashboard (bonus)
 
-Per brand, last 24 hours. Every number comes from data already saved, so `model_calls` and `events.latency_ms` must be filled from phase 3 on.
+One table with a row for each of the person's own brands, and the open alerts above it. A table and no chart: people compare three brands and want exact numbers. Every number comes from data that the other parts save anyway. Messages count when they arrived in the last 24 hours. Refunds that wait count however old they are, and lead to the queue.
 
 | Shown | Alert when |
 |---|---|
 | Average cost per message | Above USD 0.005 |
 | Latency, median and p95 | p95 above our time limit |
-| Failures: fallback used, tool errors | Fallback on more than 10% of messages |
+| Failures: fallback needed, no usable answer, refused tool calls | Fallback on more than 10% of messages, from 10 messages on |
 | Refunds waiting for approval, and the oldest | Oldest waits more than 4 hours |
 | Unresolved refunds | Any |
 
 - The worker checks every minute and saves alerts in Postgres. One problem is one alert, closed when the problem ends.
-- A stopped worker cannot raise an alert, so it saves a "still alive" time, and the API shows a warning when that gets old.
+- A unique index allows one open alert for each brand and kind, also when two workers look at the same moment.
+- **A failed check never stops a refund.** The worker does both, so errors of the check are logged and its queries end after 5 seconds.
+- A stopped worker cannot raise an alert, so it saves a "still alive" time, and the page shows a warning when that gets old. It does not say "No alerts" then, because nobody is looking.
+- An alert keeps the numbers from when it began. The table has those of now.
+- With fewer than 10 messages one failure would already be "more than 10%", so there is no alert for it.
+- The cost of suggesting policy settings is not in here. It belongs to no message, and is in the audit log.
 - Alerts appear on this page only. No Slack, Discord or email.
-- 10% and 4 hours are first guesses, and settings.
+- 10% and 4 hours are first guesses, and settings: `ALERT_FALLBACK_PERCENT` and `ALERT_APPROVAL_HOURS`.
 
 ## Security
 

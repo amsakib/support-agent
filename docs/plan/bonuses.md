@@ -5,7 +5,7 @@
 | Order | Bonus | Points | Status |
 |---|---|---|---|
 | 1 | Automated red team | 2 | Done, 26 December. [Report](../../reports/red-team.md) |
-| 2 | Dashboard with alerts | 2 | Planned |
+| 2 | Dashboard with alerts | 2 | Built, 26 December. Not on the live site yet |
 | 3 | Photo check of a damaged item | 3 | Only if time is left |
 | 4 | Bangla voice message | 3 | Only if time is left |
 
@@ -40,8 +40,8 @@ Design: [staff site](../design/09-staff-site.md#dashboard-bonus).
 
 | File | Does |
 |---|---|
-| Next migration | `alerts` table, with at most one open alert for each brand and kind |
-| `monitoring/metrics.py` | One SQL query for each number |
+| `migrations/0007_alerts.sql` | `alerts` table, with at most one open alert for each brand and kind |
+| `monitoring/metrics.py` | Five grouped SQL queries, one row for each brand |
 | `monitoring/alerts.py` | Compares with the limits, opens and closes alerts. Called by the worker every minute |
 | `staff/dashboard.py` | The dashboard page |
 

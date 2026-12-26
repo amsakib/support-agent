@@ -142,9 +142,17 @@ create table audit_log (
 create table worker_status (           -- "still alive", read by /health
   name text primary key, seen_at timestamptz not null
 );
+
+create table alerts (                  -- opened and closed by the worker, shown on the dashboard
+  id bigint primary key, tenant text not null,
+  kind text not null,                  -- cost, slow, fallback, approval, unresolved
+  detail text not null,                -- the numbers when it began
+  opened_at timestamptz not null, closed_at timestamptz
+);
+-- unique (tenant, kind) where closed_at is null: one problem is one open alert
 ```
 
-LangGraph's checkpointer creates and manages its own tables. We never read them directly. They hold customer text and orders, so the demo reset clears them and production needs a retention period. The dashboard bonus adds an `alerts` table.
+LangGraph's checkpointer creates and manages its own tables. We never read them directly. They hold customer text and orders, so the demo reset clears them and production needs a retention period.
 
 ## Loading orders
 

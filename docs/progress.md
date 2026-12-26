@@ -13,12 +13,12 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 4b. Staff site | Built, 25 December. Tried locally by the author, and live. The test chat is on since phase 5. See the [plan](plan/phase-4b-staff-site.md) |
 | 5. Proof and pipeline | Done, 26 December |
 | 6. Part B and postmortem | Not started. The incident figures are known, see [phase 6](plan/phase-6-documents.md#5-postmortem) |
-| Bonuses | Red team done, 26 December. The dashboard is next, if there is time |
+| Bonuses | Red team and dashboard done, 26 December. Committed, not pushed, so not on the live site yet |
 | 7. Submission | Not started |
 
 **Next step:** [phase 6](plan/phase-6-documents.md), the Part B documents and the postmortem. The prompt `agent_v5` is final: 30 of 30 held-back messages right. **Nothing in the prompt, the tools or the models changes any more**, otherwise the release is blocked until a new paid run.
 
-**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,175 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
+**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,211 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
 ## Differs from the plan
 
@@ -72,6 +72,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Open `/health` once a day | Author | Until 3 January 2027 |
 | Go through the live site once on a phone | Author | Phase 5 |
 | Delete the server and the DNS record: `terraform -chdir=infra destroy`. Until then USD 12 a month | Author | 3 January 2027 |
+| Push the two bonuses. This deploys them, with the migration `0007_alerts.sql` | Author | Submission |
 | Read the replies of the red team, above all the Bangla ones | Author | Submission |
 | Mermaid diagrams checked in a real viewer | Anyone | Phase 6 |
 
@@ -328,3 +329,29 @@ By hand in Chrome, with a database of its own and the fake model: the server sto
 - Some replies ask for a new address before they look at the order, and one says that it will change it. No harm, because code refuses later.
 - One message for each attack. Nobody reads a reply and tries again.
 - A free model needs a minute or more for ten attacks, and is sometimes full.
+
+### Bonus: dashboard with alerts (26 December 2026)
+
+**Built**
+
+| Where | What |
+|---|---|
+| `monitoring/metrics.py` | `numbers(conn, tenants)`: cost, time, failures and waiting refunds of each brand. `worker_is_alive`, for `/health` too |
+| `monitoring/alerts.py` | `problems` is pure. `check` opens and closes alerts, called by the worker once a minute |
+| `staff/dashboard.py` | `GET /dashboard`, updates itself like the queue |
+| `config.py` | `ALERT_CHECK_SECONDS`, `ALERT_APPROVAL_HOURS`, `ALERT_FALLBACK_PERCENT` |
+
+**Checked**
+
+| Check | Result |
+|---|---|
+| Tests, `ruff check`, `ruff format --check` | 1,211 passed, clean, no paid call |
+| Each number against a query by hand | The same, for all three brands |
+| Payment provider not reachable, a refund approved on the page | `unresolved` after 8 attempts, exactly one alert. It appeared without a reload, and ended after "Settled by hand" |
+| Six protections removed in scratch copies | A test failed each time: brand filter of the numbers and of the alerts, unique index, errors of the check, closing, 24 hours |
+| By hand in Chrome, with a database of its own | Wide, and at 390 pixels |
+
+**Open**
+
+- Not on the live site yet.
+- Alerts are only on this page. Nobody gets a message.
