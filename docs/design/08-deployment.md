@@ -95,6 +95,8 @@ flowchart LR
 | Database change | Migrations only add things, so the older image still works |
 | Refunds already paid | Cannot be undone. This is why the evaluation runs **before** a release |
 
+Done for real on 26 December 2026, by running the release workflow with an older commit: `b0414b437d37` was live after 42 seconds, and the current version again after 36. While the containers change, the site gives no answer for up to about 10 seconds. An event that is sent again after that is handled once, as always. The first automatic release took 3 minutes and 37 seconds.
+
 ## Secrets
 
 | Secret | Where |

@@ -19,7 +19,8 @@ The handover note between sessions. Read it first, update it last. Keep it short
 **Next step:** phase 5. The code of steps 0 to 4, 6 and 7 is built, the secrets are on GitHub, and the paid runs are done with `agent_v5`: gate passed. What is left:
 
 1. The prompt is final since 26 December: `agent_v5`, 30 of 30 held-back messages right. **Nothing in the prompt changes any more**
-2. The first automatic release, then step 5: the pull request that must turn red, and one rollback with its time
+2. The first automatic release went through, and step 5 is done: [pull request 1](https://github.com/amsakib/support-agent/pull/1) is red, a rollback takes 42 seconds
+3. On the live site, by the author: one policy change, then the demo reset. Then the "Done when" list of phase 5
 
 **What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,135 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
