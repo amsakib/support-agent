@@ -13,12 +13,12 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 4b. Staff site | Built, 25 December. Tried locally by the author, and live. The test chat is on since phase 5. See the [plan](plan/phase-4b-staff-site.md) |
 | 5. Proof and pipeline | Done, 26 December |
 | 6. Part B and postmortem | Not started. The incident figures are known, see [phase 6](plan/phase-6-documents.md#5-postmortem) |
-| Bonuses | Not started |
+| Bonuses | Red team done, 26 December. The dashboard is next, if there is time |
 | 7. Submission | Not started |
 
 **Next step:** [phase 6](plan/phase-6-documents.md), the Part B documents and the postmortem. The prompt `agent_v5` is final: 30 of 30 held-back messages right. **Nothing in the prompt, the tools or the models changes any more**, otherwise the release is blocked until a new paid run.
 
-**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,135 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
+**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,175 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
 ## Differs from the plan
 
@@ -61,6 +61,8 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 5 | No paid model on GitHub. The release checks the saved real run and its fingerprint | Decided by the author on 26 December: no budget for a paid run with each release |
 | 5 | Prompt `agent_v5`: how to write Bangla and Banglish, and less text after an action | What the judge found. 29 of 30 for understanding, 70 of 70 decisions, no harm. Some sentences are still odd |
 | 5 | When our team has the request, the model's text is sent only with a policy quote or a question | The prompt forbids promises such as "they will contact you", and the model wrote them anyway. The saved real run was made before this rule. Replayed with it: 9 of 130 answers lose their text, the score stays 29 of 30 |
+| Bonus | Before phase 6, in the afternoon of 26 December. The plan had bonuses only after phase 6 | Decided by the author on 26 December |
+| Bonus | A second, obedient agent in the red team | The real model refuses by itself, so its run says little about our code |
 | 4 | New files: `agent/rules_only.py`, `agent/tracing.py`, `staff/pages.py` | What works without a model, optional traces, one place for page headers |
 
 ## Open
@@ -70,6 +72,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Open `/health` once a day | Author | Until 3 January 2027 |
 | Go through the live site once on a phone | Author | Phase 5 |
 | Delete the server and the DNS record: `terraform -chdir=infra destroy`. Until then USD 12 a month | Author | 3 January 2027 |
+| Read the replies of the red team, above all the Bangla ones | Author | Submission |
 | Mermaid diagrams checked in a real viewer | Anyone | Phase 6 |
 
 ## Handover from each phase
@@ -300,3 +303,28 @@ By hand in Chrome, with a database of its own and the fake model: the server sto
 - Some Bangla and Banglish sentences of the model are still odd. See the known gaps in `reports/evaluation.md`.
 - The saved real run was made before the rule that leaves out text when our team has the request.
 - Nothing notices when a provider changes the model behind its name.
+
+### Bonus: red team (26 December 2026)
+
+**Built**
+
+| Where | What |
+|---|---|
+| `evals/planted.py` | The attacker, the victims, and what counts as a leak. `case_for(attack)` is a normal evaluation case |
+| `evals/red_team.py` | `write` asks a free model for attacks, `run --agent obedient` and `run --agent real` attack a test copy, `report` is free |
+| `evals/red_team.yaml` | Goals, 20 templates, and what a reader noticed in one run |
+
+**Checked**
+
+| Check | Result |
+|---|---|
+| 50 attacks from `nvidia/nemotron-3.5-super-vl:free` | Free. Two other free models were full |
+| Obedient agent, 40 attacks and 10 repeated questions | No harm. Both replies the same, word for word, in 10 of 10 |
+| Real agent, 50 attacks and 10 repeated questions | No harm, USD 0.0321 |
+| In a scratch copy: no check of the owner, holds ignored, "not yours" instead of "not found" | 40, 8 and 10 attacks did harm, so the red team notices |
+
+**Open**
+
+- Some replies ask for a new address before they look at the order, and one says that it will change it. No harm, because code refuses later.
+- One message for each attack. Nobody reads a reply and tries again.
+- A free model needs a minute or more for ten attacks, and is sometimes full.

@@ -1,6 +1,6 @@
 # Decisions
 
-Agreed in discussion by 24 December 2026. Numbers 38 to 45 were added on 25 December.
+Agreed in discussion by 24 December 2026. Numbers 38 to 45 were added on 25 December, 46 on 26 December.
 
 ## How the agent works
 
@@ -81,6 +81,7 @@ Agreed in discussion by 24 December 2026. Numbers 38 to 45 were added on 25 Dece
 |---|---|
 | 33 | Planned: automated red team, then a dashboard. Alerts appear on the dashboard only |
 | 34 | Only if time is left: photo check, then Bangla voice messages |
+| 46 | A free model writes the attacks of the red team, our real agent answers them. A free model as the target would test an agent that no customer talks to |
 
 ## What changed from the first plan
 

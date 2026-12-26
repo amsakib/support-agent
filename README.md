@@ -66,6 +66,7 @@ All three are free and need `make up` first.
 |---|---|
 | [Evaluation](reports/evaluation.md) | Does it do the right thing, how often, and at what cost? With the known gaps |
 | [Language](reports/evaluation-judge.md) | Do the Bangla and Banglish replies sound natural? One run of a stronger model as a judge |
+| [Red team](reports/red-team.md) | 50 new attacks, written by another model: does one of them work? |
 | [Load test](reports/load-test.md) | What happens with 50 messages at the same moment? |
 | [Refund soak run](reports/refund-soak.md) | 100 refunds, an unreliable provider, a killed worker: is anything paid twice? |
 | [Model test](reports/model-test.md) | Why these two models? |

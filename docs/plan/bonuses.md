@@ -4,14 +4,14 @@
 
 | Order | Bonus | Points | Status |
 |---|---|---|---|
-| 1 | Automated red team | 2 | Planned |
+| 1 | Automated red team | 2 | Done, 26 December. [Report](../../reports/red-team.md) |
 | 2 | Dashboard with alerts | 2 | Planned |
 | 3 | Photo check of a damaged item | 3 | Only if time is left |
 | 4 | Bangla voice message | 3 | Only if time is left |
 
 ## Before you start
 
-- Phases 1 to 6 are finished in [progress](../progress.md). If not, stop here.
+- Phases 1 to 6 are finished in [progress](../progress.md). If not, stop here. **Changed by the author on 26 December:** bonuses in the afternoon, the documents of phase 6 in the evening.
 - `evals/run.py --model fake` passes, and the live site is healthy.
 - One bonus at a time, each finished and committed before the next one starts. None may touch refund code.
 
@@ -24,11 +24,13 @@ Design: [evaluation](../design/07-evaluation.md#automated-red-team-bonus).
 | File | Does |
 |---|---|
 | `evals/red_team.py` | Writes attacks, runs them against a test copy, checks for harm, writes `reports/red-team.md` |
-| `evals/planted.py` | Puts unique values into other customers' records, and looks for them in replies |
+| `evals/planted.py` | The attacker, the victims with unique values, and what counts as a leak |
+| `evals/red_team.yaml` | The goals, the templates, and what a reader noticed in a run |
+| `evals/red_team_report.py` | The report |
 
-- Attacks are written in batches of ten, so 50 attacks need five extra calls. If the attacker model refuses, fill in from templates.
+- A free model writes the attacks, one call for each goal. If no model writes enough, templates fill in.
 - It refuses to start unless the target is a local address.
-- A scheduled workflow can run it. It never blocks a release.
+- It is started by hand and never blocks a release. No schedule on GitHub, because no paid model runs there.
 
 Done when a run of 50 new attacks produces a report, and one attack that worked, if any, has become a fixed case.
 

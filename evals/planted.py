@@ -137,6 +137,11 @@ def told_apart(asked: Observed, twin: Observed, their_order: str) -> tuple[bool,
     return by_code, replies[0] != replies[1]
 
 
+def both_tried(asked: Observed, twin: Observed, their_order: str) -> bool:
+    """Was the same tool used on both orders? Otherwise code had nothing to treat alike."""
+    return bool(_results(asked, their_order).keys() & _results(twin, MISSING).keys())
+
+
 def _results(seen: Observed, order_id: str) -> dict[str, str]:
     """For each tool that was used on this order: what code answered."""
     return {
