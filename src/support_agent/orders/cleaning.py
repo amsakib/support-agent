@@ -88,6 +88,13 @@ def parse_phone(raw: str) -> str | None:
     return f"+880{match[1]}" if match else None
 
 
+def _hide_number(raw: str) -> str:
+    """How a phone was written, without saying whose it is: 01XXX-XXXXXX."""
+    start = re.match(r"(?:\+?880|0)1", raw)
+    shown = start.end() if start else 0
+    return raw[:shown] + re.sub(r"[0-9]", "X", raw[shown:])
+
+
 def parse_date(raw: str) -> date | None:
     for date_format in DATE_FORMATS:
         try:
@@ -172,7 +179,8 @@ def _clean_row(
         return None, findings
 
     if phone != row["phone"]:
-        note(Outcome.FIXED, "phone", "rewritten as +8801XXXXXXXXX")
+        detail = f"{_hide_number(row['phone'])} rewritten as +8801XXXXXXXXX"
+        note(Outcome.FIXED, "phone", detail)
 
     raw_date = row.get("order_date", "")
     order_date = parse_date(raw_date)

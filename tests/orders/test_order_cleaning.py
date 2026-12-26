@@ -138,7 +138,37 @@ def test_the_real_export() -> None:
     assert held[Hold.CONFLICTING_ROWS] == held[Hold.PAYMENT_UNKNOWN] == set()
 
 
+def test_report_shows_each_way_a_value_was_written() -> None:
+    report = render(
+        clean_orders(
+            [
+                row(phone="01711-000001", order_date="02/12/2026"),
+                row(order_id="ORD-2", order_date="13/11/2026"),
+                row(order_id="ORD-3", order_date="4 Dec 2026"),
+            ]
+        )
+    )
+    assert "| order_date | 2 | '02/12/2026' read as 2026-12-02 | 2 |" in report
+    assert "| order_date | 1 | '4 Dec 2026' read as 2026-12-04 | 4 |" in report
+    assert "| phone | 1 | 01XXX-XXXXXX rewritten as +8801XXXXXXXXX | 2 |" in report
+
+
+def test_report_compares_prices_and_does_not_correct_a_total() -> None:
+    result = clean_orders([row(), row(order_id="ORD-2", qty="3", total_bdt="-4350")])
+    report = render(result)
+    assert "Each has the same price in all of its orders." in report
+    assert "aurora ORD-2 has no valid total. At that price it would be 4350." in report
+    assert result.orders[1].total_bdt is None
+
+
+def test_report_names_a_product_with_two_prices() -> None:
+    result = clean_orders([row(), row(order_id="ORD-2", total_bdt="2000")])
+    assert "More than one price: aurora Cotton kurti." in render(result)
+
+
 def test_report_never_prints_a_phone_number() -> None:
     result = load(EXPORT)
     report = render(result)
-    assert not any(order.phone[4:] in report for order in result.orders)
+    # Without the dash too, so that no way of writing it gets through
+    digits = report.replace("-", "")
+    assert not any(order.phone[4:] in digits for order in result.orders)

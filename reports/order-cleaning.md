@@ -8,10 +8,13 @@ An order on hold can still be looked up. Every action on it goes to a human.
 
 ## Fixed
 
-| Field | Rows |
-|---|---|
-| order_date | 107 |
-| phone | 134 |
+| Field | Rows | Example | Line |
+|---|---|---|---|
+| order_date | 46 | '4 Dec 2026' read as 2026-12-04 | 2 |
+| order_date | 61 | '07/12/2026' read as 2026-12-07 | 3 |
+| phone | 48 | 01XXX-XXXXXX rewritten as +8801XXXXXXXXX | 4 |
+| phone | 51 | 01XXXXXXXXX rewritten as +8801XXXXXXXXX | 3 |
+| phone | 35 | 8801XXXXXXXXX rewritten as +8801XXXXXXXXX | 6 |
 
 Slash dates are read as day/month: the first number goes past 12 in this export and the second never does.
 
@@ -59,3 +62,9 @@ Slash dates are read as day/month: the first number goes past 12 in this export 
 | 164 | greenleaf | ORD-1042 | status | status is ''; order on hold |
 | 166 | greenleaf | ORD-1044 | status | status is ''; order on hold |
 | 174 | greenleaf | ORD-1052 | status | status is ''; order on hold |
+
+## Prices
+
+Total divided by quantity, for each of the 9 products. Each has the same price in all of its orders.
+
+aurora ORD-1005 has no valid total. At that price it would be 13600. That is a guess, so the order stays on hold.

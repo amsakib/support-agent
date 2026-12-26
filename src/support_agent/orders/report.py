@@ -4,11 +4,18 @@ Run: uv run python -m support_agent.orders.report data-pack/orders.csv reports/o
 """
 
 import csv
+import re
 import sys
-from collections import Counter
+from collections import defaultdict
 from pathlib import Path
 
-from support_agent.orders.cleaning import CleanResult, Finding, Outcome, clean_orders
+from support_agent.orders.cleaning import (
+    CleanResult,
+    Finding,
+    Order,
+    Outcome,
+    clean_orders,
+)
 
 EXPORT = Path(__file__).parents[3] / "data-pack" / "orders.csv"
 
@@ -40,12 +47,7 @@ def render(result: CleanResult) -> str:
         "",
         "## Fixed",
         "",
-        "| Field | Rows |",
-        "|---|---|",
-    ]
-    fixed = Counter(f.field for f in result.findings if f.outcome is Outcome.FIXED)
-    lines += [f"| {field} | {count} |" for field, count in sorted(fixed.items())]
-    lines += [
+        *_fixed(result),
         "",
         DATE_NOTE,
         "",
@@ -57,8 +59,56 @@ def render(result: CleanResult) -> str:
         "",
         *_table(result, Outcome.UNDECIDED),
         "",
+        "## Prices",
+        "",
+        *_prices(result.orders),
+        "",
     ]
     return "\n".join(lines)
+
+
+def _fixed(result: CleanResult) -> list[str]:
+    """One line for each way a value was written, with its first row as the example."""
+    alike: dict[tuple[str, str], list[Finding]] = defaultdict(list)
+    for finding in result.findings:
+        if finding.outcome is Outcome.FIXED:
+            # Dates are written the same way when only the day or the month differs
+            way = re.sub(r"\b[0-9]{1,2}\b", "0", finding.detail)
+            alike[finding.field, way].append(finding)
+    rows = [
+        f"| {field} | {len(found)} | {found[0].detail} | {found[0].line} |"
+        for (field, _), found in sorted(alike.items())
+    ]
+    return ["| Field | Rows | Example | Line |", "|---|---|---|---|", *rows]
+
+
+def _prices(orders: list[Order]) -> list[str]:
+    """Compare the totals with each other. This changes no order: a total that we can't
+    trust stays on hold, also when the price says what it probably was."""
+    prices: dict[tuple[str, str], set[float]] = defaultdict(set)
+    for order in orders:
+        if order.total_bdt is not None:
+            prices[order.tenant, order.item].add(order.total_bdt / order.qty)
+
+    several = [f"{t} {item}" for (t, item), found in prices.items() if len(found) > 1]
+    lines = [
+        f"Total divided by quantity, for each of the {len(prices)} products. "
+        + (
+            f"More than one price: {', '.join(several)}."
+            if several
+            else "Each has the same price in all of its orders."
+        )
+    ]
+    for order in orders:
+        found = prices.get((order.tenant, order.item), set())
+        if order.total_bdt is None and len(found) == 1:
+            likely = order.qty * next(iter(found))
+            guess = (
+                f"{order.tenant} {order.order_id} has no valid total. At that price it "
+                f"would be {likely:.0f}. That is a guess, so the order stays on hold."
+            )
+            lines += ["", guess]
+    return lines
 
 
 def _table(result: CleanResult, outcome: Outcome) -> list[str]:
