@@ -203,6 +203,30 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0.2
 #steps h3 { margin-bottom: 0.4rem; }
 #steps dl + dl { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed var(--line); }
 
+/* The dashboard */
+
+#dashboard .message { margin: 0.75rem 0 1rem; }
+.alerts { list-style: none; margin: 1rem 0; padding: 0; }
+.alerts li { padding: 0.5rem 0; }
+.alerts .tag { margin-right: 0.4rem; }
+.alerts small { white-space: nowrap; }
+.numbers { margin: 1.5rem 0; }
+.numbers caption { text-align: left; font-size: 0.875rem; color: var(--muted); padding: 0 0.75rem 0.5rem; }
+.numbers :is(th, td) { padding: 0.9rem 0.75rem; font-variant-numeric: tabular-nums; }
+.numbers tbody th { font-weight: 600; }
+.numbers td a { font-weight: 600; }
+.numbers small.beside { display: inline; }
+@media (max-width: 900px) {
+  /* Each brand becomes a card, and each number says what it is */
+  .numbers, .numbers :is(caption, tbody, tr, th, td) { display: block; }
+  .numbers thead { display: none; }
+  .numbers caption { padding: 0; }
+  .numbers tr { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  .numbers tbody :is(th, td) { padding: 0.3rem 0; border: 0; }
+  .numbers tbody th { font-size: 1.05rem; }
+  .numbers td::before { content: attr(data-name); display: block; font-size: 0.8125rem; color: var(--muted); }
+}
+
 /* Policies */
 
 .policies { margin-top: 2rem; }

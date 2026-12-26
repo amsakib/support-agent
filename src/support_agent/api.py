@@ -44,6 +44,7 @@ from support_agent.staff import (
     auth,
     chat,
     conversation,
+    dashboard,
     handovers,
     policy_pages,
     queue,
@@ -91,7 +92,8 @@ def create_app(settings: Settings, model: FallbackModel) -> FastAPI:
         return JSONResponse({"detail": problems}, status_code=422)
 
     if settings.session_secret:
-        for pages in (auth, queue, conversation, approvals, handovers, policy_pages):
+        decide = (queue, conversation, approvals, handovers)
+        for pages in (auth, *decide, dashboard, policy_pages):
             app.include_router(pages.router)
         if settings.demo_mode:
             app.include_router(chat.router)

@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from psycopg_pool import ConnectionPool
 from rows import sample
 
-ADDRESSES = ["/queue?tab=needs&brand=", "/conversations/1"]
+ADDRESSES = ["/queue?tab=needs&brand=", "/conversations/1", "/dashboard"]
 
 
 @pytest.fixture(autouse=True)

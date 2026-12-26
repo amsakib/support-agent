@@ -1,0 +1,67 @@
+<div id="dashboard" data-live>
+<h1>{% if not open_alerts and not worker_alive %}Nobody looks for problems{% elif not open_alerts %}No alerts{% elif open_alerts | length == 1 %}1 alert{% else %}{{ open_alerts | length }} alerts{% endif %}</h1>
+{% if not worker_alive %}
+<p class="message">The worker has stopped. No refund is sent, and new alerts do not appear.</p>
+{% endif %}
+{% if open_alerts %}
+<ul class="alerts">
+  {% for alert in open_alerts %}
+  <li><span class="tag alarm">{{ titles[alert.kind] }}</span> <strong>{{ alert.tenant | brand }}</strong> {{ alert.detail }} <small>Since {{ alert.opened_at | time }}</small></li>
+  {% endfor %}
+</ul>
+{% endif %}
+<table class="numbers">
+  <caption>Messages of the last {{ hours }} hours, and every refund that waits</caption>
+  <thead>
+    <tr>
+      <th scope="col">Brand</th>
+      <th scope="col">Messages</th>
+      <th scope="col">Cost per message</th>
+      <th scope="col">Time for a reply</th>
+      <th scope="col">Failures</th>
+      <th scope="col">Waiting for approval</th>
+      <th scope="col">Payment not confirmed</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for one in brands %}
+    <tr>
+      <th scope="row">{{ one.tenant | brand }}</th>
+      <td data-name="Messages"><strong>{{ one.messages }}</strong></td>
+      <td data-name="Cost per message">
+        {% if one.messages %}<strong>USD {{ "%.5f" % one.cost_per_message }}</strong>
+        <small>USD {{ "%.4f" % one.cost_usd }} together{% if one.timeouts %}. {{ one.timeouts }} without an answer in time, their cost is not known{% endif %}</small>
+        {% else %}–{% endif %}
+      </td>
+      <td data-name="Time for a reply">
+        {% if one.median_ms is not none %}<strong>{{ "%.1f" % (one.median_ms / 1000) }} s</strong>
+        <small>or less for half of them. 95% within {{ "%.1f" % (one.p95_ms / 1000) }} s</small>
+        {% else %}–{% endif %}
+      </td>
+      <td data-name="Failures">
+        <div>{{ one.fallback }} <small class="beside">needed the fallback model</small></div>
+        <div>{{ one.no_answer }} <small class="beside">without a usable answer</small></div>
+        <div>{{ one.refused_calls }} <small class="beside">refused tool calls</small></div>
+      </td>
+      <td data-name="Waiting for approval">
+        {% if one.to_approve %}<a href="/queue?tab=needs&amp;brand={{ one.tenant }}">{{ one.to_approve }}</a>
+        <small>The oldest: {{ one.oldest_request | waited }}</small>
+        {% else %}0{% endif %}
+      </td>
+      <td data-name="Payment not confirmed">
+        {% if one.unresolved %}<a href="/queue?tab=needs&amp;brand={{ one.tenant }}">{{ one.unresolved }}</a>{% else %}0{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if ended %}
+<h2>Ended in the last {{ hours }} hours</h2>
+<ul class="alerts">
+  {% for alert in ended %}
+  <li><span class="tag running">{{ titles[alert.kind] }}</span> <strong>{{ alert.tenant | brand }}</strong> {{ alert.detail }} <small>{{ alert.opened_at | time }} to {{ alert.closed_at | time }}</small></li>
+  {% endfor %}
+</ul>
+{% endif %}
+<p class="meta">The worker looks for problems about once a minute.</p>
+</div>
