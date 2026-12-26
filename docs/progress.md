@@ -12,13 +12,13 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 4. Real model, approvals, first deploy | Done, 25 December. Live at https://support-agent.amsakib.com |
 | 4b. Staff site | Built, 25 December. Tried locally by the author, and live. The test chat is on since phase 5. See the [plan](plan/phase-4b-staff-site.md) |
 | 5. Proof and pipeline | Done, 26 December |
-| 6. Part B and postmortem | Not started. The incident figures are known, see [phase 6](plan/phase-6-documents.md#5-postmortem) |
+| 6. Part B and postmortem | Done, 26 December. Five documents in `deliverables/`. Not pushed yet |
 | Bonuses | Red team and dashboard done, 26 December. The dashboard is live. Photo check and voice are not started |
 | 7. Submission | Not started |
 
-**Next step:** [phase 6](plan/phase-6-documents.md), the Part B documents and the postmortem. The prompt `agent_v5` is final: 30 of 30 held-back messages right. **Nothing in the prompt, the tools or the models changes any more**, otherwise the release is blocked until a new paid run.
+**Next step:** [phase 7](plan/phase-7-submission.md), the submission. Its README step must also link the five documents. The first push starts a release, because the incident script came with a test and a workflow change. The prompt `agent_v5` is final: 30 of 30 held-back messages right. **Nothing in the prompt, the tools or the models changes any more**, otherwise the release is blocked until a new paid run.
 
-**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,211 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
+**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,215 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
 ## Differs from the plan
 
@@ -64,6 +64,8 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Bonus | Before phase 6, in the afternoon of 26 December. The plan had bonuses only after phase 6 | Decided by the author on 26 December |
 | Bonus | A second, obedient agent in the red team | The real model refuses by itself, so its run says little about our code |
 | 4 | New files: `agent/rules_only.py`, `agent/tracing.py`, `staff/pages.py` | What works without a model, optional traces, one place for page headers |
+| 6 | The code review judges `refund.py` on its own, without our provider or our code | Decided by the author on 26 December: the file does not say which provider it calls |
+| 6 | Next week is a trial, and ByteKart goes live the week after. The plan had simple cancellations next week | Our cancellation does not reach the client's order system, so the warehouse could still ship. Staff cancel until it does |
 
 ## Open
 
@@ -74,7 +76,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Delete the server and the DNS record: `terraform -chdir=infra destroy`. Until then USD 12 a month | Author | 3 January 2027 |
 | Look at the dashboard on the live site once, logged in | Author | Submission |
 | Read the replies of the red team, above all the Bangla ones | Author | Submission |
-| Mermaid diagrams checked in a real viewer | Anyone | Phase 6 |
+| Practise the "Be able to answer" questions of phase 6, without notes | Author | Submission |
 
 ## Handover from each phase
 
@@ -356,3 +358,33 @@ By hand in Chrome, with a database of its own and the fake model: the server sto
 
 - Nobody has looked at the page on the live site while logged in. It has no refunds and no alerts there at the moment.
 - Alerts are only on this page. Nobody gets a message.
+
+### Phase 6: Part B and the postmortem (26 December 2026)
+
+**Built**
+
+| File | What | Length |
+|---|---|---|
+| `deliverables/postmortem.md` | 12 orders, up to BDT 16,510, two causes | 1 page |
+| `scripts/incident_report.py` | Prints these figures from `worker.log` | |
+| `deliverables/code-review.md` | Changes requested, 9 comments. The author left out `float` money and missing tests | No limit |
+| `deliverables/architecture.md` | SQS FIFO, one shared database, about USD 15,200 a month | 2 pages |
+| `deliverables/team-plan.md` | ByteKart live by day 9 | 1 page |
+| `deliverables/client-message.md` | A trial next week, live the week after | 245 words |
+
+**Checked** against "Done when"
+
+| Check | Result |
+|---|---|
+| Length of each document | Counted as A4 PDF, and the words of the client message |
+| `python scripts/incident_report.py` | 12 orders, BDT 16,510, the same lists as the postmortem |
+| Numbers in the architecture document | Model cost, speed, model calls and checkpoint size measured. AWS list prices of Singapore. Peak, sizes and the USD 500 marked as estimates |
+| Mermaid diagrams | All 6 rendered and looked at. In `docs/design/01-architecture.md` the label "traces, optional" touches a box |
+| Tests, `ruff check`, `ruff format --check` | 1,215 passed, clean, no paid call |
+| The author, without notes | Open |
+
+**Open**
+
+- `cancel_order` changes only our copy, and the reply says that the order is cancelled. ByteKart must not go live like this: leave its cancel and address settings empty, so a person does it.
+- Orders load only once, there is no backup, and staff cannot answer a customer from our site. All three are in the team plan.
+- Nothing compares our refunds with the provider's records yet. Also in the team plan.

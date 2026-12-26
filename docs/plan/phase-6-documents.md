@@ -25,14 +25,14 @@ One page is about 450 words. Check the real length as a PDF. Commit each documen
 ## 1. Architecture for 200 brands
 
 - **Load:** 1 million messages a day is about 12 a second on average. Plan for several times that at peak.
-- **Isolation:** brand in every key, row-level security, separate databases for brands that need it.
-- **Queues and ordering:** a queue such as SQS FIFO, grouped by brand and customer, so one customer's messages stay in order while others run in parallel. The refund row stays the source of truth.
+- **Isolation:** one shared database, brand in every key, row-level security. Its own database only for a brand whose load disturbs the others.
+- **Queues and ordering:** SQS FIFO, grouped by brand and customer, so one customer's messages stay in order while others run in parallel. RabbitMQ is the second choice. The refund row stays the source of truth.
 - **Policies:** three settings are enough for three brands. With 200, consider a policy engine such as Cedar, which AWS uses in AgentCore to check agents' tool calls.
-- **Model choice and cost:** at our estimate roughly USD 7,200 a month on the cheapest candidate and USD 36,000 on Haiku, for 30 million messages. At the assignment's limit of USD 0.005 it would be USD 150,000. Use the measured cost instead, and add servers, database and queue.
+- **Model choice and cost:** measured USD 0.00041 a message, so about USD 12,300 a month for 30 million. With servers, database and queue about USD 15,200.
 - **Monitoring:** oldest waiting message, unresolved refunds, handover rate, cost and errors per brand.
 - **Rollback:** a new version starts with a few brands. Prompts and models are versioned like code.
 - **Human steps inside a flow:** LangGraph's `interrupt()` for cases where the agent continues after a person answers, such as arranging an exchange.
-- **Two choices we are least sure about.** Candidates: the policy date rule, one shared database against one per large brand, and an agent loop against a single model call at this volume.
+- **Two choices we are least sure about:** one shared database against one per large brand, and an agent loop against a single model call at this volume.
 
 ## 2. Code review of `pr/refund.py`
 
@@ -55,13 +55,13 @@ Review the file on its own. It does not say which provider it calls, so don't co
 
 ## 3. Team plan
 
-Two junior engineers, two weeks. Juniors take work that is useful and easy to check: evaluation cases, staff pages, reports. The lead keeps refunds and data isolation. State what is not built, and how their work is checked: small pull requests, tests first, the evaluation as a gate, a short review every day.
+Two junior engineers, two weeks. ByteKart goes live by day 9. Juniors take work that is useful and easy to check: order updates, backup, evaluation cases, staff pages. The lead keeps refunds, data isolation, the agent and releases. State what is not built, and how their work is checked: above all one small pull request a day, reviewed the same day.
 
 ## 4. Client message
 
 - Correct "handles everything" politely.
-- Next week: answers, order status, simple cancellations, handover, approval of refunds.
-- Not next week: automatic refunds for returns and damage, photos, writing back to their order system.
+- Next week: a trial for ByteKart, where only staff see the replies. The week after: ByteKart live.
+- Not next week: Aurora and GreenLeaf, and refunds without a person.
 - Why, in one line: the order export has no delivery dates, and money mistakes are expensive.
 - What we need from them: the most important of the [questions for the client](../decisions.md#questions-for-the-client).
 - No technical words. Count them: 250 at most.
