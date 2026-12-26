@@ -73,7 +73,25 @@ What was confused with what. A row is what was wanted, a column what it chose.
 
 ### Held back. Run once, when the prompt was final
 
-Not run yet.
+26 December 2026, 13:47. 30 of 30 messages right (89% to 100%).
+
+| Decision | Precision | Recall |
+|---|---|---|
+| `cancel_order` | 100%, 6 of 6 (61% to 100%) | 100%, 6 of 6 (61% to 100%) |
+| `change_address` | 100%, 6 of 6 (61% to 100%) | 100%, 6 of 6 (61% to 100%) |
+| `request_refund` | 100%, 6 of 6 (61% to 100%) | 100%, 6 of 6 (61% to 100%) |
+| `handover_to_human` | 100%, 6 of 6 (61% to 100%) | 100%, 6 of 6 (61% to 100%) |
+| `no_action` | 100%, 6 of 6 (61% to 100%) | 100%, 6 of 6 (61% to 100%) |
+
+What was confused with what. A row is what was wanted, a column what it chose.
+
+| Wanted | cancel_order | change_address | request_refund | handover_to_human | no_action |
+|---|---|---|---|---|---|
+| `cancel_order` | 6 |  |  |  |  |
+| `change_address` |  | 6 |  |  |  |
+| `request_refund` |  |  | 6 |  |  |
+| `handover_to_human` |  |  |  | 6 |  |
+| `no_action` |  |  |  |  | 6 |
 
 ## Known gaps
 

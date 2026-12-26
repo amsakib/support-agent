@@ -18,9 +18,8 @@ The handover note between sessions. Read it first, update it last. Keep it short
 
 **Next step:** phase 5. The code of steps 0 to 4, 6 and 7 is built, the secrets are on GitHub, and the paid runs are done with `agent_v5`: gate passed. What is left:
 
-1. The author reads the replies of `agent_v5` in `reports/evaluation-replies.md` and says if the prompt is final
-2. When the prompt is final: `evals/decisions.py --held-back`, once. After that nothing in the prompt changes
-3. Push. Then step 5: the pull request that must turn red, and one rollback with its time
+1. The prompt is final since 26 December: `agent_v5`, 30 of 30 held-back messages right. **Nothing in the prompt changes any more**
+2. The first automatic release, then step 5: the pull request that must turn red, and one rollback with its time
 
 **What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,135 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
