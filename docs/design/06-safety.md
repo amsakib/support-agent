@@ -31,6 +31,7 @@ The webhook believes the `from` field. Anyone who can call it can claim any phon
 
 - **In production** the channel must sign each request, and we check the signature: `X-Signature-256: sha256=...`, an HMAC-SHA256 of the exact body with a secret that only the channel and we know. It is on as soon as `WEBHOOK_SECRET` is set. A request without a right signature gets a `401`, and nothing is saved.
 - **An old signed request can be sent again**, because the signature has no time in it. That does nothing: the event is known, and only its saved reply comes back.
+- **It believes `sent_at` too**, and that date chooses the policy version. While the check is off, a sender can pick an older version, or one that has not started yet. We do not refuse such dates: the client's own samples are from 21 December, and with a signature the date comes from the channel.
 - **In this demo** no secret is set, so the check is off. Reviewers need to post plain lines from `events.jsonl`, and all the data is invented.
 
 The README must say this clearly. It is the most important thing to fix before real use.
