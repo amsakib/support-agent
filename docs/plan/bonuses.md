@@ -5,7 +5,7 @@
 | Order | Bonus | Points | Status |
 |---|---|---|---|
 | 1 | Automated red team | 2 | Done, 26 December. [Report](../../reports/red-team.md) |
-| 2 | Dashboard with alerts | 2 | Built, 26 December. Not on the live site yet |
+| 2 | Dashboard with alerts | 2 | Done, 26 December, and live |
 | 3 | Photo check of a damaged item | 3 | Only if time is left |
 | 4 | Bangla voice message | 3 | Only if time is left |
 

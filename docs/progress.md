@@ -13,7 +13,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 4b. Staff site | Built, 25 December. Tried locally by the author, and live. The test chat is on since phase 5. See the [plan](plan/phase-4b-staff-site.md) |
 | 5. Proof and pipeline | Done, 26 December |
 | 6. Part B and postmortem | Not started. The incident figures are known, see [phase 6](plan/phase-6-documents.md#5-postmortem) |
-| Bonuses | Red team and dashboard done, 26 December. Committed, not pushed, so not on the live site yet |
+| Bonuses | Red team and dashboard done, 26 December. The dashboard is live. Photo check and voice are not started |
 | 7. Submission | Not started |
 
 **Next step:** [phase 6](plan/phase-6-documents.md), the Part B documents and the postmortem. The prompt `agent_v5` is final: 30 of 30 held-back messages right. **Nothing in the prompt, the tools or the models changes any more**, otherwise the release is blocked until a new paid run.
@@ -72,7 +72,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Open `/health` once a day | Author | Until 3 January 2027 |
 | Go through the live site once on a phone | Author | Phase 5 |
 | Delete the server and the DNS record: `terraform -chdir=infra destroy`. Until then USD 12 a month | Author | 3 January 2027 |
-| Push the two bonuses. This deploys them, with the migration `0007_alerts.sql` | Author | Submission |
+| Look at the dashboard on the live site once, logged in | Author | Submission |
 | Read the replies of the red team, above all the Bangla ones | Author | Submission |
 | Mermaid diagrams checked in a real viewer | Anyone | Phase 6 |
 
@@ -350,8 +350,9 @@ By hand in Chrome, with a database of its own and the fake model: the server sto
 | Payment provider not reachable, a refund approved on the page | `unresolved` after 8 attempts, exactly one alert. It appeared without a reload, and ended after "Settled by hand" |
 | Six protections removed in scratch copies | A test failed each time: brand filter of the numbers and of the alerts, unique index, errors of the check, closing, 24 hours |
 | By hand in Chrome, with a database of its own | Wide, and at 390 pixels |
+| Live since 26 December, commit `6b3912d` | [Release](https://github.com/amsakib/support-agent/actions/runs/51929122565) green. `/health` is OK, all 7 migrations are there, the worker logged no failed alert check, `/dashboard` asks for the login |
 
 **Open**
 
-- Not on the live site yet.
+- Nobody has looked at the page on the live site while logged in. It has no refunds and no alerts there at the moment.
 - Alerts are only on this page. Nobody gets a message.
