@@ -34,18 +34,38 @@ To use the real model, put an OpenRouter key into `.env` and delete the line `FA
 
 ## Kill it
 
-```bash
-docker compose kill worker      # nobody sends refunds now
-```
+This kills the worker in the middle of a refund: the provider has been asked to pay, and nobody has heard the answer. A pause of the provider makes that moment last long enough.
 
-Send the first message of the saree customer in the test chat, and approve the refund in the queue. It stays "in progress". Then:
+1. Send the first message of the saree customer in the test chat, and open the refund in the queue.
+2. Pause the provider, and then approve the refund on the page:
 
-```bash
-docker compose start worker     # it finds the refund in Postgres and sends it
-curl 'localhost:9000/refunds?tenant=aurora&order_id=ORD-2001'     # exactly one
-```
+   ```bash
+   docker compose --file provider/compose.yaml pause
+   ```
 
-The payment provider fails on purpose: some calls get an error, and some pay but answer too late. So it can take a minute.
+3. Kill the worker, within 15 seconds:
+
+   ```bash
+   docker compose kill worker
+   ```
+
+4. Let the provider go on, start the worker, and watch it:
+
+   ```bash
+   docker compose --file provider/compose.yaml unpause
+   docker compose start worker
+   docker compose logs --follow --since 1m worker
+   ```
+
+5. Count the refunds. There is exactly one:
+
+   ```bash
+   curl 'localhost:9000/refunds?tenant=aurora&order_id=ORD-2001'
+   ```
+
+The new worker waits until the dead one's lease has ended, up to a minute. Then it finds the attempt that was never finished, so it asks the provider before it sends anything. The provider fails on purpose: some calls get an error, and some pay but answer too late. So the log can look different each time, but the end is the same.
+
+To try it again, reset the demo in the test chat **and** empty the provider: `docker compose --file provider/compose.yaml restart`. Never restart only the provider: it keeps its records in memory, and would forget what it has paid.
 
 This one pays 100 refunds and kills a worker in the middle of a payment. It takes a few minutes and uses a database of its own:
 

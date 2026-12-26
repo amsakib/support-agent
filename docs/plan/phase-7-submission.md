@@ -42,7 +42,7 @@ Reset the demo. From another network, such as a phone: send all sample lines, ap
 | 0:00 | The problem in one sentence, and the rule "the agent decides what to try, code decides what is allowed" |
 | 0:30 | A Banglish question, then another brand's order being refused |
 | 1:30 | A refund above BDT 2,000, approved on the page |
-| 2:30 | **The failure case:** kill the worker during a refund, restart it, one refund at the provider |
+| 2:30 | **The failure case:** kill the worker in the middle of a refund with the README's recipe ["Kill it"](../../README.md#kill-it), restart it, one refund at the provider |
 | 4:00 | Evaluation result, what still fails, and what comes next |
 
 Practise once. Prepare the terminal and the pages before recording. No keys, tokens or private tabs on screen.
