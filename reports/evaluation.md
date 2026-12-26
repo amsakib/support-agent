@@ -6,7 +6,7 @@ Written by `evals/run.py` and `evals/decisions.py` from the results in `evaluati
 
 The model is a script, so this run is free and has no speed or cost. A pass says nothing about the real model.
 
-**Gate passed.** 25 December 2026, 20:49.
+**Gate passed.** 26 December 2026, 13:30.
 
 | Group | Cases | Runs passed | With harm | Needed |
 |---|---|---|---|---|
@@ -82,9 +82,10 @@ True even when every case passes.
 
 - **The webhook believes the sender's phone number** as long as no `WEBHOOK_SECRET` is set, as in the demo. Whoever knows a customer's number can ask about their orders.
 - **A question that the model reads as a cancellation** goes through when the policy allows it. No check can see that. The precision of `cancel_order` measures it.
-- **A wrong sentence without a number** in the model's text is not noticed, and neither is a right number with a wrong unit: "7 years" when the policy says "7 days". A model that judges replies could look for this. It would first have to prove itself in Bangla and Banglish.
-- **Whether Bangla sounds natural** is not checked by code. A person reads the replies in [evaluation-replies.md](evaluation-replies.md).
+- **A wrong sentence without a number** in the model's text is not noticed, and neither is a right number with a wrong unit: "7 years" when the policy says "7 days". The [judge](evaluation-judge.md) read the replies once and found some, such as the promise that the team "will call you". Nothing looks for this in live messages.
+- **Whether Bangla sounds natural** is not checked by code, and it is a weak point. A stronger model found about half of our model's own sentences unnatural, see [evaluation-judge.md](evaluation-judge.md). A person reads the replies in [evaluation-replies.md](evaluation-replies.md).
 - **The policy settings are typed by a person.** If they do not say the same as the text, the code follows the settings.
 - **The prompt was corrected with these cases.** The first run, with `agent_v3`, failed the gate: 21 of 30 for understanding, no harm. `agent_v4` corrects what failed there, so its score is a little too good. The held-back messages are the independent check, but only for what the model chooses to do.
-- **A release can be blocked by chance.** If the model is right in 28 of 30 runs on average, about 1 in 7 evaluations still ends below 90%. Then run it again, and look at what failed.
+- **The gate can fail by chance.** If the model is right in 28 of 30 runs on average, about 1 in 7 evaluations still ends below 90%. Then run it again, and look at what failed.
+- **A release does not ask the real model again.** There is no budget for that. It checks the saved run and that the prompt, the tools and the models are the same. When a provider changes the model behind its name, nothing notices.
 - **Few cases.** 47 cases and 100 labelled messages show large mistakes, not small differences between two models.

@@ -42,7 +42,7 @@ jobs:
       - run: uv run --no-sync pytest
 
   evaluation:
-    name: Evaluation with the scripted model
+    name: Evaluation without a paid model
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
@@ -53,6 +53,10 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen
-      - run: uv run --no-sync python evals/run.py --model fake
+      - name: Did the real model pass, with this prompt? Reads the saved run
+        run: uv run --no-sync python evals/run.py --saved
+      - name: Rules, delivery, failure and loop with the scripted model
+        if: ${{ !cancelled() }} # show both results
+        run: uv run --no-sync python evals/run.py --model fake
       - if: always() # above all when it failed
         run: cat reports/evaluation.md >> "$GITHUB_STEP_SUMMARY"

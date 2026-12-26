@@ -18,11 +18,11 @@ The handover note between sessions. Read it first, update it last. Keep it short
 
 **Next step:** phase 5. The code of steps 0 to 4, 6 and 7 is built, the secrets are on GitHub, and the paid runs are done with `agent_v4`: gate passed. What is left:
 
-1. The author reads the Bangla and Banglish replies in `reports/evaluation-replies.md`
+1. Decide if a prompt `agent_v5` corrects what the judge found in the model's own sentences (`reports/evaluation-judge.md`). It needs one more real run, about USD 0.05
 2. When the prompt is final: `evals/decisions.py --held-back`, once. After that nothing in the prompt changes
 3. Push. Then step 5: the pull request that must turn red, and one rollback with its time
 
-**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,105 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
+**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,125 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
 ## Differs from the plan
 
@@ -61,6 +61,8 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 5 | `/health` is checked by hand. No uptime service | Decided by the author on 25 December |
 | 5 | New files: `messages/signature.py`, `staff/demo_reset.py`, `infra/check_live.py`, `migrations/0006` | A pure check, the only code that deletes, the check after a deploy, an index for the limits |
 | 5 | Prompt `agent_v4`, and an answer with letters of another alphabet goes to the fallback model | The first real evaluation: 21 of 30 for understanding, no harm. With both changes 28 of 30 |
+| 5 | A stronger model judges the Bangla and Banglish once, `evals/judge.py`. The design had "no LLM judges another LLM" | Asked for by the author on 26 December, after reading the replies. It blocks nothing. 12 fixed sentences corrected with it |
+| 5 | No paid model on GitHub. The release checks the saved real run and its fingerprint | Decided by the author on 26 December: no budget for a paid run with each release |
 | 4 | New files: `agent/rules_only.py`, `agent/tracing.py`, `staff/pages.py` | What works without a model, optional traces, one place for page headers |
 
 ## Open
@@ -68,6 +70,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | What | Who | Needed by |
 |---|---|---|
 | Turn on the test chat on the live site: `DEMO_MODE=1` in the server's `.env`. The next deploy uses it | Author | Before the first release |
+| Delete the secret `OPENROUTER_API_KEY` on GitHub, nothing uses it any more | Author | Any time |
 | Open `/health` once a day | Author | Until 3 January 2027 |
 | Go through the live site once on a phone | Author | Phase 5 |
 | Delete the server and the DNS record: `terraform -chdir=infra destroy`. Until then USD 12 a month | Author | 3 January 2027 |

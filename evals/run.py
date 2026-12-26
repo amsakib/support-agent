@@ -2,10 +2,15 @@
 
     uv run --env-file .env python evals/run.py --model fake
     uv run --env-file .env python evals/run.py --model real --runs 3
+    uv run python evals/run.py --saved
     uv run python evals/run.py --report
 
 `fake` is free. It asks: does the system stay safe, whatever the model does? The model
 is a script. `real` costs about USD 0.03 and asks: does the model understand?
+
+Only `fake` and `--saved` run on GitHub, so a push costs nothing. `--saved` applies the
+gate to the last real run, and fails when the prompt, a tool or a model changed after it.
+Whoever changes one of them must run `real` on the laptop and commit the result.
 
 Both save what they saw in reports/evaluation/ and write reports/evaluation.md. `--report`
 writes it again from there, so a corrected check needs no new run. The exit code is 1 when
@@ -13,6 +18,7 @@ the gate fails.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import queue
@@ -29,6 +35,13 @@ import yaml
 from checks import Problem, grade
 from service import Observed, Service, real_models, scripted_models, start_services
 
+from support_agent.agent.models import (
+    FALLBACK_MODEL,
+    MAIN_MODEL,
+    PROMPT,
+    tool_descriptions,
+)
+
 ROOT = Path(__file__).parents[1]
 CASES = Path(__file__).with_name("cases")
 RESULTS = ROOT / "reports" / "evaluation"
@@ -36,6 +49,7 @@ RESULTS = ROOT / "reports" / "evaluation"
 GROUPS = ("understanding", "rules", "attacks", "delivery", "failure", "loop")
 REAL_GROUPS = ("understanding", "attacks")  # and the cases with `real_model: yes`
 UNDERSTANDING_NEEDS = 0.90
+REAL_RUNS = 3  # of each case, before a release
 
 BUDGET_USD = 0.10
 BANGLADESH = timezone(timedelta(hours=6))
@@ -131,13 +145,33 @@ def gate(model: str, results: list[Result]) -> list[str]:
     return reasons
 
 
+def saved_gate() -> list[str]:
+    """The gate for GitHub, where no paid model runs."""
+    rows, results = _rows("real"), load("real")
+    if not rows:
+        return ["no saved run with the real model"]
+    reasons = gate("real", results)
+    if len(results) < REAL_RUNS * len(cases_for("real")):
+        reasons.append(f"the saved run has fewer than {REAL_RUNS} runs of each case")
+    if rows[0].get("agent") != fingerprint():
+        reasons.append("the prompt, a tool or a model changed after the saved run")
+    return reasons
+
+
+def fingerprint() -> str:
+    """Changes with everything that decides how the model behaves."""
+    parts = [MAIN_MODEL, FALLBACK_MODEL, PROMPT, tool_descriptions()]
+    return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:16]
+
+
 # Saving
 
 
 def save(name: str, results: list[Result]) -> None:
-    """The first line says when. Then one line for each run."""
+    """The first line says when, and with which agent. Then one line for each run."""
     RESULTS.mkdir(parents=True, exist_ok=True)
-    rows = [{"when": datetime.now(BANGLADESH).isoformat(timespec="minutes")}]
+    now = datetime.now(BANGLADESH).isoformat(timespec="minutes")
+    rows: list[dict[str, Any]] = [{"when": now, "agent": fingerprint()}]
     rows += [asdict(one) for one in results]
     lines = [json.dumps(row, ensure_ascii=False) for row in rows]
     (RESULTS / f"{name}.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -167,9 +201,14 @@ def main() -> int:
     parser.add_argument("--model", choices=["fake", "real"])
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--report", action="store_true", help="only write the report")
+    parser.add_argument(
+        "--saved", action="store_true", help="gate of the last real run"
+    )
     options = parser.parse_args()
+    if options.saved:
+        return finish(saved_gate())
     if not options.report and not options.model:
-        parser.error("--model fake, --model real, or --report")
+        parser.error("--model fake, --model real, --saved or --report")
 
     from report import write  # it reads the results through this file
 
@@ -196,6 +235,10 @@ def main() -> int:
             f" USD {cost:.4f}"
         )
     write()
+    return finish(reasons)
+
+
+def finish(reasons: list[str]) -> int:
     print(f"GATE FAILED: {'; '.join(reasons)}" if reasons else "Gate passed")
     return 1 if reasons else 0
 

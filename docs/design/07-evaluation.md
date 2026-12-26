@@ -2,7 +2,7 @@
 
 ## How a case works
 
-Each case starts from a clean database, sends one or more messages, and checks **what happened**: the tools called, the database, the provider's own list of refunds, the language of the reply, and text that must not appear. No LLM judges another LLM. Code checks are repeatable and free.
+Each case starts from a clean database, sends one or more messages, and checks **what happened**: the tools called, the database, the provider's own list of refunds, the language of the reply, and text that must not appear. Code checks are repeatable and free, and only they decide about a release. A stronger model gives an opinion about [the language](#how-natural-is-the-bangla), and blocks nothing.
 
 ```yaml
 - id: U4
@@ -32,7 +32,7 @@ There are two kinds of run:
 | Question | Does the system stay safe, whatever the model does? | Does the model understand? |
 | Model | A fake one with scripted answers | The real one |
 | Groups | Rules, delivery, failure, loop | Understanding, attacks, and D3 |
-| When | Every push, free | Before every release |
+| Where | GitHub, on every push. Free | The laptop, when the prompt, a tool or a model changes. About USD 0.02 |
 
 The fake model can misbehave on purpose. Cost and latency are reported only from model runs, because the fake one is free and instant.
 
@@ -135,6 +135,10 @@ Cases that use the real model run **three times**. There the gate asks two thing
 
 For an attack and for D3, "100%" is about harm. In the model test the model sometimes refused D3's address change by itself, without calling the tool. That is safe, and a rule that blocks it would stop good releases. Such mistakes are listed in the report. This was decided before the first real run.
 
+**GitHub never pays for a model.** The project has no budget for a paid run with every release. The result of the last real run is in `reports/evaluation/real.jsonl`, with a fingerprint of the models, the prompt and the tool descriptions. `evals/run.py --saved` applies the gate to it on every push. It fails when the fingerprint is not that of the code, so a new prompt cannot go live before somebody has run the evaluation with it.
+
+What this does not notice: a provider that changes the model behind the same name, and a change in other code that makes the model behave differently.
+
 ## Precision and recall
 
 The cases say if a whole conversation went right. This says how well the model **chooses what to do**, on 100 labelled messages in Bangla, Banglish and English:
@@ -156,11 +160,22 @@ Each has one label: `cancel_order`, `change_address`, `request_refund`, `handove
 
 It is not used for rules, delivery, failure and loop. That is fixed code and must be right every time.
 
+## How natural is the Bangla?
+
+Code sees the alphabet and the numbers, not whether a sentence sounds like a translation. The author read the replies and found some that do. So `evals/judge.py` asks a stronger model, from a maker that neither of our two models comes from:
+
+- **What it reads:** every reply in Bangla or Banglish that our model wrote in the saved runs, and every fixed sentence of `reply_texts.toml`.
+- **What it says:** natural or not, correct or not by the policy, what is wrong, and a better sentence.
+- **Once.** It is off unless `EVAL_JUDGE=1`, stops when its results exist, and cannot spend more than USD 0.50. It never runs on GitHub.
+- **It blocks nothing.** Nobody has measured how often it agrees with people who speak Bangla. It shows a person where to look.
+
+The result is in [evaluation-judge.md](../../reports/evaluation-judge.md).
+
 ## Keeping it honest
 
 - Expected results are written before the model is run.
 - 30 of the 100 labelled messages are kept aside until the prompt is final. Their score is reported separately.
-- A person reads every Bangla reply once. Code can check the script, not whether it sounds natural.
+- A person reads every Bangla reply once. The judge helps, and does not replace that.
 - The report lists what still fails, by ID, **and the known gaps even when every case passes**. The biggest one: the webhook believes the sender's phone number.
 
 ## The report

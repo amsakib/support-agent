@@ -46,11 +46,11 @@ git remote -v            # the private GitHub repository
 
 | File | Does |
 |---|---|
-| `.github/workflows/check.yml` | On every push: lint, tests, fake-model evaluation, crash tests |
-| `.github/workflows/release.yml` | On `main`: real-model evaluation, build, deploy, health check and one test question, previous image if that fails |
+| `.github/workflows/check.yml` | On every push: lint, tests, fake-model evaluation, gate of the saved real run, crash tests. No paid model |
+| `.github/workflows/release.yml` | On `main`: the same checks, build, deploy, health check and one test question, previous image if that fails |
 
 - The deploy job **needs** the evaluation job. Branch protection may not be available on a private repository.
-- The author adds the secrets on GitHub: OpenRouter key with a small cap, SSH key, server address.
+- The author adds the secrets on GitHub: SSH key, server address. No OpenRouter key.
 - The workflow needs Postgres as a service. The tests use a payment provider of their own, never the mock on port 9000.
 
 *Commit:* block a release that fails its evaluation.
@@ -97,7 +97,7 @@ Anything new for the agent, unless the evaluation shows that it is needed. If it
 |---|---|
 | Understanding stays below 90% | Improve the prompt on the known cases only, then try the runner-up model. Report honestly what still fails |
 | The pipeline eats the morning | Keep the manual rollback, drop the automatic one |
-| GitHub minutes run out | Real-model evaluation only on `main` |
+| GitHub minutes run out | Real-model evaluation only on the laptop |
 
 ## Be able to answer
 

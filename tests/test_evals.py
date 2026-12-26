@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 import report
+import run
 from checks import CHECKS, OTHERS, grade
 from decisions import (
     FILES,
@@ -349,3 +350,33 @@ def test_the_report_without_any_result(monkeypatch: pytest.MonkeyPatch) -> None:
     text = report.evaluation()
     assert text.count("Not run yet.") == 4
     assert "believes the sender's phone number" in text
+
+
+# On GitHub: no paid model, only the saved run
+
+
+def test_the_saved_run_belongs_to_this_agent() -> None:
+    """Red after a change of the prompt, a tool or a model. Then run, on the laptop:
+    uv run --env-file .env python evals/run.py --model real --runs 3"""
+    assert run.saved_gate() == []
+
+
+def test_a_saved_run_can_be_too_old_too_short_or_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(run, "PROMPT", run.PROMPT + " ")
+    assert run.saved_gate() == [
+        "the prompt, a tool or a model changed after the saved run"
+    ]
+    monkeypatch.undo()
+    first_runs = [one for one in run.load("real") if one.run == 1]
+    monkeypatch.setattr(run, "load", lambda _: first_runs)
+    assert any("fewer than 3 runs" in reason for reason in run.saved_gate())
+    monkeypatch.setattr(run, "_rows", lambda _: [])
+    assert run.saved_gate() == ["no saved run with the real model"]
+
+
+def test_no_workflow_can_pay_for_a_model() -> None:
+    for file in (run.ROOT / ".github" / "workflows").glob("*.yml"):
+        text = file.read_text(encoding="utf-8")
+        assert "OPENROUTER" not in text and "--model real" not in text, file.name

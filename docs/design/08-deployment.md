@@ -64,10 +64,9 @@ Two limits of a private repository on a free account: GitHub Actions minutes are
 
 ```mermaid
 flowchart LR
-    PR[Push] --> T[Lint, tests,<br/>code evaluation,<br/>crash test]
+    PR[Push] --> T[Lint, tests, crash test,<br/>code evaluation, gate of<br/>the saved real run]
     T --> M[Push to main:<br/>the same checks again]
-    M --> E[Evaluation with<br/>the real model]
-    E -->|gate passes| B[Build image,<br/>tag with commit]
+    M -->|gate passes| B[Build image,<br/>tag with commit]
     B --> D[Deploy]
     D --> S[Health check and<br/>one test question]
     S -->|fails| R[Previous image]
@@ -82,8 +81,8 @@ flowchart LR
 - Changes that touch only `docs/`, `reports/`, `README.md` or `CLAUDE.md` release nothing: they are not in the image. Prompts are `.md` files too, and are not on that list.
 - `infra/check_live.py` looks at the site after a deploy: does `/health` show the new version, and does the question get the right order status? If not, the version that was live before is deployed again.
 - One release at a time, and it is never stopped halfway.
-- A pass with the fake model says nothing about the real one, so a release needs the real run. If OpenRouter is down, the release is blocked.
-- The test after a deploy is a question, such as an order status. It never changes an order.
+- **No paid model runs in the pipeline, and GitHub has no key for one.** A pass with the fake model says nothing about the real one, so the pipeline also checks the saved result of the last real run: did it pass, and was it made with this prompt, these tools and these models? See [the release gate](07-evaluation.md#release-gate).
+- The test after a deploy is a question about an order status. It never changes an order. Its event ID stays the same, so the site answers with its saved reply and pays no model. It proves the webhook and the database, not the model.
 - Pull requests from forks never receive secrets.
 - One deliberately broken pull request stays open to read, to show that the gate blocks it.
 
@@ -101,7 +100,7 @@ flowchart LR
 | Secret | Where |
 |---|---|
 | OpenRouter key for the service, with a spending cap | Server `.env` |
-| OpenRouter key for the evaluation, with a small cap | GitHub, and the laptop's `.env` |
+| OpenRouter key for the evaluation, with a small cap | The laptop's `.env` only |
 | Langfuse keys, optional | Server `.env`, and the laptop's `.env` |
 | SSH key for deploying. A separate one, so it can be removed alone | GitHub |
 | Staff tokens | Hashes in the database |
@@ -111,8 +110,7 @@ flowchart LR
 
 Once, on the laptop. The commands never show a key.
 
-1. Make a second key on openrouter.ai with a limit of USD 2, then `gh secret set OPENROUTER_API_KEY` and paste it.
-2. Make an SSH key only for GitHub, let the server accept it, and hand over the private half:
+1. Make an SSH key only for GitHub, let the server accept it, and hand over the private half:
 
    ```bash
    ADDRESS=$(terraform -chdir=infra output -raw address)
@@ -121,14 +119,14 @@ Once, on the laptop. The commands never show a key.
    gh secret set DEPLOY_SSH_KEY < ~/.ssh/support-agent-github
    ```
 
-3. The server's own key, from the connection the laptop already trusts. With it, GitHub refuses any other server:
+2. The server's own key, from the connection the laptop already trusts. With it, GitHub refuses any other server:
 
    ```bash
    ssh-keygen -F $ADDRESS | grep -v '^#' | gh secret set DEPLOY_KNOWN_HOSTS
    gh variable set SERVER --body ubuntu@$ADDRESS
    ```
 
-4. Turn on the test chat: `ssh -i ~/.ssh/support-agent ubuntu@$ADDRESS "echo DEMO_MODE=1 >> support-agent/.env"`. The next deploy uses it.
+3. Turn on the test chat: `ssh -i ~/.ssh/support-agent ubuntu@$ADDRESS "echo DEMO_MODE=1 >> support-agent/.env"`. The next deploy uses it.
 
 To take GitHub's access away: delete the line ending in `github-deploy` from `~/.ssh/authorized_keys` on the server.
 

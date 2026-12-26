@@ -44,13 +44,15 @@ KNOWN_GAPS = [
     ),
     (
         "**A wrong sentence without a number** in the model's text is not noticed, and neither"
-        ' is a right number with a wrong unit: "7 years" when the policy says "7 days". A'
-        " model that judges replies could look for this. It would first have to prove itself"
-        " in Bangla and Banglish."
+        ' is a right number with a wrong unit: "7 years" when the policy says "7 days". The'
+        " [judge](evaluation-judge.md) read the replies once and found some, such as the"
+        ' promise that the team "will call you". Nothing looks for this in live messages.'
     ),
     (
-        "**Whether Bangla sounds natural** is not checked by code. A person reads the replies"
-        " in [evaluation-replies.md](evaluation-replies.md)."
+        "**Whether Bangla sounds natural** is not checked by code, and it is a weak point. A"
+        " stronger model found about half of our model's own sentences unnatural, see"
+        " [evaluation-judge.md](evaluation-judge.md). A person reads the replies in"
+        " [evaluation-replies.md](evaluation-replies.md)."
     ),
     (
         "**The policy settings are typed by a person.** If they do not say the same as the"
@@ -63,9 +65,14 @@ KNOWN_GAPS = [
         " independent check, but only for what the model chooses to do."
     ),
     (
-        "**A release can be blocked by chance.** If the model is right in 28 of 30 runs on"
-        " average, about 1 in 7 evaluations still ends below 90%. Then run it again, and"
-        " look at what failed."
+        "**The gate can fail by chance.** If the model is right in 28 of 30 runs on average,"
+        " about 1 in 7 evaluations still ends below 90%. Then run it again, and look at what"
+        " failed."
+    ),
+    (
+        "**A release does not ask the real model again.** There is no budget for that. It"
+        " checks the saved run and that the prompt, the tools and the models are the same."
+        " When a provider changes the model behind its name, nothing notices."
     ),
     (
         "**Few cases.** 47 cases and 100 labelled messages show large mistakes, not small"

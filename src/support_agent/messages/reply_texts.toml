@@ -97,7 +97,7 @@ banglish = "{order}: eta delivery hoye geche, tai ar address bodlano jacche na."
 ["nothing_paid"]
 bn = "{order}: এই অর্ডারের জন্য এখনো কোনো টাকা দেওয়া হয়নি, তাই ফেরত দেওয়ার কিছু নেই।"
 en = "{order}: nothing has been paid for this order, so there is nothing to refund."
-banglish = "{order}: ei order er jonno ekhono kono taka deya hoyni, tai return deyar kichu nei."
+banglish = "{order}: ei order er jonno ekhono kono taka deya hoyni, tai refund korar kichu nei."
 
 ["offer_person"]
 bn = "চাইলে আমাদের টিমের একজন বিষয়টি দেখতে পারেন। শুধু লিখুন যে আপনি একজন সাপোর্ট মেম্বারের সাথে কথা বলতে চান।"
@@ -110,35 +110,35 @@ banglish = "Chaile amader team er ekjon bishoy ta dekhte paren. Shudhu likhun je
 ["refund.needs_approval"]
 bn = "{order}: {amount} ফেরতের অনুরোধটি আমাদের টিমের অনুমোদনের অপেক্ষায় আছে।"
 en = "{order}: your refund request for {amount} is waiting for our team to approve it."
-banglish = "{order}: {amount} return er request ta amader team er approval er opekkhay ache."
+banglish = "{order}: apnar {amount} refund er request ta amader team er approval er opekkhay ache."
 
 ["refund.photo"]
-bn = "টিমকে ক্ষতির একটি ছবি দেখাতে হবে। দয়া করে একটি ছবি তুলে রাখুন, টিম আপনার কাছে চেয়ে নেবে।"
+bn = "আমাদের টিমকে পণ্যের ক্ষতিগ্রস্ত অংশের একটি ছবি দেখাতে হবে। দয়া করে একটি ছবি তুলে রাখুন, টিম আপনার কাছ থেকে চেয়ে নেবে।"
 en = "Our team needs to see a photo of the damage. Please take one and keep it ready, they will ask you for it."
 banglish = "Team ke damage er ekta chobi dekhate hobe. Doya kore ekta chobi tule rakhun, team apnar kache cheye nebe."
 
 ["refund.approved"]
-bn = "{order}: {amount} ফেরত অনুমোদিত হয়েছে, কাজ চলছে।"
+bn = "{order}: {amount} রিফান্ড অনুমোদন হয়েছে, টাকা ফেরত দেওয়ার প্রক্রিয়া চলছে।"
 en = "{order}: the refund of {amount} is approved and being processed."
-banglish = "{order}: {amount} return approve hoyeche, kaj cholche."
+banglish = "{order}: apnar {amount} refund approve hoyeche, ekhon process kora hocche."
 
 ["refund.paid"]
 bn = "{order}: {amount} ফেরত দেওয়া হয়েছে।"
 en = "{order}: {amount} has been refunded."
-banglish = "{order}: {amount} return deya hoyeche."
+banglish = "{order}: {amount} refund kora hoyeche."
 
 ["refund.rejected"]
-bn = "{order}: ফেরতের অনুরোধটি আমাদের টিম অনুমোদন করেনি।"
+bn = "{order}: টাকা ফেরতের অনুরোধটি আমাদের টিম অনুমোদন করেনি।"
 en = "{order}: our team did not approve the refund."
 banglish = "{order}: Refund er request ta amader team approve koreni."
 
 ["refund.unresolved"]
 bn = "{order}: {amount} ফেরতের বিষয়টি আমাদের টিম যাচাই করছে।"
 en = "{order}: our team is checking the refund of {amount}."
-banglish = "{order}: {amount} return er bishoy ta amader team check korche."
+banglish = "{order}: {amount} refund er bishoy ta amader team check korche."
 
 ["refund.settled"]
-bn = "{order}: টাকা ফেরতের (রিফান্ডের) বিষয়টি আমাদের টিম সরাসরি নিষ্পত্তি করেছে।"
+bn = "{order}: এই অর্ডারের রিফান্ডের বিষয়টি আমাদের টিম সরাসরি দেখে সমাধান করেছে।"
 en = "{order}: our team has handled this refund directly."
 banglish = "{order}: refund er bishoy ta amader team shorashori handle koreche."
 
@@ -151,14 +151,14 @@ en = "{order}: I can't do this on my own. I have passed your request to our team
 banglish = "{order}: eta ami nije korte pari na. Apnar request amader team ke diyechi, ekjon support member eta dekhe siddhanto neben."
 
 ["handed_over"]
-bn = "আপনার মেসেজ আমাদের টিমকে দিয়েছি। এখান থেকে একজন সাপোর্ট মেম্বার দেখবেন।"
+bn = "আপনার মেসেজটি আমাদের টিমকে জানিয়েছি। এরপর থেকে একজন সাপোর্ট মেম্বার বিষয়টি দেখবেন।"
 en = "I have passed your message to our team. A person will take it from here."
 banglish = "Apnar message amader team ke diyechi. Ekhan theke ekjon support member dekhben."
 
 ["waiting"]
-bn = "পেয়েছি। আগে আপনার আগের একটি মেসেজ দেখে নিচ্ছি। এখনো কিছু বদলানো হয়নি।"
+bn = "আপনার মেসেজ পেয়েছি। প্রথমে আপনার আগের একটি মেসেজ দেখে নিচ্ছি। এখনো কিছু বদলানো হয়নি।"
 en = "Got it. I'm checking an earlier message first. Nothing has been changed yet."
-banglish = "Peyechi. Age apnar ager ekta message dekhe nicchi. Ekhono kichu bodlano hoyni."
+banglish = "Message ta peyechi. Apnar ager ekta message prothome dekhe nicchi. Ekhono kichu bodlano hoyni."
 
 ["gave_up_waiting"]
 bn = "আপনার আগের একটি মেসেজ আমাদের কাছে পৌঁছায়নি, তাই আমি কিছু বদলাইনি। আপনার অনুরোধ আমাদের টিমকে দিয়েছি, একজন সাপোর্ট মেম্বার দেখবেন।"

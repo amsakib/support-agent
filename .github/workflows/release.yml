@@ -1,5 +1,5 @@
-# A push to main: check -> evaluate with the real model -> deploy -> ask the live site.
-# Each job needs the one before, so nothing gets around the evaluation.
+# A push to main: check -> deploy -> ask the live site. Deploy needs check, so nothing gets
+# around the evaluation. No paid model runs here, and there is no key for one.
 #
 # To go back: run it by hand and enter an older commit. That skips the evaluation, so it
 # takes only a commit that was live before: its image must already be on the server.
@@ -33,39 +33,9 @@ jobs:
     if: ${{ !inputs.commit && github.ref == 'refs/heads/main' }}
     uses: ./.github/workflows/check.yml
 
-  evaluate:
-    name: Evaluation with the real model
-    needs: check
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_DB: support_agent
-          POSTGRES_USER: support_agent
-          POSTGRES_PASSWORD: local-only
-        ports: ["55432:5432"]
-        options: >-
-          --health-cmd "pg_isready --host 127.0.0.1 --username support_agent"
-          --health-interval 2s
-          --health-retries 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv sync --frozen
-      - run: uv run --no-sync python evals/run.py --model real --runs 3
-        env:
-          DATABASE_URL: postgresql://support_agent:local-only@127.0.0.1:55432/support_agent
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      - if: always()
-        run: cat reports/evaluation.md >> "$GITHUB_STEP_SUMMARY"
-
   deploy:
     name: Deploy
-    needs: evaluate
+    needs: check
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:

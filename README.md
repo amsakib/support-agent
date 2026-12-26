@@ -65,12 +65,13 @@ All three are free and need `make up` first.
 | Report | Question |
 |---|---|
 | [Evaluation](reports/evaluation.md) | Does it do the right thing, how often, and at what cost? With the known gaps |
+| [Language](reports/evaluation-judge.md) | Do the Bangla and Banglish replies sound natural? One run of a stronger model as a judge |
 | [Load test](reports/load-test.md) | What happens with 50 messages at the same moment? |
 | [Refund soak run](reports/refund-soak.md) | 100 refunds, an unreliable provider, a killed worker: is anything paid twice? |
 | [Model test](reports/model-test.md) | Why these two models? |
 | [Order cleaning](reports/order-cleaning.md) | What was fixed, refused or put on hold in the client's export? |
 
-A push to `main` runs the checks, then the evaluation with the real model, and only then deploys. See [the pipeline](docs/design/08-deployment.md#pipeline).
+A push to `main` runs the tests and the evaluation with a fake model, checks that the last run with the real model passed with exactly this prompt, and only then deploys. No paid model runs on GitHub. See [the pipeline](docs/design/08-deployment.md#pipeline).
 
 ## Not safe for real use yet
 

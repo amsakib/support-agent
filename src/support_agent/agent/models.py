@@ -197,7 +197,7 @@ class OpenRouterModel:
             url=url,
             data_collection=data_collection,
             reasoning=reasoning,
-        ).bind_tools(_tool_descriptions(), tool_choice="required")
+        ).bind_tools(tool_descriptions(), tool_choice="required")
 
     def next_turn(self, conversation: Conversation) -> ModelTurn:
         try:
@@ -229,7 +229,7 @@ class OpenRouterModel:
         )
 
 
-def _tool_descriptions() -> list[dict[str, Any]]:
+def tool_descriptions() -> list[dict[str, Any]]:
     """The same classes that check the arguments also describe the tools to the model.
     The docstring says what a tool is for. The prompt has the detailed rules."""
     shapes: dict[str, type[BaseModel]] = {name: TOOLS[name][0] for name in TOOLS}
