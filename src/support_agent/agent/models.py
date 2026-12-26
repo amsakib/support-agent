@@ -13,6 +13,7 @@ import json
 import logging
 import threading
 import time
+import unicodedata
 from collections.abc import Callable
 from concurrent.futures import Future
 from dataclasses import dataclass, replace
@@ -62,7 +63,7 @@ MAX_TOKENS = 2000
 
 # The name of the file is saved with every call. To change the prompt, add a new file.
 # The descriptions of the tools count too: v3 is the text of v2, with descriptions
-PROMPT_VERSION = "agent_v3"
+PROMPT_VERSION = "agent_v4"
 PROMPT = (Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md").read_text(
     encoding="utf-8"
 )
@@ -264,12 +265,26 @@ def _as_messages(conversation: Conversation) -> list[BaseMessage]:
 
 
 def wrong_shape(arguments: Any) -> str | None:
-    """What is wrong with the arguments of `final_answer`, if anything."""
+    """What is wrong with the arguments of `final_answer`, if anything. Then the next
+    model is asked."""
     try:
         FinalAnswer.model_validate(arguments)
     except ValidationError as error:
         return f"{error.error_count()} problems in the final answer"
+    if strange := foreign_letters(arguments["language"], arguments.get("text", "")):
+        return f"letters of another alphabet: {', '.join(sorted(strange))}"
     return None
+
+
+def foreign_letters(language: str, text: str) -> set[str]:
+    """Models sometimes put a Hindi or a Russian letter into a Bangla word. A customer
+    cannot read that. Latin letters are fine in Bangla: "Honey 500g" is a name."""
+    allowed = ("LATIN", "BENGALI") if language == "bn" else ("LATIN",)
+    return {
+        letter
+        for letter in text
+        if letter.isalpha() and not unicodedata.name(letter, "").startswith(allowed)
+    }
 
 
 def what_went_wrong(error: Exception) -> str:

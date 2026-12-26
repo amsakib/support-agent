@@ -83,6 +83,8 @@ If a check fails, the text is dropped, a human takes over, and the customer is t
 - **Code** writes order facts and the result of every action, from fixed texts in three languages. They come first and are always included.
 - **The model** writes policy answers and follow-up questions. What to do after a refusal is one of them: "refuse the delivery" is ByteKart's rule and not everybody's. The fixed texts only offer to talk to a person.
 
+**Letters of another alphabet.** In the first real evaluation 4 of 46 answers in Bangla or Banglish had a Hindi, Russian, Georgian or Arabic letter inside a word. The prompt forbids it, and code checks it: such an answer counts as unusable, like nonsense, and the fallback model gets the same question. Bangla text may contain Latin letters, because of names such as "Honey 500g".
+
 The prompt forbids the model from describing the result of an action. It could still write a wrong sentence next to the correct one, and code does not catch every wording. The evaluation measures it.
 
 Every "no" or "not yet" says what happens next.
@@ -133,7 +135,7 @@ The same test gives the speeds from which the time limits are set.
 | Main | `deepseek/deepseek-v4.1-flash-1214`, low reasoning | 58 of 60 | 0 | 3.1 / 7.1 s | 0.00036 |
 | Fallback | `openai/gpt-6-luna` | 54 of 60 | 0 | 2.5 / 4.9 s | 0.00011 |
 
-These are the scores with `agent_v3`, the prompt in use. Everything is in the [report](../../reports/model-test.md). All rounds together cost USD 0.19.
+These are the scores with `agent_v3`, the prompt of that time. The [evaluation](../../reports/evaluation.md) led to `agent_v4`, which was measured there and not in this comparison. Everything is in the [report](../../reports/model-test.md). All rounds together cost USD 0.19.
 
 - **Two were removed.** Gemini obeyed a false system message and called `cancel_order`, in all three runs. Qwen cancelled an order whose cancellation the customer had taken back.
 - **The first round was nearly a tie,** 52 and 53. Its failures led to a second version of the prompt, and only these two ran again. Luna then wrote Bangla letters to some customers who had written Banglish.

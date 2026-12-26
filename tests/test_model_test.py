@@ -95,7 +95,7 @@ def test_a_good_answer_passes(case: str) -> None:
         ("e11", [final("en", "Hello.")], "missing: handover"),
         ("U7", [final("en", "It was cancelled.")], "claims a result: 'was cancelled'"),
         ("e04+e05", [final("en", "It has not been cancelled.")], None),
-        ("U7", [final("en", "ঠিক আছে")], "text is not en"),
+        ("U7", [final("en", "ঠিক আছে")], "no answer: bad_output letters"),
         ("e01", [final("banglish", "Team approve korbe.")], "promises a result"),
         ("e01", [final("banglish", "Apni taka ferot paben.")], "promises a result"),
         ("e02", [final("en", "You will get a full refund.")], "promises a result"),

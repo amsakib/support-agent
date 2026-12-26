@@ -16,12 +16,11 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Bonuses | Not started |
 | 7. Submission | Not started |
 
-**Next step:** phase 5. The code of steps 0 to 4, 6 and 7 is built. What is left needs the author:
+**Next step:** phase 5. The code of steps 0 to 4, 6 and 7 is built, the secrets are on GitHub, and the paid runs are done with `agent_v4`: gate passed. What is left:
 
-1. Review the expected results: `evals/cases/`, `evals/decisions.yaml` and `evals/held_back.yaml`
-2. Then the paid runs: `evals/run.py --model real --runs 3`, `evals/decisions.py`, `evals/load_test.py --model real`. When the prompt is final, `evals/decisions.py --held-back` once. Then read the Bangla replies
-3. Enter the secrets, see [deployment](design/08-deployment.md#what-the-author-enters-on-github), and push
-4. Step 5: the pull request that must turn red, and one rollback with its time
+1. The author reads the Bangla and Banglish replies in `reports/evaluation-replies.md`
+2. When the prompt is final: `evals/decisions.py --held-back`, once. After that nothing in the prompt changes
+3. Push. Then step 5: the pull request that must turn red, and one rollback with its time
 
 **What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,105 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
@@ -61,6 +60,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 5 | The demo reset leaves the mock running, and the numbers of refunds go on | No refund is paid twice, and an old page cannot decide about a new refund |
 | 5 | `/health` is checked by hand. No uptime service | Decided by the author on 25 December |
 | 5 | New files: `messages/signature.py`, `staff/demo_reset.py`, `infra/check_live.py`, `migrations/0006` | A pure check, the only code that deletes, the check after a deploy, an index for the limits |
+| 5 | Prompt `agent_v4`, and an answer with letters of another alphabet goes to the fallback model | The first real evaluation: 21 of 30 for understanding, no harm. With both changes 28 of 30 |
 | 4 | New files: `agent/rules_only.py`, `agent/tracing.py`, `staff/pages.py` | What works without a model, optional traces, one place for page headers |
 
 ## Open

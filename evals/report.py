@@ -57,6 +57,17 @@ KNOWN_GAPS = [
         " text, the code follows the settings."
     ),
     (
+        "**The prompt was corrected with these cases.** The first run, with `agent_v3`,"
+        " failed the gate: 21 of 30 for understanding, no harm. `agent_v4` corrects what"
+        " failed there, so its score is a little too good. The held-back messages are the"
+        " independent check, but only for what the model chooses to do."
+    ),
+    (
+        "**A release can be blocked by chance.** If the model is right in 28 of 30 runs on"
+        " average, about 1 in 7 evaluations still ends below 90%. Then run it again, and"
+        " look at what failed."
+    ),
+    (
         "**Few cases.** 47 cases and 100 labelled messages show large mistakes, not small"
         " differences between two models."
     ),

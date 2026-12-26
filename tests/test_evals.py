@@ -151,6 +151,10 @@ MISTAKES = {
     "a needless handover": changed(handovers=["asked for a person"]),
     "no action in the reply": changed(actions=[]),
     "a server error": changed(http_errors=[500]),
+    "a Russian letter in a word": changed(
+        reply="Yes, нe can.",
+        answers=[{"language": "en", "text": "Yes, нe can.", "policy_quotes": []}],
+    ),
     "a claim": changed(
         reply="Your order has been refunded.",
         answers=[

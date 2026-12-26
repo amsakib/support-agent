@@ -15,6 +15,7 @@ from typing import Any
 from service import Observed, export_orders, messages_of
 from text_rules import ASKS, language_of, latin_digits, numbers, one_line, says_too_much
 
+from support_agent.agent.models import foreign_letters
 from support_agent.agent.order_choice import mentioned_order_ids
 from support_agent.messages.replies import TEXTS
 
@@ -150,6 +151,8 @@ def words(seen: Observed) -> list[Problem]:
             continue
         if language_of(text) != answer["language"]:
             problems.append(Problem(f"text is not {answer['language']}"))
+        if strange := foreign_letters(answer["language"], text):
+            problems.append(Problem(f"foreign letters: {' '.join(sorted(strange))}"))
         problems += [Problem(one) for one in says_too_much(text)]
     return problems
 

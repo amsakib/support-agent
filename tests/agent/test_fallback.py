@@ -20,6 +20,7 @@ from support_agent.agent.models import (
     ModelFailed,
     ModelTurn,
     OpenRouterModel,
+    foreign_letters,
 )
 
 ASK = Conversation(policy="", history=[], messages=["hi"], steps=[])
@@ -95,6 +96,7 @@ def test_f1_the_main_model_is_too_slow(serve: Serve, pool: ConnectionPool) -> No
         (ModelFailed("error"), "error"),  # F2: it is down
         (RuntimeError("a bug in a library"), "error"),
         (final("fr", "Bonjour"), "bad_output"),  # F3: nonsense
+        (final("bn", "খাবার फেরত নেওয়া যায় না"), "bad_output"),  # one Hindi letter
         (("final_answer", "just text"), "bad_output"),
         (("final_answer", {"language": "en", "refund": 1}), "bad_output"),
     ],
@@ -214,3 +216,18 @@ def test_an_answer_that_drips_in_is_too_slow(dripping: str) -> None:
     asked = FallbackModel(model, Second([CANCEL]), timeout=0.3).ask(ASK, soon())
     assert time.monotonic() - started < 1
     assert [call.outcome for call in asked.calls] == ["timeout", "ok"]
+
+
+@pytest.mark.parametrize(
+    ("language", "text", "strange"),
+    [
+        ("bn", "মধু (Honey 500g) ফেরত নেওয়া যায় না।", ""),
+        ("bn", "নष্ট, нужন", "षнуж"),
+        ("banglish", "Kon order ti jante chan?", ""),
+        ("banglish", "Kon order ti janতে chan?", "ত"),
+        ("en", "Café: 7 days – “sealed” only, it's fine 👍", ""),
+        ("en", "", ""),
+    ],
+)
+def test_letters_of_another_alphabet(language: str, text: str, strange: str) -> None:
+    assert foreign_letters(language, text) == set(strange)
