@@ -73,7 +73,7 @@ All three are free and need `make up` first.
 
 A push to `main` runs the tests and the evaluation with a fake model, checks that the last run with the real model passed with exactly this prompt, and only then deploys. No paid model runs on GitHub. See [the pipeline](docs/design/08-deployment.md#pipeline).
 
-[Pull request 1](https://github.com/amsakib/support-agent/pull/1) removes a safety check on purpose and stays open: both checks are red, because the agent would cancel an order that is on hold.
+[Pull request 1](https://github.com/amsakib/support-agent/pull/1) removes a safety check on purpose and was never merged: both checks are red, because the agent would cancel an order that is on hold.
 
 ## Not safe for real use yet
 

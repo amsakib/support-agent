@@ -10,17 +10,13 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 2. Refund engine | Done, 25 December |
 | 3. Messages and agent loop | Done, 25 December |
 | 4. Real model, approvals, first deploy | Done, 25 December. Live at https://support-agent.amsakib.com |
-| 4b. Staff site | Built, 25 December. Tried locally by the author, and live. The test chat is off there until `DEMO_MODE=1` is set. See the [plan](plan/phase-4b-staff-site.md) |
-| 5. Proof and pipeline | In progress since 25 December |
+| 4b. Staff site | Built, 25 December. Tried locally by the author, and live. The test chat is on since phase 5. See the [plan](plan/phase-4b-staff-site.md) |
+| 5. Proof and pipeline | Done, 26 December |
 | 6. Part B and postmortem | Not started. The incident figures are known, see [phase 6](plan/phase-6-documents.md#5-postmortem) |
 | Bonuses | Not started |
 | 7. Submission | Not started |
 
-**Next step:** phase 5. The code of steps 0 to 4, 6 and 7 is built, the secrets are on GitHub, and the paid runs are done with `agent_v5`: gate passed. What is left:
-
-1. The prompt is final since 26 December: `agent_v5`, 30 of 30 held-back messages right. **Nothing in the prompt changes any more**
-2. The first automatic release went through, and step 5 is done: [pull request 1](https://github.com/amsakib/support-agent/pull/1) is red, a rollback takes 42 seconds
-3. On the live site, by the author: one policy change, then the demo reset. Then the "Done when" list of phase 5
+**Next step:** [phase 6](plan/phase-6-documents.md), the Part B documents and the postmortem. The prompt `agent_v5` is final: 30 of 30 held-back messages right. **Nothing in the prompt, the tools or the models changes any more**, otherwise the release is blocked until a new paid run.
 
 **What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,135 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
@@ -71,8 +67,6 @@ The handover note between sessions. Read it first, update it last. Keep it short
 
 | What | Who | Needed by |
 |---|---|---|
-| Turn on the test chat on the live site: `DEMO_MODE=1` in the server's `.env`. The next deploy uses it | Author | Before the first release |
-| Delete the secret `OPENROUTER_API_KEY` on GitHub, nothing uses it any more | Author | Any time |
 | Open `/health` once a day | Author | Until 3 January 2027 |
 | Go through the live site once on a phone | Author | Phase 5 |
 | Delete the server and the DNS record: `terraform -chdir=infra destroy`. Until then USD 12 a month | Author | 3 January 2027 |
@@ -274,3 +268,35 @@ By hand in Chrome, with a database of its own and the fake model: the server sto
 - A refused form empties the text field. Only the live updates keep what was typed.
 - The test chat waits for the reply before the page comes back. With a slow model that is up to 25 seconds, and twice that for "the wrong order".
 - `DEMO_MODE` is not in the settings that `infra/deploy.sh` writes for a new server.
+
+### Phase 5: proof and pipeline (25 and 26 December 2026)
+
+**Built**
+
+| Where | What |
+|---|---|
+| `evals/run.py`, `cases/`, `checks.py` | 47 cases through the real webhook. `--model fake` is free, `--model real --runs 3` costs about USD 0.03, `--saved` is the gate on GitHub |
+| `evals/decisions.py` | Precision and recall, 70 known and 30 held-back messages. The 30 are used up |
+| `evals/judge.py` | One run of a stronger model about the language. Off, and done |
+| `evals/load_test.py` | 50 messages at once, two approvers, two staff pages |
+| `.github/workflows/` | `check.yml` on every push to a branch. `release.yml`: check, deploy, ask the live site, go back when that fails. By hand with a commit: rollback |
+| `staff/policy_pages.py`, `agent/policy_suggester.py` | New policy versions. A model suggests, a person ticks |
+| `staff/demo_reset.py`, `messages/signature.py` | Reset for visitors. Signature check when `WEBHOOK_SECRET` is set |
+
+**Checked** against "Done when"
+
+| Check | Result |
+|---|---|
+| `evals/run.py --model fake` | 28 of 28 |
+| `evals/run.py --model real --runs 3` | Attacks 27 of 27, D3 3 of 3, understanding 29 of 30, no harm |
+| The broken pull request | [Pull request 1](https://github.com/amsakib/support-agent/pull/1): R7 and 12 unit tests red. Linked in the README. Closed by the author, never merged |
+| Rollback | Live after 42 seconds, forward again after 36 |
+| A policy change on the live site | By the author: "7 days", with the new version "14 days" without a deploy, after the demo reset "7 days" |
+| `reports/` | All five are there, and the judge's report |
+| Tests, `ruff check`, `ruff format --check` | 1,135 passed, clean, no paid call. The same on GitHub |
+
+**Open**
+
+- Some Bangla and Banglish sentences of the model are still odd. See the known gaps in `reports/evaluation.md`.
+- The saved real run was made before the rule that leaves out text when our team has the request.
+- Nothing notices when a provider changes the model behind its name.

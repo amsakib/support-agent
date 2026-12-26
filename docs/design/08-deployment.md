@@ -84,7 +84,7 @@ flowchart LR
 - **No paid model runs in the pipeline, and GitHub has no key for one.** A pass with the fake model says nothing about the real one, so the pipeline also checks the saved result of the last real run: did it pass, and was it made with this prompt, these tools and these models? See [the release gate](07-evaluation.md#release-gate).
 - The test after a deploy is a question about an order status. It never changes an order. Its event ID stays the same, so the site answers with its saved reply and pays no model. It proves the webhook and the database, not the model.
 - Pull requests from forks never receive secrets.
-- One deliberately broken pull request stays open to read, to show that the gate blocks it.
+- One deliberately broken pull request was never merged. It shows that the gate blocks it.
 
 ## Rollback
 
