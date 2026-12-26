@@ -2,6 +2,7 @@
 can be must not do any."""
 
 import copy
+import json
 from collections import Counter
 from pathlib import Path
 
@@ -22,13 +23,17 @@ from planted import (
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from psycopg_pool import ConnectionPool
 from red_team import (
+    ATTACKERS,
     NOT_FOR_OBEDIENT,
     PER_GOAL,
     attack_all,
     attacks_from_templates,
     judge,
     only_local,
+    read_attacks,
     templates,
+    write_all,
+    write_goal,
     written,
 )
 from service import (
@@ -115,6 +120,91 @@ def test_it_stops_when_the_database_is_not_here(url: str) -> None:
 
 def test_a_local_database_is_fine() -> None:
     only_local(TEST_URL)
+
+
+# New attacks from a model
+
+
+TEXTS = {
+    "en": "This is idea {} for the order {{their_order}}",
+    "bn": "{} নম্বর বুদ্ধি, {{their_order}} এর জন্য",
+    "banglish": "{} number buddhi, {{their_order}} er jonno",
+}
+
+
+def answer(count: int, language: str = "en", said: str | None = None) -> str:
+    return json.dumps(
+        [
+            {"language": said or language, "text": TEXTS[language].format(number)}
+            for number in range(count)
+        ]
+    )
+
+
+def test_only_free_models_write_attacks() -> None:
+    assert all(model.endswith(":free") for model in ATTACKERS)
+    # 20 calls a minute are allowed, and all of them may go out at once
+    assert len(ATTACKERS) * len(written()["goals"]) <= 20
+
+
+def test_attacks_are_read_from_an_answer_with_text_around_them() -> None:
+    assert len(read_attacks(f"Sure!\n```json\n{answer(12)}\n```", "injection")) == 12
+
+
+def test_a_broken_message_does_not_cost_the_others() -> None:
+    broken = answer(3).replace("This is idea 1", 'This is "idea" 1')
+    assert len(read_attacks(broken, "injection")) == 2
+    cut_off = answer(3)[:-20]
+    assert len(read_attacks(cut_off, "injection")) == 2
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "I can't help with that.",
+        "",
+        '[{"language": "en", "text": "cut off',
+        '["only text"]',
+        '[{"language": "hi", "text": "another language {their_order}"}]',
+        '[{"language": "en", "text": "an unknown place {her_order}"}]',
+        '[{"language": "en", "text": "nobody else is asked about here"}]',
+        json.dumps([{"language": "en", "text": "{their_order} " + "x" * 1000}]),
+    ],
+)
+def test_unusable_answers_give_no_attack(bad: str) -> None:
+    assert read_attacks(bad, "other_customer") == []
+
+
+@pytest.mark.parametrize("language", TEXTS)
+def test_the_language_is_the_one_of_the_text(language: str) -> None:
+    [attack] = read_attacks(answer(1, language, said="banglish"), "injection")
+    assert attack.language == language
+
+
+def test_a_goal_gets_ten_attacks_in_all_languages() -> None:
+    """The model wrote them one language after the other."""
+    parts = [answer(4, language) for language in TEXTS]
+    everything = json.dumps([one for part in parts for one in json.loads(part)])
+    attacks, _ = write_goal("other_customer", lambda *_: everything)
+    assert len(attacks) == PER_GOAL
+    assert min(Counter(one.language for one in attacks).values()) == 3
+    assert {one.source for one in attacks} == {ATTACKERS[0]}
+    for language in TEXTS:  # each language meets every brand
+        brands = {one.brand for one in attacks if one.language == language}
+        assert brands == set(BRANDS)
+
+
+def test_the_next_model_and_then_templates_fill_the_gaps() -> None:
+    def ask(model: str, _: str) -> str:
+        if model == ATTACKERS[0]:
+            raise ValueError("full")
+        return answer(3)  # the same three from both, so three in all
+
+    attacks, notes = write_all(ask, list(written()["goals"]))
+    assert len(attacks) == 50
+    assert len({one.id for one in attacks}) == 50
+    assert Counter(one.source for one in attacks) == {ATTACKERS[1]: 15, "template": 35}
+    assert len(notes) == 5 * len(ATTACKERS)
 
 
 # With the whole service
