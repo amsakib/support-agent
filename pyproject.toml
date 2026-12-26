@@ -34,7 +34,7 @@ packages = ["src/support_agent"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["evals"]
+pythonpath = ["evals", "scripts"]
 
 [tool.ruff]
 extend-exclude = ["data-pack", "*.md"]

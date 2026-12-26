@@ -80,9 +80,9 @@ Two junior engineers, two weeks. Juniors take work that is useful and easy to ch
 - **Trigger 2:** the model took 41 seconds and the message lock lasted 30. A second worker took the message, and both paid.
 - **Shared causes:** no sign of an idempotency key in the log, and no check for an earlier refund before paying.
 - **Why nobody noticed:** nothing compared our refunds with the provider's. Finance found it.
-- **Limit of the evidence:** the seven timeouts count as paid because the report says slow requests complete. Confirm with the provider's records.
-- **Immediate fix:** stop the worker, compare with the provider's records, then restart without automatic retries.
-- **Lasting fix:** one refund row per order, one key per order, ask before retrying, and a daily comparison.
+- **Limit of the evidence:** the seven timeouts count as completed because the report says slow requests complete. All 12 count as paid twice only because the log shows no key. If the old system sent one, the provider may have paid once. Confirm with the provider's records.
+- **Immediate fix:** pause refunds and compare with the provider's records. Restart only when automatic retries are off **and** the message lock is longer than the slowest run. Without retries alone, the 5 orders with two workers would happen again.
+- **Lasting fix:** one refund row per order, one key per order, ask before retrying, and a daily comparison. The comparison is not built in our system either: an open action, and a task in the team plan.
 
 ## Done when
 

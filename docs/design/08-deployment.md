@@ -78,7 +78,7 @@ flowchart LR
 | `.github/workflows/release.yml` | On a push to `main`, and by hand to go back |
 
 - Each job **needs** the one before it, so nothing reaches the server without passing the evaluation.
-- Changes that touch only `docs/`, `reports/`, `README.md` or `CLAUDE.md` release nothing: they are not in the image. Prompts are `.md` files too, and are not on that list.
+- Changes that touch only `docs/`, `reports/`, `deliverables/`, `scripts/`, `README.md` or `CLAUDE.md` release nothing: they are not in the image. Prompts are `.md` files too, and are not on that list.
 - `infra/check_live.py` looks at the site after a deploy: does `/health` show the new version, and does the question get the right order status? If not, the version that was live before is deployed again.
 - One release at a time, and it is never stopped halfway.
 - **No paid model runs in the pipeline, and GitHub has no key for one.** A pass with the fake model says nothing about the real one, so the pipeline also checks the saved result of the last real run: did it pass, and was it made with this prompt, these tools and these models? See [the release gate](07-evaluation.md#release-gate).

@@ -9,7 +9,7 @@ on:
   push:
     branches: [main]
     # They are not in the image. Prompts are also .md files and are not in this list
-    paths-ignore: ["docs/**", "reports/**", "README.md", "CLAUDE.md"]
+    paths-ignore: ["docs/**", "reports/**", "deliverables/**", "scripts/**", "README.md", "CLAUDE.md"]
   workflow_dispatch:
     inputs:
       commit:
