@@ -29,9 +29,9 @@ The last column says what to skip first when time gets short. "Must" is never sk
 | # | Step | Assignment | State | |
 |---|---|---|---|---|
 | 1 | [Orders and cleaning](#1-orders-and-cleaning) | A1 | Done | Must |
-| 2 | [Policies and rules](#2-policies-and-rules) | A2, policy changes | **Now** | Must |
-| 3 | [Refund engine](#3-refund-engine) | A4, unreliable payments, crash safety | | Must |
-| 4 | [Messages: twice, out of order, killed](#4-messages-twice-out-of-order-killed) | A6, crash safety | | Must |
+| 2 | [Policies and rules](#2-policies-and-rules) | A2, policy changes | Done | Must |
+| 3 | [Refund engine](#3-refund-engine) | A4, unreliable payments, crash safety | Done | Must |
+| 4 | [Messages: twice, out of order, killed](#4-messages-twice-out-of-order-killed) | A6, crash safety | **Now** | Must |
 | 5 | [Agent and tools](#5-agent-and-tools) | A2, A3 | | Must |
 | 6 | [When a model fails](#6-when-a-model-fails) | A7, outage and cost | | Must |
 | 7 | [Safety and attacks](#7-safety-and-attacks) | A5, red team bonus | | Must |
@@ -202,10 +202,11 @@ Kinds: **must** (wrong or unsafe), **should** (better for the reader or reviewer
 | N1 | 13 | should | `progress.md` says that phase 6 is "not pushed yet". It is pushed and live: version `6a62e16`, release green on 26 December | Claude | Open |
 | N2 | 13 | should | The README does not link the five documents in `deliverables/`, and does not list the assumptions. Both are planned for phase 7 | Claude | Open |
 | N3 | 7 | question | `/docs` and `/openapi.json` are public on the live site. Known since phase 4. Keep them for the reviewers, or turn them off? | Claude | Open |
-| N4 | 1 | should | The cleaning report gives an example for each way that a value was written, with its line. Phone digits stay hidden | Author | Done, not committed |
-| N5 | 1 | should | The cleaning report compares prices: each of the 9 products has one price. `ORD-1005` stays on hold | Author | Done, not committed |
-| N6 | 2 | question | The policy version follows `sent_at`, and code accepts any date in it. While the webhook is open, a sender can choose an older version, or one that has not started yet. Signing solves it. Add it to the known gaps, or refuse a date that is too far from now? | Claude | Open |
-| N7 | 2 | later | Each new rule is a new column in `policies`. Next step: one row for each action, `(tenant, version, action, until_status, payment)`. With many brands and many kinds of rules, a policy engine such as Cedar or OPA. Proposal: no change now | Author | Open |
+| N4 | 1 | should | The cleaning report gives an example for each way that a value was written, with its line. Phone digits stay hidden | Author | Done, `834026a` |
+| N5 | 1 | should | The cleaning report compares prices: each of the 9 products has one price. `ORD-1005` stays on hold | Author | Done, `834026a` |
+| N6 | 2 | question | The policy version follows `sent_at`, and code accepts any date in it. While the webhook is open, a sender can choose an older version, or one that has not started yet. Signing solves it. Add it to the known gaps, or refuse a date that is too far from now? | Claude | Done: a known gap in [safety](design/06-safety.md#the-gap-is-the-sender-who-they-say-they-are) |
+| N7 | 2 | later | Each new rule is a new column in `policies`. Next step: one row for each action, `(tenant, version, action, until_status, payment)`. With many brands and many kinds of rules, a policy engine such as Cedar or OPA. Proposal: no change now | Author | Agreed: no change now. In step 12, one sentence about a policy engine in the architecture document, if it fits |
+| N8 | 3 | should | The README's "Kill it" stops the worker before the refund starts. The assignment says "in the middle of a refund". Pausing the provider makes that moment last: pause, approve, kill the worker, unpause, start the worker. Tried in three separate copies: each ended `paid` with one refund at the provider, once found there, once after a `500`, once after a timeout. In the README now, and planned for the video | Claude | Done |
 
 ## Result of each step
 
@@ -215,3 +216,5 @@ One or two lines when a step ends: what was agreed, and which questions need pra
 |---|---|
 | Before the start | `make check`: 1,215 passed, lint and format clean. `data-pack/` is identical to the client's files. Local and live `/health` are OK |
 | 1 | Cleaning rules accepted. The report was extended (N4, N5), the orders and holds are the same. 1,218 tests pass. The four questions were not answered yet: practise them before the submission |
+| 2 | Rules and settings accepted. GreenLeaf's cancellation of a shipped COD order stays, and so does the message date (decision 11). The questions about versions and settings were not answered yet: practise them |
+| 3 | Refund engine accepted, no change in the code. The README has a new recipe (N8). The questions were not answered yet: practise them, above all "timeout, then `500`" |
