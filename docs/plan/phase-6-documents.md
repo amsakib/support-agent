@@ -47,10 +47,11 @@ Do not approve. In order of severity:
 7. `tenant` is ignored, so it can change another brand's order.
 8. The live payment key is in the code and printed to the log. It must be replaced, not just removed.
 9. No timeout, and `except: pass` hides every error.
-10. Field names do not match the provider: `order` and `amount` instead of `tenant`, `order_id`, `amount_bdt`.
-11. Money as `float`, one shared SQLite connection, no tests.
+10. Money as `float`, one shared SQLite connection, no tests.
 
-Written as the comments we would post, for a junior colleague: the line, what happens, an example, how to fix it. Say what is good too. Point to our own `refunds/` folder as one way to do it. Verify each claim against the file before writing it.
+Written as the comments we would post, for a junior colleague: the line, what happens, an example, how to fix it. Say what is good too. Verify each claim against the file before writing it.
+
+Review the file on its own. It does not say which provider it calls, so don't compare it with `mock_payments.py`, and don't point to our own code. We don't know if that provider accepts an idempotency key: lock and check in the database first, and treat a timeout as unknown.
 
 ## 3. Team plan
 
