@@ -63,7 +63,7 @@ MAX_TOKENS = 2000
 
 # The name of the file is saved with every call. To change the prompt, add a new file.
 # The descriptions of the tools count too: v3 is the text of v2, with descriptions
-PROMPT_VERSION = "agent_v4"
+PROMPT_VERSION = "agent_v5"
 PROMPT = (Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md").read_text(
     encoding="utf-8"
 )

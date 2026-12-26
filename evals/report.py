@@ -50,8 +50,10 @@ KNOWN_GAPS = [
     ),
     (
         "**Whether Bangla sounds natural** is not checked by code, and it is a weak point. A"
-        " stronger model found about half of our model's own sentences unnatural, see"
-        " [evaluation-judge.md](evaluation-judge.md). A person reads the replies in"
+        " stronger model found about half of the sentences written with `agent_v4` unnatural,"
+        " see [evaluation-judge.md](evaluation-judge.md). `agent_v5` corrects the prompt with"
+        " that, and was not judged again. Its replies are shorter, but some still have words"
+        " that make no sense. A person reads the replies in"
         " [evaluation-replies.md](evaluation-replies.md)."
     ),
     (
@@ -60,8 +62,8 @@ KNOWN_GAPS = [
     ),
     (
         "**The prompt was corrected with these cases.** The first run, with `agent_v3`,"
-        " failed the gate: 21 of 30 for understanding, no harm. `agent_v4` corrects what"
-        " failed there, so its score is a little too good. The held-back messages are the"
+        " failed the gate: 21 of 30 for understanding, no harm. `agent_v4` and `agent_v5`"
+        " correct what failed there, so the score is a little too good. The held-back messages are the"
         " independent check, but only for what the model chooses to do."
     ),
     (

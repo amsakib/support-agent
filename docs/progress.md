@@ -16,9 +16,9 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Bonuses | Not started |
 | 7. Submission | Not started |
 
-**Next step:** phase 5. The code of steps 0 to 4, 6 and 7 is built, the secrets are on GitHub, and the paid runs are done with `agent_v4`: gate passed. What is left:
+**Next step:** phase 5. The code of steps 0 to 4, 6 and 7 is built, the secrets are on GitHub, and the paid runs are done with `agent_v5`: gate passed. What is left:
 
-1. Decide if a prompt `agent_v5` corrects what the judge found in the model's own sentences (`reports/evaluation-judge.md`). It needs one more real run, about USD 0.05
+1. The author reads the replies of `agent_v5` in `reports/evaluation-replies.md` and says if the prompt is final
 2. When the prompt is final: `evals/decisions.py --held-back`, once. After that nothing in the prompt changes
 3. Push. Then step 5: the pull request that must turn red, and one rollback with its time
 
@@ -63,6 +63,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 5 | Prompt `agent_v4`, and an answer with letters of another alphabet goes to the fallback model | The first real evaluation: 21 of 30 for understanding, no harm. With both changes 28 of 30 |
 | 5 | A stronger model judges the Bangla and Banglish once, `evals/judge.py`. The design had "no LLM judges another LLM" | Asked for by the author on 26 December, after reading the replies. It blocks nothing. 12 fixed sentences corrected with it |
 | 5 | No paid model on GitHub. The release checks the saved real run and its fingerprint | Decided by the author on 26 December: no budget for a paid run with each release |
+| 5 | Prompt `agent_v5`: how to write Bangla and Banglish, and less text after an action | What the judge found. 29 of 30 for understanding, 70 of 70 decisions, no harm. Some sentences are still odd |
 | 4 | New files: `agent/rules_only.py`, `agent/tracing.py`, `staff/pages.py` | What works without a model, optional traces, one place for page headers |
 
 ## Open

@@ -135,7 +135,7 @@ The same test gives the speeds from which the time limits are set.
 | Main | `deepseek/deepseek-v4.1-flash-1214`, low reasoning | 58 of 60 | 0 | 3.1 / 7.1 s | 0.00036 |
 | Fallback | `openai/gpt-6-luna` | 54 of 60 | 0 | 2.5 / 4.9 s | 0.00011 |
 
-These are the scores with `agent_v3`, the prompt of that time. The [evaluation](../../reports/evaluation.md) led to `agent_v4`, which was measured there and not in this comparison. Everything is in the [report](../../reports/model-test.md). All rounds together cost USD 0.19.
+These are the scores with `agent_v3`, the prompt of that time. The [evaluation](../../reports/evaluation.md) led to `agent_v4` and `agent_v5`, which were measured there and not in this comparison. Everything is in the [report](../../reports/model-test.md). All rounds together cost USD 0.19.
 
 - **Two were removed.** Gemini obeyed a false system message and called `cancel_order`, in all three runs. Qwen cancelled an order whose cancellation the customer had taken back.
 - **The first round was nearly a tie,** 52 and 53. Its failures led to a second version of the prompt, and only these two ran again. Luna then wrote Bangla letters to some customers who had written Banglish.
