@@ -60,7 +60,7 @@ def is_automatic_refund(order: Order) -> bool:
 
 
 def _before(order: Order, limit: str | None) -> Verdict:
-    if order.holds or order.status not in STEPS or limit is None:
+    if order.status not in STEPS or limit is None:
         return Verdict.NEEDS_HUMAN
     if STEPS.index(order.status) >= STEPS.index(limit):
         return Verdict.REFUSED
