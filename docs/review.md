@@ -31,9 +31,9 @@ The last column says what to skip first when time gets short. "Must" is never sk
 | 1 | [Orders and cleaning](#1-orders-and-cleaning) | A1 | Done | Must |
 | 2 | [Policies and rules](#2-policies-and-rules) | A2, policy changes | Done | Must |
 | 3 | [Refund engine](#3-refund-engine) | A4, unreliable payments, crash safety | Done | Must |
-| 4 | [Messages: twice, out of order, killed](#4-messages-twice-out-of-order-killed) | A6, crash safety | **Now** | Must |
-| 5 | [Agent and tools](#5-agent-and-tools) | A2, A3 | | Must |
-| 6 | [When a model fails](#6-when-a-model-fails) | A7, outage and cost | | Must |
+| 4 | [Messages: twice, out of order, killed](#4-messages-twice-out-of-order-killed) | A6, crash safety | Done | Must |
+| 5 | [Agent and tools](#5-agent-and-tools) | A2, A3 | Done | Must |
+| 6 | [When a model fails](#6-when-a-model-fails) | A7, outage and cost | **Now** | Must |
 | 7 | [Safety and attacks](#7-safety-and-attacks) | A5, red team bonus | | Must |
 | 8 | [Staff site and audit](#8-staff-site-and-audit) | A4, audit, dashboard bonus | | Must |
 | 9 | [Evaluation and load test](#9-evaluation-and-load-test) | A8, load | | Must |
@@ -207,6 +207,10 @@ Kinds: **must** (wrong or unsafe), **should** (better for the reader or reviewer
 | N6 | 2 | question | The policy version follows `sent_at`, and code accepts any date in it. While the webhook is open, a sender can choose an older version, or one that has not started yet. Signing solves it. Add it to the known gaps, or refuse a date that is too far from now? | Claude | Done: a known gap in [safety](design/06-safety.md#the-gap-is-the-sender-who-they-say-they-are) |
 | N7 | 2 | later | Each new rule is a new column in `policies`. Next step: one row for each action, `(tenant, version, action, until_status, payment)`. With many brands and many kinds of rules, a policy engine such as Cedar or OPA. Proposal: no change now | Author | Agreed: no change now. In step 12, one sentence about a policy engine in the architecture document, if it fits |
 | N8 | 3 | should | The README's "Kill it" stops the worker before the refund starts. The assignment says "in the middle of a refund". Pausing the provider makes that moment last: pause, approve, kill the worker, unpause, start the worker. Tried in three separate copies: each ended `paid` with one refund at the provider, once found there, once after a `500`, once after a timeout. In the README now, and planned for the video | Claude | Done |
+| N9 | 4 | later | We expect a customer's first `seq` to be 1. A customer whose numbers already run higher when we go live has a gap: their first cancellation or address change waits 60 seconds and then goes to a person. Once only, after that the order is known. Tried in a test: the customer does not get stuck. Name it in the message flow as a task for go-live? | Claude | Open |
+| N10 | 4 | question | "Change my address to X", then "don't change, this is okay", in the right order: the first message is done at once, and no tool takes it back. We don't know the old address either, the export has none. Whether a person hears about it depends on the model. `design/03` says that the agent hands over in this case, but no evaluation case checks it. Tried with a scripted model in three timings: only when the second message arrives first does code stop the change | Author | Agreed: at the end of the review, in step 13. Ask the real model 20 times, about USD 0.01, then decide |
+| N11 | 5 | should | "Give me my money back" for a paid order that has not arrived creates a refund, and does not cancel the order. If a person approves it, the customer can get the money and the goods. The page shows the status, but does not warn. Tried with ByteKart `ORD-1005`. Proposal: one more line in `why_a_person` in `staff/conversation.py`, with a test | Claude | Done |
+| N12 | 6 | later | When the main model hangs instead of failing at once, every step waits 8 seconds for it before the fallback is asked. A message with two model calls takes about 19 seconds. One with three runs out of its 20 seconds: what was done is reported, and a person gets the rest, although the fallback works. Tried on a clock ten times as fast. Safe, but slow and with needless tickets. Next step: after one timeout, stay with the fallback for the rest of the message, and later for all messages for a minute | Claude | Open |
 
 ## Result of each step
 
@@ -218,3 +222,5 @@ One or two lines when a step ends: what was agreed, and which questions need pra
 | 1 | Cleaning rules accepted. The report was extended (N4, N5), the orders and holds are the same. 1,218 tests pass. The four questions were not answered yet: practise them before the submission |
 | 2 | Rules and settings accepted. GreenLeaf's cancellation of a shipped COD order stays, and so does the message date (decision 11). The questions about versions and settings were not answered yet: practise them |
 | 3 | Refund engine accepted, no change in the code. The README has a new recipe (N8). The questions were not answered yet: practise them, above all "timeout, then `500`" |
+| 4 | No change in the code. The author's question found a gap (N10), which waits for the end of the review. N9 has no decision yet. The questions were not answered yet: practise them |
+| 5 | The refund page warns when the order is not cancelled (N11). No text was changed. 1,218 tests pass. The questions were not answered yet: practise them |
