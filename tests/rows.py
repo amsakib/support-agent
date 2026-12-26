@@ -106,6 +106,30 @@ def add_event(
     return row[0]
 
 
+def add_model_call(
+    conn: psycopg.Connection,
+    event: int,
+    *,
+    cost_usd: float | None = 0.001,
+    outcome: str = "ok",
+    is_fallback: bool = False,
+) -> None:
+    conn.execute(
+        "insert into model_calls (tenant, run_event, model, prompt_version,"
+        " is_fallback, outcome, cost_usd)"
+        " select tenant, id, 'm', 'p', %s, %s, %s from events where id = %s",
+        [is_fallback, outcome, cost_usd, event],
+    )
+
+
+def age(conn: psycopg.Connection, event: int, hours: float) -> None:
+    """As if it had arrived so long ago."""
+    conn.execute(
+        "update events set received_at = now() - %s * interval '1 hour' where id = %s",
+        [hours, event],
+    )
+
+
 def approved_refund(pool: ConnectionPool, order_id: str = "ORD-1") -> int:
     """A refund of 1,500 for Aurora that is ready to be sent."""
     with pool.connection() as conn:

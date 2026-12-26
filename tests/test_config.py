@@ -62,6 +62,18 @@ def test_every_optional_name_is_a_setting() -> None:
         load_settings(COMPLETE | {name: "50"} | long_leases)
 
 
+def test_the_limits_of_the_alerts() -> None:
+    assert load_settings(COMPLETE).alert_approval_hours == 4
+    # Docker passes an empty value when the server has none
+    assert (
+        load_settings(COMPLETE | {"ALERT_APPROVAL_HOURS": ""}).alert_approval_hours == 4
+    )
+    assert (
+        load_settings(COMPLETE | {"ALERT_APPROVAL_HOURS": "1"}).alert_approval_hours
+        == 1
+    )
+
+
 def test_a_lease_shorter_than_the_calls_is_refused() -> None:
     with pytest.raises(RuntimeError, match="must be more than 20"):
         load_settings(COMPLETE | {"REFUND_LEASE_SECONDS": "20"})

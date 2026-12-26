@@ -2,7 +2,8 @@
 
 - sends approved refunds,
 - gives actions to a person that waited too long for a missing message,
-- continues messages whose process has died.
+- continues messages whose process has died,
+- looks once a minute whether somebody should be alerted.
 
 It keeps nothing in memory between two of them, so it can be killed at any moment.
 More than one may run. An unexpected error ends the process and Docker starts it
@@ -25,6 +26,7 @@ from support_agent.agent.runs import continue_one
 from support_agent.config import Settings, load_settings
 from support_agent.db.pool import create_pool
 from support_agent.messages.handovers import hand_over_one_held
+from support_agent.monitoring import alerts
 from support_agent.refunds.payments import PaymentClient
 from support_agent.refunds.sending import send_one
 
@@ -47,6 +49,26 @@ class StopSignal:
 
     def _receive(self, *_: object) -> None:
         self.received = True
+
+
+class AlertCheck:
+    """Now and then a look at the numbers. It may never stop a refund, so nothing that
+    goes wrong in here ends the worker."""
+
+    def __init__(self, pool: ConnectionPool, settings: Settings) -> None:
+        self._pool = pool
+        self._settings = settings
+        self._next = 0.0  # a new worker looks at once
+
+    def __call__(self) -> bool:
+        if time.monotonic() >= self._next:
+            self._next = time.monotonic() + self._settings.alert_check_seconds
+            try:
+                with self._pool.connection() as conn:
+                    alerts.check(conn, self._settings)
+            except Exception:
+                log.exception("the alerts were not checked")
+        return False  # never a reason to go on without a pause
 
 
 def run(settings: Settings, stop: StopSignal) -> None:
@@ -73,6 +95,7 @@ def run(settings: Settings, stop: StopSignal) -> None:
             lambda: continue_one(
                 pool, lambda ctx: run_agent(agent, pool, ctx, settings), settings
             ),
+            AlertCheck(pool, settings),
         ]
         log.info("worker started")
         while not stop.received:

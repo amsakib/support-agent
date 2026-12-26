@@ -32,6 +32,10 @@ class Settings:
     sender_limit_per_minute: int = 10
     total_limit_per_minute: int = 100
 
+    # When the dashboard shows an alert. First guesses, to be changed with experience
+    alert_approval_hours: int = 4  # a refund that waits longer for a person
+    alert_fallback_percent: int = 10  # of the messages, when the main model fails more
+
     # In seconds. The defaults are the design's, so a server need not set them. Tests
     # use fractions of a second.
     payment_timeout_seconds: float = 15  # the provider's slow answers take 12
@@ -47,6 +51,7 @@ class Settings:
     webhook_limit_seconds: float = 25  # then the answer is `processing`
     run_lease_seconds: float = 30  # renewed before every step of a run
     held_message_seconds: float = 60  # how long an action waits for a missing message
+    alert_check_seconds: float = 60  # between two looks at the numbers
 
     def __post_init__(self) -> None:
         for name in ("session_secret", "webhook_secret"):
@@ -81,7 +86,12 @@ class Settings:
         return max(refund + connecting, self.run_limit_seconds) + 15
 
 
-OPTIONAL_NUMBERS = ("SENDER_LIMIT_PER_MINUTE", "TOTAL_LIMIT_PER_MINUTE")
+OPTIONAL_NUMBERS = (
+    "SENDER_LIMIT_PER_MINUTE",
+    "TOTAL_LIMIT_PER_MINUTE",
+    "ALERT_APPROVAL_HOURS",
+    "ALERT_FALLBACK_PERCENT",
+)
 
 OPTIONAL_SECONDS = (
     "PAYMENT_TIMEOUT_SECONDS",
@@ -94,6 +104,7 @@ OPTIONAL_SECONDS = (
     "WEBHOOK_LIMIT_SECONDS",
     "RUN_LEASE_SECONDS",
     "HELD_MESSAGE_SECONDS",
+    "ALERT_CHECK_SECONDS",
 )
 
 

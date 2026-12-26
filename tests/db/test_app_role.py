@@ -62,6 +62,7 @@ def test_an_update_cannot_reach_another_brand(app: ConnectionPool) -> None:
         "update tool_results set tool = 'x'",
         "delete from refunds",
         "delete from events",
+        "delete from alerts",
         "insert into orders select * from orders",
         "update approvers set tenants = '{aurora}'",
         "select * from checkpoints",  # customer text, only for LangGraph

@@ -37,6 +37,7 @@ from support_agent.messages.intake import (
     too_many,
 )
 from support_agent.messages.signature import HEADER, is_valid
+from support_agent.monitoring.metrics import worker_is_alive
 from support_agent.policies.store import policy_at
 from support_agent.staff import (
     approvals,
@@ -176,14 +177,9 @@ def _look(pool: ConnectionPool, silent_seconds: float) -> tuple[bool, bool]:
     """Is the database reachable, and has the worker been seen lately?"""
     try:
         with pool.connection(timeout=3) as conn:
-            alive = conn.execute(
-                "select 1 from worker_status"
-                " where seen_at > now() - make_interval(secs => %s)",
-                [silent_seconds],
-            ).fetchone()
+            return True, worker_is_alive(conn, silent_seconds)
     except (psycopg.Error, PoolTimeout):
         return False, False
-    return True, alive is not None
 
 
 if __name__ == "__main__":
