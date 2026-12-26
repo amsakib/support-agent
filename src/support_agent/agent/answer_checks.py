@@ -10,6 +10,7 @@ unit. "7 years" passes when the quoted line says "7 days".
 import re
 import unicodedata
 from collections.abc import Iterable, Sequence
+from typing import Any
 
 from support_agent.agent.models import FinalAnswer
 from support_agent.agent.order_choice import mentioned_order_ids
@@ -77,6 +78,25 @@ def check(
     if strange := mentioned_order_ids(answer.text) - known:
         problems.append(f"not this customer's order: {', '.join(sorted(strange))}")
     return problems
+
+
+def adds_nothing(answer: FinalAnswer, steps: Iterable[dict[str, Any]]) -> bool:
+    """Our team has the request, and code has said what happens next. What the model adds
+    then is often a promise such as "they will call you". Only a rule with its quote or a
+    question is worth sending."""
+    return (
+        any(_is_with_our_team(step["result"]) for step in steps)
+        and not answer.policy_quotes
+        and "?" not in answer.text
+    )
+
+
+def _is_with_our_team(result: dict[str, Any]) -> bool:
+    if result["result"] in ("needs_approval", "needs_human", "handed_over"):
+        return True
+    # A cancelled order whose refund waits for a person
+    refund = result.get("refund")
+    return bool(refund) and refund["state"] == "needs_approval"
 
 
 def is_quoted_from(policy: str, quote: str) -> bool:

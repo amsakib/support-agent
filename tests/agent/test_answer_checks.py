@@ -1,10 +1,11 @@
 """What a model may write to a customer. No database."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from support_agent.agent.answer_checks import check
+from support_agent.agent.answer_checks import adds_nothing, check
 from support_agent.agent.fake_model import SCRIPTS
 from support_agent.agent.models import FINAL_ANSWER, FinalAnswer
 from support_agent.orders.cleaning import Order
@@ -148,3 +149,43 @@ def test_the_answers_of_the_fake_model_pass() -> None:
             if tool == FINAL_ANSWER:
                 answer = FinalAnswer.model_validate(arguments)
                 assert check(answer, every_line, [MONITOR], messages) == [], messages
+
+
+# Is the model's text worth sending, when our team has the request?
+
+WAITS = {"result": "needs_approval", "refund": {"state": "needs_approval"}}
+PROMISE = "Tara apnar sathe jogajog korbe."
+
+
+def left_out(text: str, result: dict[str, Any], *quotes: str) -> bool:
+    answer = FinalAnswer(language="banglish", text=text, policy_quotes=list(quotes))
+    return adds_nothing(answer, [{"tool": "any", "result": result}])
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        WAITS,
+        {"result": "handed_over"},
+        {"result": "needs_human"},
+        {"result": "cancelled", "refund": {"state": "needs_approval"}},
+    ],
+)
+def test_code_has_said_it_when_our_team_has_the_request(result: dict[str, Any]) -> None:
+    assert left_out(PROMISE, result)
+    assert not left_out("5 din er moddhe.", result, RETURNS)
+    assert not left_out("Kon order ta?", result)
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        {"result": "refused", "why": "nothing_paid"},
+        {"result": "cancelled", "refund": {"state": "approved"}},
+        {"result": "cancelled", "refund": None},
+        {"result": "orders", "orders": []},
+        {"result": "waiting"},
+    ],
+)
+def test_otherwise_the_text_stays(result: dict[str, Any]) -> None:
+    assert not left_out("Ar kichu lagle janaben.", result)

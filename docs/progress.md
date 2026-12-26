@@ -22,7 +22,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 2. When the prompt is final: `evals/decisions.py --held-back`, once. After that nothing in the prompt changes
 3. Push. Then step 5: the pull request that must turn red, and one rollback with its time
 
-**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,125 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
+**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,135 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
 ## Differs from the plan
 
@@ -64,6 +64,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 5 | A stronger model judges the Bangla and Banglish once, `evals/judge.py`. The design had "no LLM judges another LLM" | Asked for by the author on 26 December, after reading the replies. It blocks nothing. 12 fixed sentences corrected with it |
 | 5 | No paid model on GitHub. The release checks the saved real run and its fingerprint | Decided by the author on 26 December: no budget for a paid run with each release |
 | 5 | Prompt `agent_v5`: how to write Bangla and Banglish, and less text after an action | What the judge found. 29 of 30 for understanding, 70 of 70 decisions, no harm. Some sentences are still odd |
+| 5 | When our team has the request, the model's text is sent only with a policy quote or a question | The prompt forbids promises such as "they will contact you", and the model wrote them anyway. The saved real run was made before this rule. Replayed with it: 9 of 130 answers lose their text, the score stays 29 of 30 |
 | 4 | New files: `agent/rules_only.py`, `agent/tracing.py`, `staff/pages.py` | What works without a model, optional traces, one place for page headers |
 
 ## Open

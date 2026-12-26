@@ -361,3 +361,16 @@ def test_a_service_without_a_model_does_not_start() -> None:
         create_model(Settings("", ""))
     [model] = create_model(Settings("", "", fake_model=True)).models
     assert model.name == "fake"
+
+
+def test_a_promise_after_a_refund_request_is_not_sent(
+    serve: Serve, pool: ConnectionPool
+) -> None:
+    promise = "Our team will call you."
+    body = send(serve, [REFUND, final("en", promise)])
+    assert actions(body) == [("request_refund", "needs_approval")]
+    assert "waiting for our team" in body["reply"] and promise not in body["reply"]
+    # It is no failure of the model: nobody gets a ticket, and the log keeps the text
+    assert rows(pool, "select count(*) from handovers") == [(0,)]
+    [[inputs]] = rows(pool, "select inputs from audit_log where decision = 'replied'")
+    assert (inputs["answer"]["text"], inputs["text_sent"]) == (promise, False)

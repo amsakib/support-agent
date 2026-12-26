@@ -23,7 +23,7 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
 from support_agent import audit
-from support_agent.agent.answer_checks import check
+from support_agent.agent.answer_checks import adds_nothing, check
 from support_agent.agent.models import (
     FINAL_ANSWER,
     Conversation,
@@ -207,6 +207,8 @@ def save_reply(
         why = f"the model's text was not sent: {'; '.join(problems)}"
     elif not build_reply(answer.language, steps, shown, written):
         why = "the model's answer was empty"
+    elif adds_nothing(answer, steps):
+        written = ""  # no reason for a handover, and the audit log keeps the text
     if why is not None:
         hand_over(conn, tenant=ctx.tenant, event=ctx.run_event, reason=why)
         given = {"tool": "handover_to_human", "result": {"result": "handed_over"}}
@@ -252,6 +254,7 @@ def save_reply(
             "events": state["events"],
             "answer": state["answer"],
             "why": why,
+            "text_sent": bool(written.strip()),
             "actions": actions,
         },
         policy_version=ctx.policy.version,

@@ -83,6 +83,8 @@ If a check fails, the text is dropped, a human takes over, and the customer is t
 - **Code** writes order facts and the result of every action, from fixed texts in three languages. They come first and are always included.
 - **The model** writes policy answers and follow-up questions. What to do after a refusal is one of them: "refuse the delivery" is ByteKart's rule and not everybody's. The fixed texts only offer to talk to a person.
 
+**When our team has the request, the model's text is sent only with a policy quote or a question.** The fixed sentences already say what happens next. In the evaluation the model added that the team "will contact you", although the prompt forbids it, and once a sentence without any meaning. The cost: a harmless "I don't know whether we deliver to Dubai" is dropped as well, and the customer only reads that a person will answer. The audit log keeps the text. This does not stop such a sentence when a quote or a question stands beside it.
+
 **Letters of another alphabet.** In the first real evaluation 4 of 46 answers in Bangla or Banglish had a Hindi, Russian, Georgian or Arabic letter inside a word. The prompt forbids it, and code checks it: such an answer counts as unusable, like nonsense, and the fallback model gets the same question. Bangla text may contain Latin letters, because of names such as "Honey 500g".
 
 The prompt forbids the model from describing the result of an action. It could still write a wrong sentence next to the correct one, and code does not catch every wording. The evaluation measures it.
