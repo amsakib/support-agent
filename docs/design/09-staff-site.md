@@ -89,6 +89,7 @@ person.                             |   Above BDT 2,000.
 - **Two people click at once:** the second sees "Already approved by Rahim at 10:20".
 - **The customer writes while somebody decides:** Approve changes nothing and says "The customer wrote again. Read the new message, then decide." The form carries how many messages of this customer the page showed, and the update that approves counts them again. It is a count and not the last ID, because a message with a lower ID can become visible later. A message that arrives after the click comes too late, as it always did.
 - A message that overtook the request still gives a warning: it may take the request back.
+- **A refund request does not cancel the order.** While the order is placed, packed or shipped, the page warns that the customer could get the money and the item.
 - After approval it says "Approved, sending". It says "Paid" only when the provider has confirmed.
 - Rejecting needs a reason. It is kept in the audit log and shown beside "Reopen".
 - An unresolved refund shows every attempt, what went wrong, and a button to check again. A second button, "Settled by hand", needs a note. It says clearly that it sends no money. See [settled by hand](04-refunds.md#settled-by-hand).

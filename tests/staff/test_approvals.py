@@ -296,6 +296,10 @@ def test_why_a_person_must_look() -> None:
     assert "cash" in reasons("damaged", payment="COD")
     assert "not refunded before" in reasons("other", status="cancelled")
     assert "not refunded before" not in reasons("cancelled", status="cancelled")
+    for status in ("placed", "packed", "shipped"):
+        assert "The order is not cancelled" in reasons("other", status=status)
+    for status in ("delivered", "cancelled", None):
+        assert "The order is not cancelled" not in reasons("other", status=status)
     for hold in Hold:
         assert len(reasons("other", holds=frozenset({hold}))) > len(reasons("other"))
 

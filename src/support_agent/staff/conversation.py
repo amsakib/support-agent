@@ -205,6 +205,12 @@ def why_a_person(refund: Refund, order: Order) -> list[str]:
         why.append(
             "The order is already cancelled. Check that it was not refunded before."
         )
+    if order.status in ("placed", "packed", "shipped"):
+        # A refund request does not cancel. Only `cancel_order` does both
+        why.append(
+            "The order is not cancelled. The customer could get the money and still"
+            " receive the item."
+        )
     return why + [HOLDS[hold] for hold in sorted(order.holds)]
 
 
