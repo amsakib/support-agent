@@ -29,7 +29,15 @@ Or without the pages, as a channel does it:
 head -1 data-pack/events.jsonl | curl -H 'Content-Type: application/json' -d @- localhost:8000/webhook
 ```
 
-The same call again returns the same reply and does nothing twice.
+The same call again returns the same reply and does nothing twice. All sample lines, in the order of the client's file:
+
+```bash
+while read -r line; do
+  curl -sS -H 'Content-Type: application/json' -d "$line" localhost:8000/webhook; echo
+done < data-pack/events.jsonl
+```
+
+The file has one message twice, and `e05` before `e04`. So the first answer to `e05` says that it waits for the earlier message.
 
 To use the real model, put an OpenRouter key into `.env` and delete the line `FAKE_MODEL=1`, then run `make up` again. A message costs about USD 0.0004.
 
@@ -134,4 +142,6 @@ The [questions for the client](docs/decisions.md#questions-for-the-client) are t
 
 ## Read more
 
-[Plan and design](docs/README.md): start here. [Decisions](docs/decisions.md) and why. [What AI got wrong](docs/ai-log.md) while building this.
+[Plan and design](docs/README.md): start here. [Decisions](docs/decisions.md) and why.
+
+**AI tools used:** Claude Code, for analysis, design, code and drafts. [Where it was wrong](docs/ai-log.md), and how that was found.
