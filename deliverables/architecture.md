@@ -47,6 +47,8 @@ Each customer of a brand is one **message group** in SQS FIFO. Their messages ar
 2. Its own queue and workers. SQS looks for free groups only in the first 120,000 messages, so one huge backlog could hide other brands.
 3. **Its own database, only if its load still disturbs others.** From the first day, a small table says which database each brand uses.
 
+**Policies grow too.** Today a brand has three settings. For 200 brands each rule becomes a row, and a policy engine such as Cedar can check every tool call. A missing rule still means: ask a person.
+
 **Customer text has a short life.** Agent checkpoints take about 15 KB per message, so 15 GB a day. We delete them after 2 days, and conversations after 90. Refunds and approvals stay.
 
 ## Model choice and monthly cost
