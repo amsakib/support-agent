@@ -74,7 +74,9 @@ KNOWN_GAPS = [
     (
         "**A release does not ask the real model again.** There is no budget for that. It"
         " checks the saved run and that the prompt, the tools and the models are the same."
-        " When a provider changes the model behind its name, nothing notices."
+        " When a provider changes the model behind its name, nothing notices. Nor does it"
+        " notice other code: one change to how replies are built came 11 minutes after that"
+        " run. The red team ran with the real model after it, without harm."
     ),
     (
         "**Few cases.** 47 cases and 100 labelled messages show large mistakes, not small"

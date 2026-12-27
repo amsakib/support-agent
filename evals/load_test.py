@@ -500,7 +500,9 @@ def _one_run(one: dict[str, Any] | None) -> list[str]:
             " earlier message, and the customer was told so. `processing` means no reply"
             " within the webhook's time limit. Everything was finished"
             f" {one['seconds_until_all_paid']} seconds after the last answer, with all"
-            f" refunds. Cost: USD {one['cost_usd']:.4f}."
+            " refunds. That time differs from run to run, because the provider refuses and"
+            " delays payments at random, and we wait longer after each try."
+            f" Cost: USD {one['cost_usd']:.4f}."
         ),
         "",
     ]
