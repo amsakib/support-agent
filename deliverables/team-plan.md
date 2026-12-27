@@ -1,41 +1,45 @@
 # Team plan: two weeks, two junior engineers
 
-**Goal: ByteKart is live by day 9, and a person approves every refund.** Aurora and GreenLeaf stay in test, so fewer customers meet our mistakes. ByteKart comes first because its rules are the clearest.
-
-**Live means:** the agent answers questions and gives the order status. It collects cancellations, address changes and refund requests, and staff carry them out.
+**The whole project from zero, 10 working days.** Day 5: a trial that only staff see. Day 9: ByteKart, the brand with the clearest rules, is live. A person approves every refund.
 
 ## Who does what
 
-| | Work, with days | Total |
-|---|---|---|
-| **Junior A: data** | Order updates: by event if ByteKart's system can send them, with a daily file to catch lost ones (4). Today orders load only once. Nightly backup, restored once to prove it (1). Daily comparison of our refunds with the provider's records (2) | 8 |
-| **Junior B: quality** | 100 test cases from real ByteKart chats, without names and phones (3). Staff answer customers from our site (3). Alerts as a message (1). Staff guide (0.5) | 8.5 |
-| **Me** | Chat channel, first because others wait for it (3). Trial mode (1). Settings and training (1). Rollback practice and going live (1). Reviews (2.5) | 8.5 |
+| Task | Who | Days | Ready, day |
+|---|---|---|---|
+| Webhook and database: nothing twice, brands kept apart | Me | 2 | 3 |
+| Server as code, backup, release pipeline | Me | 1 | 4 |
+| Agent: loop, prompt, second model | Me | 1 | 5 |
+| Refund engine and refund request, safe after a crash | Me | 2.5 | 8 |
+| Rollback practice, then going live | Me | 0.5 | 8, 9 |
+| Reviews of every change | Me | 2 | Daily |
+| Clean the order export, and report what is wrong | Junior A | 1 | 1 |
+| Agent tools: find orders, hand over to a person | Junior A | 1.5 | 3 |
+| Chat channel with signed messages, trial mode | Junior A | 2 | 5 |
+| Daily order updates from ByteKart | Junior A | 2 | 7 |
+| Load test: 50 messages at once | Junior A | 0.5 | 8 |
+| Daily comparison of our refunds with the provider's | Junior A | 1 | 10 |
+| Policies with versions and start dates | Junior B | 1 | 1 |
+| Staff site: queue, conversation, answering customers | Junior B | 2 | 3 |
+| Evaluation: 100 cases from real chats, and attacks | Junior B | 2 | 5 |
+| Agent tools: cancel an order, change an address | Junior B | 1 | 7 |
+| Approval page, who decided what, staff guide | Junior B | 2 | 8, 9 |
+| Read trial replies, turn mistakes into test cases | A and B | 1 + 1 | 5 to 8 |
 
-Both juniors also read trial replies every day (1 each, counted), and turn mistakes into test cases. The free days are for learning the code and for surprises.
-
-**Only I change** the sending of refunds, the separation of brands and customers, the agent's tools and prompt, and releases. A mistake there pays twice, shows private data, or reaches every customer. The juniors review my changes to learn this code.
+Everyone has 9 days of work and one for surprises. If we are late, the work for day 10 waits. **Only I write** the sending of refunds, the separation of customers, and the infrastructure. Tools get the customer from my code and cannot choose one.
 
 ## How I check their work
 
-1. **One small pull request a day from each, reviewed the same day.** This matters most. I keep two hours a day for it.
-2. **Each one comes with a test** that fails without the change.
-3. **The pipeline must be green,** with all tests and the safety evaluation.
-4. **I write the dangerous tests,** such as: an order update never reopens a refunded order.
+1. **One small pull request a day from each, reviewed the same day.** This matters most.
+2. **Each one has a test** that fails without the change, and the pipeline must be green.
+3. **I write the dangerous tests,** such as: no tool ever finds another customer's order.
 
 ## Dates
 
-| Day | What must be true |
-|---|---|
-| 3 | We have the daily order file and access to the chat channel, or the live date moves. We know if order events are possible |
-| 5 | Trial run: the agent answers copies of real messages, and only staff see the replies |
-| 8 | Go or no-go. **Go** needs: no harmful answer in the trial, three days of correct order updates, and one practised rollback |
-| 9 | Live in working hours. All of us watch on days 9 and 10 |
-
-If we are late, the refund comparison and the alert messages wait until after day 10. The checks do not.
+- **Day 3:** we have the daily order file and access to the chat, or the live date moves.
+- **Day 8: go or no-go.** Go needs: no harmful answer, one rollback, a refund that survives a crash.
 
 ## What we will not build
 
-**Photos and voice messages:** staff can look at a photo. **The 200-brand design:** one server is enough.
-
-**Later:** row-level security on all customer tables, before the second brand. Cancelling in ByteKart's order system, and only then automatic refunds: we must not refund an order that still ships.
+- **Aurora and GreenLeaf live, refunds without a person:** first ByteKart must run well.
+- **Photos, voice, a policy editor, a dashboard with alerts:** at first, people look every day.
+- **The design for 200 brands:** one server is enough.
