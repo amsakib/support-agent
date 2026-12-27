@@ -91,6 +91,7 @@ person.                             |   Above BDT 2,000.
 - A message that overtook the request still gives a warning: it may take the request back.
 - **A refund request does not cancel the order.** While the order is placed, packed or shipped, the page warns that the customer could get the money and the item.
 - After approval it says "Approved, sending". It says "Paid" only when the provider has confirmed.
+- **We do not tell the customer about a decision**, because we can only answer a message. After Approve and Reject the page asks the person to write to them.
 - Rejecting needs a reason. It is kept in the audit log and shown beside "Reopen".
 - An unresolved refund shows every attempt, what went wrong, and a button to check again. A second button, "Settled by hand", needs a note. It says clearly that it sends no money. See [settled by hand](04-refunds.md#settled-by-hand).
 
@@ -180,4 +181,5 @@ One table with a row for each of the person's own brands, and the open alerts ab
 - The session cookie is `HttpOnly`, `Secure` and `SameSite=Strict`. It ends after 12 hours, or as soon as the person gets a new token.
 - `SameSite` counts every page under `amsakib.com` as the same site. So a form must also come from our own address, which the browser says in `Sec-Fetch-Site`.
 - The pages load one script of our own, `staff.js`. A header tells the browser to run nothing else: no script inside a page, and none from another address. So customer text still cannot run. A second header, `nosniff`, keeps a page with customer text from being loaded as a script.
+- **Known gap: access has no history.** The audit log has every decision, but not who was given a brand, or lost it. Logging out deletes the cookie in that browser only: a copied one works until its 12 hours end, or until the person gets a new token.
 - Without `SESSION_SECRET` there are no staff pages. The webhook still works.

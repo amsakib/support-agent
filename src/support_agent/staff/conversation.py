@@ -56,10 +56,14 @@ ACTIONS = {
     "change_address": "Address change",
 }
 
+# We can only answer a message. So a decision reaches the customer through a person
+TELL_THEM = "The customer has not been told. Write to them in your own channel."
+
 # What the page says after a form. The address only names one of these
 DONE = {
-    "approved": "Approved. It shows as paid when the payment provider confirms.",
-    "rejected": "Rejected. No money is sent.",
+    "approved": "Approved. It shows as paid when the payment provider confirms. "
+    + TELL_THEM,
+    "rejected": "Rejected. No money is sent. " + TELL_THEM,
     "reopened": "Open again. It waits for a decision.",
     "recheck": "The provider is asked first. Money is sent only if it has no payment.",
     "settled": "Marked as settled by hand. No money was sent.",

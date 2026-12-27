@@ -198,6 +198,17 @@ def test_rejecting_and_reopening(
     assert "Approve BDT 6,800" in client.get(PAGE).text
 
 
+@pytest.mark.parametrize("button", ["approve", "reject"])
+def test_a_decision_reminds_to_tell_the_customer(
+    browser: Browser, saree: int, button: str
+) -> None:
+    client = browser("Rahim", "aurora")
+    answer = press(client, saree, button, photo="true", note="old photo")
+    assert answer.status_code == 303
+    page = client.get(answer.headers["location"]).text
+    assert "The customer has not been told" in page
+
+
 def test_an_unresolved_refund(
     browser: Browser, pool: ConnectionPool, provider: FakeProvider, saree: int
 ) -> None:
