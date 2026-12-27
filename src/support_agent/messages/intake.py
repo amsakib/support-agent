@@ -197,6 +197,19 @@ def recent_exchanges(
     return [{"message": body, "reply": reply} for body, reply in reversed(rows)]
 
 
+def previous_actions(
+    conn: psycopg.Connection, event: StoredEvent, without: list[int]
+) -> list[dict[str, Any]]:
+    """What we did about the message that this customer wrote before, in the past day."""
+    row = conn.execute(
+        "select actions from events where tenant = %s and phone = %s"
+        " and state <> 'received' and id <> all(%s)"
+        " and received_at > now() - interval '1 day' order by id desc limit 1",
+        [event.tenant, event.phone, without],
+    ).fetchone()
+    return (row[0] or []) if row else []
+
+
 def events_after(
     conn: psycopg.Connection, event: StoredEvent, seq: int
 ) -> list[StoredEvent]:

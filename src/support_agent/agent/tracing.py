@@ -54,12 +54,13 @@ ADDRESSES = re.compile(
 # Arguments of a tool call, as the JSON that the model wrote
 NEW_ADDRESS = re.compile(r'("new_address"\s*:\s*)"(?:[^"\\]|\\.)*"')
 
-# Our own reply to an address change repeats the address
+# Our own replies about an address change repeat the address
 REPLIES = [
     re.compile(f"({re.escape(before)}).*?({re.escape(after)})", re.DOTALL)
     for before, after in (
         _plain(text).removeprefix("{order}").split("{address}")
-        for text in TEXTS["changed"].values()
+        for key in ("changed", "address_is_changed")
+        for text in TEXTS[key].values()
     )
 ]
 

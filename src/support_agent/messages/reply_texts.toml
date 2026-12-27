@@ -79,6 +79,12 @@ bn = "{order}: নতুন ডেলিভারি ঠিকানা: {addres
 en = "{order}: the new delivery address is: {address}. If that is wrong, please tell us right away."
 banglish = "{order}: notun delivery address: {address}. Bhul thakle ekhoni janan."
 
+# After the message that follows an address change, when that message changes nothing
+["address_is_changed"]
+bn = "{order}: এখন ডেলিভারি ঠিকানা: {address}। আগের ঠিকানায় পাঠাতে চাইলে সেই ঠিকানাটি লিখে পাঠান।"
+en = "{order}: the delivery address is now: {address}. If you want the old one back, please send it to us."
+banglish = "{order}: ekhon delivery address: {address}. Ager address e pathate chaile shei address ta likhe din."
+
 ["address_refused.packed"]
 bn = "{order}: এটি প্যাক করা হয়ে গেছে, তাই আর ঠিকানা বদলানো যাচ্ছে না।"
 en = "{order}: it is already packed, so the address can't be changed any more."

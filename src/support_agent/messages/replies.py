@@ -66,14 +66,20 @@ def build_reply(
     steps: Sequence[dict[str, Any]],
     shown: Sequence[dict[str, Any]] = (),
     answer: str = "",
+    changed: Sequence[dict[str, str]] = (),
 ) -> str:
     """Results first, always. Then the orders the customer asked about, then what the
-    model wrote.
+    model wrote. `changed` are orders whose address the message before has changed.
 
     `steps` are the tool calls of the run: {"tool": ..., "result": {...}}. `shown` are
     order facts, or {"result": "not_found"}."""
     lines: list[str] = []
     refused = False
+    for order in changed:
+        address = order["new_address"]
+        lines.append(
+            text(language, "address_is_changed", order=_name(order), address=address)
+        )
     for step in _that_count(steps):
         new, no = _describe_result(language, step["tool"], step["result"])
         lines += new

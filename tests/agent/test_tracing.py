@@ -67,8 +67,9 @@ def test_other_text_stays_readable(harmless: str) -> None:
 
 
 @pytest.mark.parametrize("language", ["bn", "en", "banglish"])
-def test_our_own_reply_does_not_repeat_the_address(language: str) -> None:
-    reply = text(language, "changed", order="ORD-1", address="Banani, Dhaka")
+@pytest.mark.parametrize("key", ["changed", "address_is_changed"])
+def test_our_own_reply_does_not_repeat_the_address(key: str, language: str) -> None:
+    reply = text(language, key, order="ORD-1", address="Banani, Dhaka")
     assert "Banani" not in mask_text(reply)
     assert "ORD-1" in mask_text(reply)
 

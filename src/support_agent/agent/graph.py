@@ -44,10 +44,14 @@ from support_agent.agent.tracing import create_tracers
 from support_agent.config import Settings
 from support_agent.db.pool import limit_to_brand
 from support_agent.messages.handovers import hand_over
-from support_agent.messages.intake import read_event, recent_exchanges
+from support_agent.messages.intake import (
+    previous_actions,
+    read_event,
+    recent_exchanges,
+)
 from support_agent.messages.ordering import held_messages, settle
 from support_agent.messages.replies import build_reply, guess_language
-from support_agent.orders.store import find_order, find_orders
+from support_agent.orders.store import changed_address, find_order, find_orders
 
 log = logging.getLogger(__name__)
 
@@ -219,8 +223,10 @@ def save_reply(
     language = (
         answer.language if answer else guess_language(" ".join(state["messages"]))
     )
-    reply = build_reply(language, steps, shown, written)
     actions = [_action(step) for step in steps if _is_action(step)]
+    # "Don't change it" comes too late, and the model would say "we leave it as it is"
+    changed = [] if actions else _just_changed(conn, ctx, state["events"])
+    reply = build_reply(language, steps, shown, written, changed)
     waiting = any(action["result"] == "waiting" for action in actions)
 
     conn.execute(
@@ -317,6 +323,27 @@ def _shown_orders(
             order = find_order(conn, ctx.customer, min(ids))
         shown.append(order_facts(conn, order) if order else {"result": "not_found"})
     return shown
+
+
+def _just_changed(
+    conn: psycopg.Connection, ctx: RunContext, events: list[int]
+) -> list[dict[str, str]]:
+    """The orders whose address the message before has changed, as they are now."""
+    found = []
+    for action in previous_actions(conn, read_event(conn, ctx.run_event), events):
+        if (action["type"], action["result"]) != ("change_address", "changed"):
+            continue
+        order = find_order(conn, ctx.customer, action["order_id"])
+        address = changed_address(conn, ctx.customer, action["order_id"])
+        if order and address:
+            found.append(
+                {
+                    "order_id": order.order_id,
+                    "item": order.item,
+                    "new_address": address,
+                }
+            )
+    return found
 
 
 def _problems(

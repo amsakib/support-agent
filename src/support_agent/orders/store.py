@@ -65,6 +65,18 @@ def set_address(
     )
 
 
+def changed_address(
+    conn: psycopg.Connection, customer: Customer, order_id: str
+) -> str | None:
+    """None when nobody has changed it. The client's export has no addresses."""
+    row = conn.execute(
+        "select delivery_address from orders"
+        " where tenant = %s and phone = %s and order_id = %s",
+        [customer.tenant, customer.phone, order_id],
+    ).fetchone()
+    return row[0] if row else None
+
+
 def load_orders(conn: psycopg.Connection, orders: Iterable[Order]) -> int:
     """Load the cleaned export, only into an empty table. Returns how many were added.
 

@@ -69,6 +69,8 @@ This is the lesson of the incident: there, a 41-second model call outlived a 30-
 
 A lower or equal `seq` is not a gap.
 
+**Before we go live with a real channel:** existing customers may already have a higher `seq`. Their first action would wait 60 seconds and then go to a person, once. Setting `last_seq` for them beforehand avoids that.
+
 ### Worked example: e05 arrives before e04
 
 | Step | What happens |
@@ -84,6 +86,8 @@ A lower or equal `seq` is not a gap.
 The model may also answer e05 without calling a tool, because it sees that the order is `shipped`. Then nothing is held. e04 comes after a later answer, so its cancellation is refused as `shipped`, and would go to a human if it were still possible. This happened in the first run on the live server.
 
 If e04 arrives first, there is no gap, and a cancellation the policy allows happens at once. "Don't cancel" 30 seconds later is too late. The agent says so and hands over to a human.
+
+**An address change is different.** We do not know the old address, because the export has none, so nobody can take the change back without the customer. The real model answered "don't change it" with "we will leave it as it is" in 5 of 5 tries. So code speaks first: when the message before changed an address and this one leads to no action, the reply says which address is saved now, and that the old one can be sent. It says so once, also after a "thank you".
 
 ## Which order does the customer mean?
 

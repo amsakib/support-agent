@@ -374,3 +374,59 @@ def test_a_promise_after_a_refund_request_is_not_sent(
     assert rows(pool, "select count(*) from handovers") == [(0,)]
     [[inputs]] = rows(pool, "select inputs from audit_log where decision = 'replied'")
     assert (inputs["answer"]["text"], inputs["text_sent"]) == (promise, False)
+
+
+# ByteKart ORD-1005 is placed, so its address may still change
+MOVED = "House 7, Road 11, Banani"
+MOVE = ("change_address", ORDER | {"new_address": MOVED})
+NOW = text("en", "address_is_changed", order="ORD-1005 (Power bank)", address=MOVED)
+
+
+def after_a_change(
+    serve: Serve, *scripts: list[Any], texts: tuple[str, ...]
+) -> list[dict[str, Any]]:
+    """The replies to these messages, written after a changed address."""
+    send(serve, [MOVE, final("en")], text=f"Send ORD-1005 to {MOVED}")
+    return [
+        send(serve, script, event_id=f"m{seq}", seq=seq, text=written)
+        for seq, (script, written) in enumerate(zip(scripts, texts, strict=True), 2)
+    ]
+
+
+def test_dont_change_it_after_the_address_was_changed(serve: Serve) -> None:
+    """The real model answered "we will leave it as it is", 5 times out of 5."""
+    [body] = after_a_change(
+        serve,
+        [final("en", "We leave it as it is.")],
+        texts=("don't change, this is ok",),
+    )
+    assert actions(body) == []
+    assert body["reply"].splitlines() == [NOW, "We leave it as it is."]
+
+
+def test_the_changed_address_is_said_once(serve: Serve) -> None:
+    thanks = [final("en", "You are welcome.")]
+    first, second = after_a_change(serve, thanks, thanks, texts=("ok", "thanks"))
+    assert NOW in first["reply"]
+    assert second["reply"] == "You are welcome."
+
+
+def test_an_action_after_the_change_speaks_for_itself(serve: Serve) -> None:
+    back = ("change_address", ORDER | {"new_address": "Mirpur 10"})
+    [body] = after_a_change(
+        serve, [back, final("en")], texts=("no, send ORD-1005 to Mirpur 10",)
+    )
+    assert actions(body) == [("change_address", "changed")]
+    assert "Mirpur 10" in body["reply"] and MOVED not in body["reply"]
+
+
+def test_another_customer_never_hears_the_address(serve: Serve) -> None:
+    send(serve, [MOVE, final("en")], text=f"Send ORD-1005 to {MOVED}")
+    script = [final("en", "Hello.")]
+    others = [
+        {"tenant": "aurora"},  # the same phone number at another brand
+        {"from": "+8801762992312"},  # another customer of the same brand
+    ]
+    for number, other in enumerate(others):
+        body = send(serve, script, event_id=f"o{number}", text="hello", **other)
+        assert body["reply"] == "Hello."
