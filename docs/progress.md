@@ -12,13 +12,14 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 4. Real model, approvals, first deploy | Done, 25 December. Live at https://support-agent.amsakib.com |
 | 4b. Staff site | Built, 25 December. Tried locally by the author, and live. The test chat is on since phase 5. See the [plan](plan/phase-4b-staff-site.md) |
 | 5. Proof and pipeline | Done, 26 December |
-| 6. Part B and postmortem | Done, 26 December. Five documents in `deliverables/`. Not pushed yet |
+| 6. Part B and postmortem | Done, 26 December. Five documents in `deliverables/`. Pushed and live as `6a62e16` |
 | Bonuses | Red team and dashboard done, 26 December. The dashboard is live. Photo check and voice are not started |
-| 7. Submission | Not started |
+| Review | Done, 27 December: 12 of 13 steps, see [the review](review.md). Not pushed yet |
+| 7. Submission | Not started. The README links the documents and the assumptions |
 
-**Next step:** [phase 7](plan/phase-7-submission.md), the submission. Its README step must also link the five documents. The first push starts a release, because the incident script came with a test and a workflow change. The prompt `agent_v5` is final: 30 of 30 held-back messages right. **Nothing in the prompt, the tools or the models changes any more**, otherwise the release is blocked until a new paid run.
+**Next step:** [phase 7](plan/phase-7-submission.md), the submission. The next push starts a release, because the review changed code: the size limit in Caddy, two texts on the staff site, and what a customer hears after an address change. The prompt `agent_v5` is final: 30 of 30 held-back messages right. **Nothing in the prompt, the tools or the models changes any more**, otherwise the release is blocked until a new paid run.
 
-**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,215 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
+**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,228 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
 ## Differs from the plan
 
