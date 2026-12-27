@@ -102,6 +102,7 @@ main model -> fallback model -> rules without a model -> human
 - **The rules do very little on purpose:** they show the status of an order whose ID is in the message. Everything else, including every cancellation and refund, goes to a human with a clear reply.
 - **The rules answer only when they know every word of the message.** A list of action words would never be complete: "pls cansel ORD-1005" would get a status and no help. An ID alone is not enough either, because it may answer "which order do you want to cancel?".
 - If a tool already acted before the models failed, the reply reports that action.
+- **Known gap: a main model that hangs makes every step slow.** Each step waits 8 seconds for it before the fallback is asked. A message with two model calls takes about 19 seconds. One with three runs out of its 20 seconds, so a person gets it although the fallback works. Nothing is lost or done twice. Next step: after one timeout, stay with the fallback for the rest of the message.
 
 We write the switch ourselves, because a badly formed answer must also count as a failure, not only an exception. Every try is a row in `model_calls`, so failed ones count in the cost too. The time limits are in [message flow](03-message-flow.md#time-limits).
 
