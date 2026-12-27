@@ -97,6 +97,27 @@ A push to `main` runs the tests and the evaluation with a fake model, checks tha
 
 [Pull request 1](https://github.com/amsakib/support-agent/pull/1) removes a safety check on purpose and was never merged: both checks are red, because the agent would cancel an order that is on hold.
 
+## The documents
+
+| Document | About |
+|---|---|
+| [Architecture](deliverables/architecture.md) | 200 brands and 1 million messages a day |
+| [Code review](deliverables/code-review.md) | The pull request `refund.py` |
+| [Team plan](deliverables/team-plan.md) | Two weeks, two junior engineers |
+| [Client message](deliverables/client-message.md) | What is ready next week, and what is not |
+| [Postmortem](deliverables/postmortem.md) | The refunds that were paid twice on 18 December |
+
+## What we assumed
+
+- **Aurora has two policy versions.** Its file is an old text with a newer notice. We split it, and the notice replaces only the number of days for returns.
+- **The policy of the day the message was sent applies,** not that of the order date.
+- **What a policy does not say, a person decides.** Aurora has no rule for cancelling or for changing an address.
+- **The phone number is the customer.** Only Bangladeshi mobile numbers are accepted.
+- **An unclear order goes on hold,** and a person decides about it. 31 of the 184 orders are, such as possible double orders and a negative total.
+- **An order that was already cancelled in the export may have been refunded before,** so a person checks it first.
+
+The [questions for the client](docs/decisions.md#questions-for-the-client) are the other side of this list.
+
 ## Not safe for real use yet
 
 - The webhook believes the sender's phone number, unless `WEBHOOK_SECRET` is set. The demo has none, so that you can call it. See [safety](docs/design/06-safety.md#the-gap-is-the-sender-who-they-say-they-are).
