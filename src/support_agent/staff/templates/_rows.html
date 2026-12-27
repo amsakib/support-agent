@@ -1,9 +1,9 @@
-{% macro tab_link(name, text) %}<a href="/queue?tab={{ name }}{% if brand %}&amp;brand={{ brand }}{% endif %}"{% if tab == name %} aria-current="page"{% endif %}>{{ text }}</a>{% endmacro %}
+{% macro tab_link(name, text, count=0) %}<a href="/queue?tab={{ name }}{% if brand %}&amp;brand={{ brand }}{% endif %}"{% if tab == name %} aria-current="page"{% endif %}>{{ text }}{% if count %} <span class="count">{{ count }}</span>{% endif %}</a>{% endmacro %}
 <div id="rows" data-live>
 <h1>{% if waiting == 0 %}Nobody is waiting{% elif waiting == 1 %}1 customer needs a person{% else %}{{ waiting }} customers need a person{% endif %}</h1>
 <nav class="tabs" aria-label="What to show">
-  {{ tab_link("needs", "Needs you %d" % waiting) }}
-  {{ tab_link("progress", "In progress %d" % running) }}
+  {{ tab_link("needs", "Needs you", waiting) }}
+  {{ tab_link("progress", "In progress", running) }}
   {{ tab_link("all", "All conversations") }}
 </nav>
 {% if rows %}

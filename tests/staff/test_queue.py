@@ -48,7 +48,10 @@ def test_one_customer_is_one_row(browser: Browser) -> None:
         assert fact in row, fact
     page = client.get("/queue").text
     assert "1 customer needs a person" in page
-    assert 'href="/queue" aria-current="page">Queue 1</a>' in page
+    assert (
+        'href="/queue" aria-current="page">Queue <span class="count">1</span></a>'
+        in page
+    )
     assert "01711000001" not in page  # only the last four digits
 
 
@@ -80,7 +83,7 @@ def test_nobody_sees_another_brand(browser: Browser, pool: ConnectionPool) -> No
         assert all("Aurora" in row for row in own)
         # The menu counts everything that is the person's own, whatever the filter
         page = everybody.get("/queue", params={"tab": tab, "brand": "aurora"}).text
-        assert "Queue 3</a>" in page
+        assert 'Queue <span class="count">3</span></a>' in page
 
     foreign = rahim.get("/queue", params={"brand": "bytekart"})
     invented = rahim.get("/queue", params={"brand": "nobody"})
@@ -88,7 +91,10 @@ def test_nobody_sees_another_brand(browser: Browser, pool: ConnectionPool) -> No
     assert foreign.text == invented.text
     page = rahim.get("/queue").text
     assert "ByteKart" not in page
-    assert "Queue 1</a>" in page  # not even how many wait at the other brands
+    # Not even how many wait at the other brands
+    for name in ("Queue", "Needs you", "In progress"):
+        assert f'{name} <span class="count">1</span></a>' in page
+    assert page.count('class="count"') == 3
 
 
 def test_the_longest_wait_comes_first(browser: Browser, pool: ConnectionPool) -> None:
@@ -154,6 +160,13 @@ def test_what_goes_on_by_itself(browser: Browser, pool: ConnectionPool) -> None:
     assert "Waits for a message An earlier message is missing" in second
     assert rows(client) == []
     assert "Nobody is waiting" in client.get("/queue").text
+
+
+@pytest.mark.parametrize("address", ["/queue", "/dashboard"])
+def test_no_count_when_nobody_waits(browser: Browser, address: str) -> None:
+    page = browser("Rahim", "aurora").get(address).text
+    assert "Queue</a>" in page
+    assert 'class="count"' not in page
 
 
 def test_the_label_of_a_handover() -> None:

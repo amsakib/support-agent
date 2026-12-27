@@ -42,7 +42,7 @@ def test_order_and_policy_come_before_the_button(browser: Browser) -> None:
     places = [page.index(part) for part in parts]
     assert places == sorted(places)
     assert "Nobody" not in page
-    assert 'href="/queue">Queue 1</a>' in page
+    assert 'href="/queue">Queue <span class="count">1</span></a>' in page
 
 
 def test_any_message_of_the_customer_opens_the_same_page(browser: Browser) -> None:
