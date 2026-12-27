@@ -81,7 +81,7 @@ uv run --env-file .env python evals/run.py --model fake    # is it safe, whateve
 uv run --env-file .env python evals/load_test.py           # 50 messages at once
 ```
 
-All three are free and need `make up` first.
+All three are free and need `make up` first. To try everything by hand in the browser, follow [the local test](docs/local-test.md).
 
 | Report | Question |
 |---|---|

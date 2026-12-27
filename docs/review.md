@@ -190,7 +190,7 @@ The last column says what to skip first when time gets short. "Must" is never sk
 **Can a stranger run it in 10 minutes?**
 
 - **Read:** the [README](../README.md), the [AI log](ai-log.md), the open points in [progress](progress.md#open)
-- **Try:** nothing yet. The clean copy is step 1 of [phase 7](plan/phase-7-submission.md)
+- **Try:** [everything locally, from scratch](local-test.md). The clean copy is step 1 of [phase 7](plan/phase-7-submission.md)
 - **Decide:** go through all notes below. What is changed now, and what becomes a known gap?
 
 ## Notes
