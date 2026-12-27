@@ -30,10 +30,8 @@ def rows(client: TestClient, **filters: str) -> list[str]:
     return [" ".join(re.sub(r"<[^>]+>", " ", text).split()) for text in texts]
 
 
-def test_the_first_page(browser: Browser) -> None:
-    stranger = browser()
-    assert stranger.get("/").headers["location"] == "/queue"
-    assert stranger.get("/queue").headers["location"] == "/login"
+def test_only_after_the_login(browser: Browser) -> None:
+    assert browser().get("/queue").headers["location"] == "/login"
     assert browser("Rahim", "aurora").get("/queue").status_code == 200
 
 

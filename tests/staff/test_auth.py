@@ -35,6 +35,14 @@ def test_logging_in_and_out(browser: Browser) -> None:
     assert who(client) is None
 
 
+def test_a_login_opens_the_dashboard(browser: Browser, pool: ConnectionPool) -> None:
+    client = browser()
+    with pool.connection() as conn:
+        token = save(conn, "Rahim", ["aurora"])
+    answer = client.post("/login", data={"token": token})
+    assert (answer.status_code, answer.headers["location"]) == (303, "/dashboard")
+
+
 def test_the_cookie_is_protected(browser: Browser, pool: ConnectionPool) -> None:
     client = browser()
     with pool.connection() as conn:

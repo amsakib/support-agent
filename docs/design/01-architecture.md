@@ -59,7 +59,7 @@ LangGraph remembers where the agent was. Our tables remember what happened to th
 |---|---|---|
 | `POST /webhook` | Channel | One line of `events.jsonl` in, reply and actions out |
 | `GET /health` | Anyone | Database reachable, worker alive, version |
-| `GET /` | Staff | Leads to the queue, or to the login |
+| `GET /` | Staff | Leads to the dashboard, or to the login |
 | `/login` | Staff | Sign in with a personal token |
 | `GET /queue` | Staff | Every customer who needs a person, for one brand or all of the person's own |
 | `GET /conversations/{id}` | Staff | One customer of one brand: chat, order, policy, decision, and who decided what |

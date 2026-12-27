@@ -16,7 +16,7 @@ Phase 4 built a page for approvals and a page for handovers. [Phase 4b](../plan/
 | Dashboard | Cost, latency, failures, alerts | Bonus | Bonus |
 | Orders | Read-only list | Only if time is left | |
 
-`/` leads to the queue, or to the login. The menu shows the current page and how many customers wait.
+`/` and a new login lead to the dashboard. It is the first page, because it shows what waits and how each brand is doing. Without a login, the login page appears. The menu shows the current page and how many customers wait.
 
 ## Queue
 

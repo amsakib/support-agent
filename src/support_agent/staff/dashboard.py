@@ -5,6 +5,7 @@ worker. A worker that has stopped cannot raise an alert, so this page says it it
 """
 
 from fastapi import APIRouter, Request, Response
+from fastapi.responses import RedirectResponse
 
 from support_agent.monitoring.alerts import list_alerts
 from support_agent.monitoring.metrics import HOURS, numbers, worker_is_alive
@@ -21,6 +22,11 @@ TITLES = {
 }
 
 router = APIRouter()
+
+
+@router.get("/")
+def start() -> Response:
+    return RedirectResponse("/dashboard", 303)
 
 
 @router.get("/dashboard")

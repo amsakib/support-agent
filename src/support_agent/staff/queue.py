@@ -12,7 +12,6 @@ from typing import Any, Literal
 
 import psycopg
 from fastapi import APIRouter, Request, Response
-from fastapi.responses import RedirectResponse
 from psycopg.rows import class_row
 
 from support_agent.db.pool import limit_to_brand
@@ -85,11 +84,6 @@ class Row:
 
 
 type Needs = dict[Customer, list[Need]]
-
-
-@router.get("/")
-def start() -> Response:
-    return RedirectResponse("/queue", 303)
 
 
 @router.get("/queue")

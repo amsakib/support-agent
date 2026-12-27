@@ -28,6 +28,7 @@ uv run --env-file .env python -m support_agent.staff.add_approver Karim bytekart
 - [ ] 184 orders loaded
 - [ ] Health says `ok`, and the list of refunds is empty
 - [ ] Two tokens. Log in at http://localhost:8000 as Rahim, and as Karim in another browser or a private window
+- [ ] The login opens the **Dashboard**, and so does http://localhost:8000
 
 ## 2. Customers
 

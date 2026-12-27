@@ -27,8 +27,13 @@ def alive(conn: psycopg.Connection) -> None:
     conn.execute("insert into worker_status values ('worker', now())")
 
 
-def test_only_after_the_login(browser: Browser) -> None:
-    assert browser().get("/dashboard").headers["location"] == "/login"
+def test_the_first_page(browser: Browser) -> None:
+    stranger = browser()
+    assert stranger.get("/").headers["location"] == "/dashboard"
+    assert stranger.get("/dashboard").headers["location"] == "/login"
+    page = browser("Rahim", "aurora").get("/dashboard").text
+    places = [page.index(f'id="menu-{one}"') for one in ("dashboard", "queue")]
+    assert places == sorted(places)
 
 
 def test_a_quiet_day(browser: Browser, pool: ConnectionPool) -> None:
