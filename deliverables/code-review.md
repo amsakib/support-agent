@@ -37,6 +37,8 @@
 >
 > Only one request can change the row. The others get `0` and stop. Commit before the call, so the database is not locked while we wait for the provider.
 >
+> If the program dies after this, the order stays `refunding`. That is safe, but nobody would notice, so list orders that stay there for more than a few minutes, and let a person check with the provider.
+>
 > **The lock does not make the retry safe.** If the connection drops after the provider has paid, we land in `except` and the same request pays again. An error here does not mean "not paid". It means "we don't know". So:
 >
 > - **If the provider accepts an idempotency key:** send the same key with every attempt. Then a retry is safe.
