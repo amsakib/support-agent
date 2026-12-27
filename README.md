@@ -17,7 +17,7 @@ uv run --env-file .env python -m support_agent.staff.add_approver Rahim aurora b
 
 The second command prints a token. Open http://localhost:8000 in Chrome or Firefox and log in with it. Safari does not accept the login cookie without HTTPS.
 
-The login opens the **Dashboard**: cost, speed, failures and waiting refunds of each brand, with alerts. Then, from the menu:
+The login opens the **Dashboard**: who needs a person, and the cost, speed, failures and waiting refunds of each brand, with alerts. Its numbers lead to the queue. Then, from the menu:
 
 1. **Test chat**: choose a customer, pick one of the suggested messages, and see what the system did beside the reply.
 2. **Queue**: the refund of the torn saree waits there. Open it, tick the photo, approve.

@@ -1,17 +1,23 @@
+{# Each link has an id, because several have the same address. staff.js needs it to keep the focus #}
+{% macro queue_link(id, tenant, text, tab="needs") %}<a id="{{ id }}-{{ tenant }}" href="/queue?tab={{ tab }}&amp;brand={{ tenant }}">{{ text }}</a>{% endmacro %}
 <div id="dashboard" data-live>
-<h1>{% if not open_alerts and not worker_alive %}Nobody looks for problems{% elif not open_alerts %}No alerts{% elif open_alerts | length == 1 %}1 alert{% else %}{{ open_alerts | length }} alerts{% endif %}</h1>
+<div class="top">
+  <h1>{% if needs == 0 %}Nobody is waiting{% elif needs == 1 %}1 customer needs a person{% else %}{{ needs }} customers need a person{% endif %}</h1>
+  <a id="open-queue" class="button" href="/queue">Open the queue</a>
+</div>
+<h2>{% if not open_alerts and not worker_alive %}Nobody looks for problems{% elif not open_alerts %}No alerts{% elif open_alerts | length == 1 %}1 alert{% else %}{{ open_alerts | length }} alerts{% endif %}</h2>
 {% if not worker_alive %}
 <p class="message">The worker has stopped. No refund is sent, and new alerts do not appear.</p>
 {% endif %}
 {% if open_alerts %}
 <ul class="alerts">
   {% for alert in open_alerts %}
-  <li><span class="tag alarm">{{ titles[alert.kind] }}</span> <strong>{{ alert.tenant | brand }}</strong> {{ alert.detail }} <small>Since {{ alert.opened_at | time }}</small></li>
+  <li><span class="tag alarm">{{ titles[alert.kind] }}</span> <strong>{{ alert.tenant | brand }}</strong> {{ alert.detail }} <small>Since {{ alert.opened_at | time }}</small>{% if alert.kind in in_the_queue %} {{ queue_link("alert-" ~ alert.kind, alert.tenant, "Open the queue") }}{% endif %}</li>
   {% endfor %}
 </ul>
 {% endif %}
 <table class="numbers">
-  <caption>Messages of the last {{ hours }} hours, and every refund that waits</caption>
+  <caption>Messages of the last {{ hours }} hours, and everything that waits</caption>
   <thead>
     <tr>
       <th scope="col">Brand</th>
@@ -19,6 +25,7 @@
       <th scope="col">Cost per message</th>
       <th scope="col">Time for a reply</th>
       <th scope="col">Failures</th>
+      <th scope="col">Needs a person</th>
       <th scope="col">Waiting for approval</th>
       <th scope="col">Payment not confirmed</th>
     </tr>
@@ -26,7 +33,7 @@
   <tbody>
     {% for one in brands %}
     <tr>
-      <th scope="row">{{ one.tenant | brand }}</th>
+      <th scope="row">{{ queue_link("brand", one.tenant, one.tenant | brand, tab="all") }}</th>
       <td data-name="Messages"><strong>{{ one.messages }}</strong></td>
       <td data-name="Cost per message">
         {% if one.messages %}<strong>USD {{ "%.5f" % one.cost_per_message }}</strong>
@@ -43,13 +50,16 @@
         <div>{{ one.no_answer }} <small class="beside">without a usable answer</small></div>
         <div>{{ one.refused_calls }} <small class="beside">refused tool calls</small></div>
       </td>
+      <td data-name="Needs a person">
+        {% if needs_of[one.tenant] %}{{ queue_link("needs", one.tenant, needs_of[one.tenant]) }}{% else %}0{% endif %}
+      </td>
       <td data-name="Waiting for approval">
-        {% if one.to_approve %}<a href="/queue?tab=needs&amp;brand={{ one.tenant }}">{{ one.to_approve }}</a>
+        {% if one.to_approve %}{{ queue_link("approve", one.tenant, one.to_approve) }}
         <small>The oldest: {{ one.oldest_request | waited }}</small>
         {% else %}0{% endif %}
       </td>
       <td data-name="Payment not confirmed">
-        {% if one.unresolved %}<a href="/queue?tab=needs&amp;brand={{ one.tenant }}">{{ one.unresolved }}</a>{% else %}0{% endif %}
+        {% if one.unresolved %}{{ queue_link("unresolved", one.tenant, one.unresolved) }}{% else %}0{% endif %}
       </td>
     </tr>
     {% endfor %}

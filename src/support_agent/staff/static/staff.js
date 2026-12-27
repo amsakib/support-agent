@@ -12,9 +12,10 @@ function formsOf(root) {
   return root.querySelector("#forms")?.dataset.forms;
 }
 
-// Finds the same link or the same opened detail again in the new part
+// Finds the same link or the same opened detail again in the new part. The id comes
+// first, because several links on the dashboard have the same address
 function nameOf(element) {
-  return element.closest("details")?.id || element.getAttribute("href");
+  return element.closest("details")?.id || element.id || element.getAttribute("href");
 }
 
 function replace(part) {
@@ -29,7 +30,8 @@ function replace(part) {
   const focused = old.contains(document.activeElement) && nameOf(document.activeElement);
   old.replaceWith(part);
   if (focused) {
-    const links = [...part.querySelectorAll("a, summary")];
+    // A link of the menu is a part itself
+    const links = [part, ...part.querySelectorAll("a, summary")];
     links.find((one) => nameOf(one) === focused)?.focus();
   }
 }

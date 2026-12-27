@@ -68,7 +68,7 @@ LangGraph remembers where the agent was. Our tables remember what happened to th
 | `GET /policies`, `/policies/{tenant}/{version}`, `/policies/{tenant}/new` | Staff | Every version, one version, the form for the next one |
 | `POST /policies/{tenant}/suggest`, `POST /policies/{tenant}` | Staff | Get suggested settings, save a new version |
 | `GET /chat`, `POST /chat/send`, `/again`, `/wrong-order` | Staff, demo only | Test chat |
-| `GET /dashboard` | Staff | Bonus: cost, latency, failures, alerts |
+| `GET /dashboard` | Staff | Bonus: who needs a person, cost, latency, failures, alerts |
 | `POST /demo/reset` | Staff, demo only | Delete what visitors did and load the client's data again. The mock keeps its records |
 
 There is no public endpoint to look up a past message. Event IDs such as `e01` are easy to guess, so it would leak replies. To see the final reply of a held message, send the same event again.

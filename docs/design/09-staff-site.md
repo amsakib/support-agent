@@ -13,7 +13,7 @@ Phase 4 built a page for approvals and a page for handovers. [Phase 4b](../plan/
 | Conversation | One customer of one brand: chat, order, policy, decision, and who decided what | Must | 4b |
 | Test chat | Send messages as an invented customer | Demo. Also needed for photo and voice | 4b |
 | Policies | Add a version, confirm its settings | Should | 5 |
-| Dashboard | Cost, latency, failures, alerts | Bonus | Bonus |
+| Dashboard | The first page: who needs a person, cost, latency, failures, alerts | Bonus | Bonus |
 | Orders | Read-only list | Only if time is left | |
 
 `/` and a new login lead to the dashboard. It is the first page, because it shows what waits and how each brand is doing. Without a login, the login page appears. The menu shows the current page and how many customers wait. A count is a round pill beside the word, in the menu and on the tabs, so nobody reads "Queue 2" as a name. There is no pill at zero.
@@ -154,13 +154,24 @@ A read-only list with the brand filter, a search by order ID, and the orders on 
 
 ## Dashboard (bonus)
 
-One table with a row for each of the person's own brands, and the open alerts above it. A table and no chart: people compare three brands and want exact numbers. Every number comes from data that the other parts save anyway. Messages count when they arrived in the last 24 hours. Refunds that wait count however old they are, and lead to the queue.
+The first page after the login. The top says how many customers need a person, with a button that opens the queue. Below it are the open alerts, and one table with a row for each of the person's own brands. A table and no chart: people compare three brands and want exact numbers. Every number comes from data that the other parts save anyway. Messages count when they arrived in the last 24 hours. Everything that waits counts however old it is.
+
+**Each number that somebody can act on is a link.** A zero has none.
+
+| Link | Opens |
+|---|---|
+| Name of the brand | All conversations of this brand |
+| Needs a person, waiting for approval, payment not confirmed | The customers of this brand who need a person |
+| Alert about a late approval or an unresolved refund | The same |
+
+The other alerts have no link, because no page explains them.
 
 | Shown | Alert when |
 |---|---|
 | Average cost per message | Above USD 0.005 |
 | Latency, median and p95 | p95 above our time limit |
 | Failures: fallback needed, no usable answer, refused tool calls | Fallback on more than 10% of messages, from 10 messages on |
+| Customers who need a person: refunds and handovers. One customer with both counts once, as in the queue | No alert |
 | Refunds waiting for approval, and the oldest | Oldest waits more than 4 hours |
 | Unresolved refunds | Any |
 

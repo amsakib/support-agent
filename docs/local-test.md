@@ -119,6 +119,8 @@ curl -H 'Content-Type: application/json' localhost:8000/webhook -d '{"event_id":
 - [ ] **Queue:** the open handovers are there. Close one with a note
 - [ ] **Conversation of the saree:** "History of this refund" shows who asked, who approved, and every payment attempt
 - [ ] **Dashboard:** cost, speed and failures of each brand
+- [ ] The number at the top is the same as the pill beside **Queue** in the menu
+- [ ] A number under "Needs a person" opens the queue of that brand, and the name of a brand opens all of its conversations
 - [ ] **Log out**, then open `/queue`: the login page appears
 
 ## 8. Back to the free model

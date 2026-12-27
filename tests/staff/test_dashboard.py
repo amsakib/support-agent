@@ -10,6 +10,7 @@ from psycopg_pool import ConnectionPool
 from rows import add_event, add_model_call, age, sample, without_our_script
 
 from support_agent.config import Settings
+from support_agent.messages.handovers import hand_over
 from support_agent.monitoring.alerts import check
 
 ALL = ("aurora", "bytekart", "greenleaf")
@@ -21,6 +22,11 @@ def text(client: TestClient, address: str = "/dashboard") -> str:
     answer = client.get(address)
     assert answer.status_code == 200
     return " ".join(re.sub(r"<[^>]+>", " ", answer.text).split())
+
+
+def link(name: str, text: str) -> str:
+    """To the customers of Aurora who need a person."""
+    return f'<a id="{name}" href="/queue?tab=needs&amp;brand=aurora">{text}</a>'
 
 
 def alive(conn: psycopg.Connection) -> None:
@@ -67,9 +73,44 @@ def test_the_numbers(browser: Browser, pool: ConnectionPool) -> None:
     ):
         assert fact in page, fact
     # Where somebody can act
-    assert '<a href="/queue?tab=needs&amp;brand=aurora">1</a>' in (
-        client.get("/dashboard").text
-    )
+    assert link("approve-aurora", "1") in client.get("/dashboard").text
+
+
+def test_who_needs_a_person(browser: Browser, pool: ConnectionPool) -> None:
+    """A handover without any refund. It counts however old it is."""
+    with pool.connection() as conn:
+        event = add_event(conn, state="done")
+        hand_over(conn, tenant="aurora", event=event, reason="x")
+        age(conn, event, 48)
+    client = browser("Rahim", *ALL)
+    html = client.get("/dashboard").text
+    assert "<h1>1 customer needs a person</h1>" in html
+    assert link("needs-aurora", "1") in html
+    # Nothing to open: a number without a link
+    for name in ("needs-bytekart", "needs-greenleaf", "approve-aurora"):
+        assert f'id="{name}"' not in html
+    # The brand leads to all of its conversations
+    assert 'href="/queue?tab=all&amp;brand=bytekart">ByteKart</a>' in html
+    # The page behind the number says the same
+    queue = client.get("/queue?tab=needs&brand=aurora").text
+    assert "<h1>1 customer needs a person</h1>" in queue
+
+
+def test_a_customer_counts_once(browser: Browser, pool: ConnectionPool) -> None:
+    """A refund that waits and a handover are two open things, but one person."""
+    for event_id in ("e01", "e11"):
+        assert browser().post("/webhook", json=sample(event_id)).status_code == 200
+    client = browser("Rahim", "aurora")
+    html = client.get("/dashboard").text
+    assert "<h1>1 customer needs a person</h1>" in html
+    assert link("needs-aurora", "1") in html and link("approve-aurora", "1") in html
+
+    with pool.connection() as conn:
+        event = add_event(conn, event_id="x", phone="+8801711000009", state="done")
+        hand_over(conn, tenant="aurora", event=event, reason="x")
+    html = client.get("/dashboard").text
+    assert "<h1>2 customers need a person</h1>" in html
+    assert link("needs-aurora", "2") in html and link("approve-aurora", "1") in html
 
 
 def test_an_alert_begins_and_ends(browser: Browser, pool: ConnectionPool) -> None:
@@ -99,11 +140,19 @@ def test_nobody_sees_another_brand(
     with pool.connection() as conn:
         event = add_event(conn, "bytekart", state="done")
         add_model_call(conn, event, cost_usd=0.0777)
+        hand_over(conn, tenant="bytekart", event=event, reason="x")
         check(conn, SETTINGS)
-    assert "0.0777" in text(browser("Nadia", *ALL), address)
-    rahim = text(browser("Rahim", "aurora"), address)
+    nadia, rahim = browser("Nadia", *ALL), browser("Rahim", "aurora")
+    everything = text(nadia, address)
+    assert "0.0777" in everything and "1 customer needs a person" in everything
+    assert 'id="needs-bytekart"' in nadia.get(address).text
+    own = text(rahim, address)
     for foreign in ("ByteKart", "GreenLeaf", "0.0777", "Too expensive"):
-        assert foreign not in rahim
+        assert foreign not in own
+    # Also no count and no address of the other brand
+    assert "Nobody is waiting" in own
+    html = rahim.get(address).text
+    assert "bytekart" not in html and 'class="count"' not in html
 
 
 def test_a_silent_worker(browser: Browser, pool: ConnectionPool) -> None:
@@ -128,5 +177,11 @@ def test_every_alert_has_a_title(browser: Browser, pool: ConnectionPool) -> None
             )
     html = client.get("/dashboard").text
     assert "5 alerts" in html
+    # Only these two can be ended in the queue
+    assert html.count(">Open the queue</a></li>") == 2
+    for kind in ("approval", "unresolved"):
+        assert link(f"alert-{kind}-aurora", "Open the queue") in html
+    ids = re.findall(r' id="([^"]+)"', html)
+    assert len(ids) == len(set(ids))  # staff.js finds a link again by its id
     assert html.count('class="tag alarm"></span>') == 0
     assert "<script" not in without_our_script(html)

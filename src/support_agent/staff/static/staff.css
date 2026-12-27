@@ -89,6 +89,7 @@ textarea { width: 100%; padding: 0.75rem; border: 1px solid var(--edge); resize:
 input[type="checkbox"] { width: 20px; height: 20px; margin: 0; }
 button { font-weight: 600; padding: 0 1rem; border: 1px solid var(--ink); cursor: pointer; }
 button.main { background: var(--accent); border-color: var(--accent); color: #fff; }
+a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 6px; background: var(--accent); color: var(--paper); font-weight: 600; text-decoration: none; }
 button.quiet { border-color: var(--line); font-weight: 400; }
 
 .message {
@@ -222,6 +223,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0.2
 
 /* The dashboard */
 
+#dashboard h2 { margin-top: 1.25rem; }
 #dashboard .message { margin: 0.75rem 0 1rem; }
 .alerts { list-style: none; margin: 1rem 0; padding: 0; }
 .alerts li { padding: 0.5rem 0; }

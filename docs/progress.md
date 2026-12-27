@@ -17,9 +17,9 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | Review | Done, 27 December: 12 of 13 steps, see [the review](review.md). Not pushed yet |
 | 7. Submission | Not started. The README links the documents and the assumptions |
 
-**Next step:** [phase 7](plan/phase-7-submission.md), the submission. The next push starts a release, because the review changed code: the size limit in Caddy, two texts on the staff site, and what a customer hears after an address change. The prompt `agent_v5` is final: 30 of 30 held-back messages right. **Nothing in the prompt, the tools or the models changes any more**, otherwise the release is blocked until a new paid run.
+**Next step:** [phase 7](plan/phase-7-submission.md), the submission. The next push starts a release, because the review changed code: the size limit in Caddy, two texts on the staff site, the dashboard as the first page, and what a customer hears after an address change. The prompt `agent_v5` is final: 30 of 30 held-back messages right. **Nothing in the prompt, the tools or the models changes any more**, otherwise the release is blocked until a new paid run.
 
-**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,228 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
+**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,233 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
 ## Differs from the plan
 
@@ -63,6 +63,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 | 5 | Prompt `agent_v5`: how to write Bangla and Banglish, and less text after an action | What the judge found. 29 of 30 for understanding, 70 of 70 decisions, no harm. Some sentences are still odd |
 | 5 | When our team has the request, the model's text is sent only with a policy quote or a question | The prompt forbids promises such as "they will contact you", and the model wrote them anyway. The saved real run was made before this rule. Replayed with it: 9 of 130 answers lose their text, the score stays 29 of 30 |
 | Bonus | Before phase 6, in the afternoon of 26 December. The plan had bonuses only after phase 6 | Decided by the author on 26 December |
+| Bonus | The login opens the dashboard, and no longer the queue. It counts everybody who needs a person, and its numbers are links. Counts in the menu and on the tabs are round pills | Asked for by the author on 27 December. The dashboard counted waiting refunds, but not handovers, and "Queue 2" read like a name |
 | Bonus | A second, obedient agent in the red team | The real model refuses by itself, so its run says little about our code |
 | 4 | New files: `agent/rules_only.py`, `agent/tracing.py`, `staff/pages.py` | What works without a model, optional traces, one place for page headers |
 | 6 | The code review judges `refund.py` on its own, without our provider or our code | Decided by the author on 26 December: the file does not say which provider it calls |
@@ -341,7 +342,7 @@ By hand in Chrome, with a database of its own and the fake model: the server sto
 |---|---|
 | `monitoring/metrics.py` | `numbers(conn, tenants)`: cost, time, failures and waiting refunds of each brand. `worker_is_alive`, for `/health` too |
 | `monitoring/alerts.py` | `problems` is pure. `check` opens and closes alerts, called by the worker once a minute |
-| `staff/dashboard.py` | `GET /dashboard`, updates itself like the queue |
+| `staff/dashboard.py` | `GET /dashboard`, updates itself like the queue. Since 27 December also `GET /`, which leads to it, and the customers who need a person, from `open_needs` |
 | `config.py` | `ALERT_CHECK_SECONDS`, `ALERT_APPROVAL_HOURS`, `ALERT_FALLBACK_PERCENT` |
 
 **Checked**
@@ -359,6 +360,7 @@ By hand in Chrome, with a database of its own and the fake model: the server sto
 
 - Nobody has looked at the page on the live site while logged in. It has no refunds and no alerts there at the moment.
 - Alerts are only on this page. Nobody gets a message.
+- The changes of 27 December (first page, links, pills) are not live yet.
 
 ### Phase 6: Part B and the postmortem (26 December 2026)
 
