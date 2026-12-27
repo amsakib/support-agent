@@ -101,6 +101,7 @@ A push to `main` runs the tests and the evaluation with a fake model, checks tha
 
 - The webhook believes the sender's phone number, unless `WEBHOOK_SECRET` is set. The demo has none, so that you can call it. See [safety](docs/design/06-safety.md#the-gap-is-the-sender-who-they-say-they-are).
 - `DEMO_MODE` lets staff write as a customer and delete everything. It must be off.
+- [`/docs`](https://support-agent.amsakib.com/docs) lists every address of the API, and is open so that you can try the webhook in a browser. In real use, turn it off.
 - More in [the evaluation](reports/evaluation.md#known-gaps).
 
 ## Good to know

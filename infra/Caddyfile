@@ -7,6 +7,10 @@
 
 {$DOMAIN} {
 	encode
+	# The webhook is public, and the API reads a request completely before it can refuse it
+	request_body {
+		max_size 256KB
+	}
 	header Strict-Transport-Security max-age=86400
 	reverse_proxy api:8000
 }
