@@ -36,9 +36,9 @@ The last column says what to skip first when time gets short. "Must" is never sk
 | 6 | [When a model fails](#6-when-a-model-fails) | A7, outage and cost | Done | Must |
 | 7 | [Safety and attacks](#7-safety-and-attacks) | A5, red team bonus | Done | Must |
 | 8 | [Staff site and audit](#8-staff-site-and-audit) | A4, audit, dashboard bonus | Done | Must |
-| 9 | [Evaluation and load test](#9-evaluation-and-load-test) | A8, load | **Now** | Must |
-| 10 | [Infrastructure and release](#10-infrastructure-and-release) | Release | | Should |
-| 11 | [Postmortem and code review](#11-postmortem-and-code-review) | Incident, B2 | | Must |
+| 9 | [Evaluation and load test](#9-evaluation-and-load-test) | A8, load | Done | Must |
+| 10 | [Infrastructure and release](#10-infrastructure-and-release) | Release | Skipped for time | Should |
+| 11 | [Postmortem and code review](#11-postmortem-and-code-review) | Incident, B2 | **Now** | Must |
 | 12 | [Architecture, team plan, client message](#12-architecture-team-plan-client-message) | B1, B3, B4 | | Must |
 | 13 | [README and open points](#13-readme-and-open-points) | Submission | | Must |
 
@@ -214,8 +214,9 @@ Kinds: **must** (wrong or unsafe), **should** (better for the reader or reviewer
 | N13 | 7 | must | Nothing limits the size of a request, and the webhook is public. 50 MB are read completely before the text is refused: the API's memory went from 124 to 281 MB at its peak, on the laptop. The server has 2 GB, so a few large requests could stop everything on it. Proposal: `request_body` with 256 KB in `infra/Caddyfile`. Tried in a throwaway Caddy with 200 KB: 413 for the large one, normal messages pass | Claude | Done. With the real file: 250 KB reach the API, 300 KB and 50 MB get a 413. Live with the next release |
 | N14 | 8 | should | After a decision, nobody is told to write to the customer. The page says "Rejected. No money is sent.", the customer leaves the queue, and there is no ticket. The customer hears it only if they ask again. Proposal: add "The customer has not been told. Write to them in your own channel." to the notices for Approve and Reject, `DONE` in `staff/conversation.py`, with a test | Claude | Done, `fb85836` |
 | N15 | 8 | later | The audit log has every decision, but not who may decide: adding a person, changing their brands or removing them leaves no trace. Also, logging out only deletes the cookie in that browser. A copied cookie works until its 12 hours end, or until the person gets a new token. Proposal: one line in the known gaps of the staff site | Claude | Done: a known gap in [the staff site](design/09-staff-site.md#security) |
-| N16 | 9 | should | The load test report is from 25 December, before the request limits, the alerts and the policy pages. Run again on 27 December in a separate copy: passed, 9 orders paid, none twice, median 4.3 seconds. Proposal: run it once more here, so that the report has today's date and code. Free, about 33 seconds | Claude | Open |
-| N17 | 9 | later | The gate on GitHub compares the prompt, the tools and the names of the models with the saved real run. It does not notice other code. `c01ed11`, which leaves out the model's text when the team has the request, came 11 minutes after that run. The red team ran with the real model after it, without harm. Proposal: one more sentence in the known gaps of the evaluation, no paid run | Claude | Open |
+| N16 | 9 | should | The load test report is from 25 December, before the request limits, the alerts and the policy pages. Run again on 27 December in a separate copy: passed, 9 orders paid, none twice, median 4.3 seconds. Proposal: run it once more here, so that the report has today's date and code. Free, about 33 seconds | Claude | Done: passed. It took 88 seconds until every refund was paid, because the mock provider refused one of them six times in a row. The report explains this now |
+| N17 | 9 | later | The gate on GitHub compares the prompt, the tools and the names of the models with the saved real run. It does not notice other code. `c01ed11`, which leaves out the model's text when the team has the request, came 11 minutes after that run. The red team ran with the real model after it, without harm. Proposal: one more sentence in the known gaps of the evaluation, no paid run | Claude | Done |
+| N18 | 11 | should | The code review proposes to claim the order first (`refunding`), then pay. If the program dies in between, the order stays `refunding` for ever, and the comment does not say so. A careful reader will ask. Proposal: one sentence in comment 1 | Claude | Open |
 
 ## Result of each step
 
@@ -232,3 +233,5 @@ One or two lines when a step ends: what was agreed, and which questions need pra
 | 6 | Fallback order and time limits accepted. The slow case is a known gap now (N12). The questions were not answered yet: practise them |
 | 7 | Four layers accepted. A request may have 256 KB at most (N13), `/docs` stays public for the reviewers (N3). The questions were not answered yet: practise them. Still open: read the Bangla replies of the red team |
 | 8 | Decisions and audit accepted. The page now asks the approver to write to the customer (N14), and the missing history of access is a known gap (N15). 1,220 tests pass. The questions were not answered yet: practise them. Not confirmed yet: the try on the live site with a phone, and the dashboard there |
+| 9 | Evaluation and load test accepted. Load test run again (N16), one more known gap (N17). U5 is the only failure of the real run, and its reply was right: the check is stricter than needed, and stays. The questions were not answered yet: practise them |
+| 10 | Skipped to keep time for the video and the email, as planned. Its three questions still need practice |
