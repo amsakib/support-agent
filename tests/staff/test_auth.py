@@ -144,3 +144,18 @@ def test_only_our_own_script_and_no_frames(browser: Browser) -> None:
     assert answer.headers["x-content-type-options"] == "nosniff"
     for file in ("staff.css", "staff.js"):
         assert browser().get(f"/static/{file}").status_code == 200
+
+
+@pytest.mark.parametrize("file", ["staff.css", "staff.js"])
+def test_the_browser_asks_whether_a_file_has_changed(
+    browser: Browser, file: str
+) -> None:
+    """Otherwise a new page can appear with the old style after a release."""
+    client = browser()
+    first = client.get(f"/static/{file}")
+    assert first.headers["cache-control"] == "no-cache"
+    # Not changed: a short answer without the file
+    known = {"If-None-Match": first.headers["etag"]}
+    again = client.get(f"/static/{file}", headers=known)
+    assert (again.status_code, again.content) == (304, b"")
+    assert again.headers["cache-control"] == "no-cache"

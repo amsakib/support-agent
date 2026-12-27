@@ -19,7 +19,7 @@ The handover note between sessions. Read it first, update it last. Keep it short
 
 **Next step:** [phase 7](plan/phase-7-submission.md), the submission. The next push starts a release, because the review changed code: the size limit in Caddy, two texts on the staff site, the dashboard as the first page, and what a customer hears after an address change. The prompt `agent_v5` is final: 30 of 30 held-back messages right. **Nothing in the prompt, the tools or the models changes any more**, otherwise the release is blocked until a new paid run.
 
-**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,233 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
+**What exists:** the whole way from a message to a paid refund, live on one Lightsail server, with a real model, a fallback, and rules for when neither answers. Staff can log in, see who waits in a queue, and decide on one page for each customer. 1,235 passing tests. The remote `origin` is the private GitHub repository `amsakib/support-agent`.
 
 ## Differs from the plan
 
@@ -360,7 +360,7 @@ By hand in Chrome, with a database of its own and the fake model: the server sto
 
 - Nobody has looked at the page on the live site while logged in. It has no refunds and no alerts there at the moment.
 - Alerts are only on this page. Nobody gets a message.
-- The changes of 27 December (first page, links, pills) are not live yet.
+- The changes of 27 December (first page, links, pills, cache rule for the style and the script) are not live yet.
 
 ### Phase 6: Part B and the postmortem (26 December 2026)
 

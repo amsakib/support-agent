@@ -18,7 +18,6 @@ import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
 from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel
 
@@ -50,6 +49,7 @@ from support_agent.staff import (
     queue,
 )
 from support_agent.staff.pages import FOLDER as STAFF_FOLDER
+from support_agent.staff.pages import StaffFiles
 
 # FastAPI's default is 40. The load test sends 50 messages at once, and /health must
 # still get a thread while all of them wait.
@@ -97,7 +97,7 @@ def create_app(settings: Settings, model: FallbackModel) -> FastAPI:
             app.include_router(pages.router)
         if settings.demo_mode:
             app.include_router(chat.router)
-        app.mount("/static", StaticFiles(directory=STAFF_FOLDER / "static"))
+        app.mount("/static", StaffFiles(directory=STAFF_FOLDER / "static"))
 
     @app.exception_handler(auth.NotLoggedIn)
     def ask_to_log_in(_: Request, __: auth.NotLoggedIn) -> RedirectResponse:

@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Request, Response
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from support_agent.orders.cleaning import Hold
@@ -22,6 +23,17 @@ HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "no-store",  # not on disk after the person has logged out
 }
+
+
+class StaffFiles(StaticFiles):
+    """The style and the script. The browser keeps them, but asks every time whether they
+    have changed. Otherwise a new page can appear with the old style after a release."""
+
+    def file_response(self, *args: Any, **kwargs: Any) -> Response:
+        answer = super().file_response(*args, **kwargs)
+        answer.headers["Cache-Control"] = "no-cache"
+        return answer
+
 
 # Why nobody may act on an order without looking first
 HOLDS = {

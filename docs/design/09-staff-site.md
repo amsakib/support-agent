@@ -120,6 +120,7 @@ The page asks the server every 3 seconds and replaces what has changed. Polling 
 - Nothing is replaced when nothing changed, and an opened detail stays open.
 - It pauses while the tab is hidden. If the session has ended, the login appears. If the server does not answer, the page says that it is not live.
 - Without the script every page still works, after a reload.
+- The browser keeps the style and the script, but asks each time whether they have changed (`Cache-Control: no-cache`). Otherwise a new page could appear with the old style after a release.
 
 ## Policies
 
